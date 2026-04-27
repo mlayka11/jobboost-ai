@@ -1,17 +1,13 @@
-import { defineConfig } from 'vite'
+/// <reference types="vitest" />
+import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 
+// https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
-  server: {
-    port: 5173,
-    host: true, // bind to 0.0.0.0 so Docker exposes the port correctly
-    proxy: {
-      '/api': {
-        // Works for local `npm run dev`; Docker dev uses VITE_API_URL directly
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-      },
-    },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/setupTests.ts'],
+    globals: true,
   },
 })
