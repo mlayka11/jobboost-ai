@@ -102,7 +102,12 @@
         "passwordPlaceholder": "Min 8 car., 1 majuscule, 1 chiffre",
         "createBtn": "Créer un compte",
         "alreadyHaveAccount": "Vous avez déjà un compte ?",
-        "registrationFailed": "Échec de l'inscription"
+        "registrationFailed": "Échec de l'inscription",
+        "confirmPassword": "Confirmer le mot de passe",
+        "confirmPasswordPlaceholder": "Ressaisissez votre mot de passe",
+        "passwordMismatch": "Les mots de passe ne correspondent pas",
+        "showPassword": "Afficher le mot de passe",
+        "hidePassword": "Masquer le mot de passe"
     },
     "dashboard": {
         "goodMorning": "Bonjour",
