@@ -158,7 +158,7 @@ function ApplicationModal({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <FieldLabel>Status</FieldLabel>
-              <RawSelect value={form.status} onChange={(v) => setField('status', v)}>
+              <RawSelect value={form.status ?? ''} onChange={(v) => setField('status', v as any)}>
                 {STATUS_ORDER.map((s) => (
                   <option key={s} value={s}>{STATUS_CONFIG[s].label}</option>
                 ))}

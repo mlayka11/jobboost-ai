@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { documentsApi } from '../api/documents'
-import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
 import type { DocumentType } from '../types'
 import { FileText, Loader2, Trash2, Upload, FolderOpen } from 'lucide-react'
