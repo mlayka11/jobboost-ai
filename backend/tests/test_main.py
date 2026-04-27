@@ -1,13 +1,36 @@
-import pytest
-from httpx import AsyncClient, ASGITransport
-from app.main import app
+"""
+Basic smoke tests for the backend.
+These tests verify the app can be imported and that the FastAPI
+plumbing is in place, without requiring a real database connection.
+"""
 
-@pytest.mark.asyncio
-async def test_health_check():
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-        response = await ac.get("/")
-    
-    # We don't know exactly what / returns in this app, but usually it's a 200 or 404.
-    # Let's check the swagger UI endpoint instead if we want a guaranteed 200.
-    response = await ac.get("/docs")
-    assert response.status_code == 200
+
+def test_settings_load():
+    """Verify that settings load correctly from environment variables."""
+    from app.core.config import settings
+    assert settings.SECRET_KEY is not None
+    assert settings.MISTRAL_API_KEY is not None
+    assert settings.DATABASE_URL is not None
+
+
+def test_app_can_be_imported():
+    """Verify the FastAPI app object can be created without crashing."""
+    from app.main import app
+    assert app is not None
+    assert app.title == "JobBoost AI API"
+
+
+def test_app_has_api_routes():
+    """Verify the core API routes are registered."""
+    from app.main import app
+    routes = [r.path for r in app.routes]
+    assert any("/api/v1" in r for r in routes), (
+        f"Expected /api/v1 routes, found: {routes}"
+    )
+
+
+def test_app_has_health_endpoint():
+    """Verify the /health endpoint is registered."""
+    from app.main import app
+    routes = [r.path for r in app.routes]
+    assert "/health" in routes, f"Expected /health route, found: {routes}"
