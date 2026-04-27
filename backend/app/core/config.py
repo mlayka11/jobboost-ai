@@ -1,0 +1,50 @@
+from pydantic_settings import BaseSettings
+from pydantic import field_validator
+from pathlib import Path
+import secrets
+
+
+class Settings(BaseSettings):
+    # Database
+    DATABASE_URL: str
+
+    # JWT
+    SECRET_KEY: str
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+
+    # Mistral
+    MISTRAL_API_KEY: str
+
+    # App
+    ENVIRONMENT: str = "development"
+    ALLOWED_ORIGINS: str = "http://localhost:5173"
+    MAX_FILE_SIZE_MB: int = 5
+    UPLOAD_DIR: str = "uploads"
+
+    @field_validator("SECRET_KEY")
+    @classmethod
+    def secret_key_must_be_strong(cls, v: str) -> str:
+        if len(v) < 32:
+            raise ValueError("SECRET_KEY must be at least 32 characters long")
+        return v
+
+    @property
+    def allowed_origins_list(self) -> list[str]:
+        return [o.strip() for o in self.ALLOWED_ORIGINS.split(",")]
+
+    @property
+    def max_file_size_bytes(self) -> int:
+        return self.MAX_FILE_SIZE_MB * 1024 * 1024
+
+    @property
+    def upload_path(self) -> Path:
+        return Path(self.UPLOAD_DIR)
+
+    class Config:
+        env_file = ".env"
+        case_sensitive = True
+
+
+settings = Settings()

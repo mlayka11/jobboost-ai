@@ -1,0 +1,35 @@
+# Development override — adds hot-reload for both services
+# Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+
+version: "3.9"
+
+services:
+
+  backend:
+    volumes:
+      - ./backend:/app
+      - uploads_data:/app/uploads
+    environment:
+      ENVIRONMENT: development
+      ALLOWED_ORIGINS: http://localhost:5173
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    expose:
+      - "8000"
+    ports:
+      - "8000:8000"   # expose directly in dev so you can hit the API
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_URL: http://localhost:8000/api/v1
+    networks:
+      - external

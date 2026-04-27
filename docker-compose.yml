@@ -1,0 +1,65 @@
+version: "3.9"
+
+services:
+
+  # ── PostgreSQL ─────────────────────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-jobboost_db}
+      POSTGRES_USER: ${POSTGRES_USER:-jobboost_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}   # required — set in .env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-jobboost_user} -d ${POSTGRES_DB:-jobboost_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - internal
+
+  # ── FastAPI backend ────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-jobboost_user}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-jobboost_db}
+    volumes:
+      - uploads_data:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - internal
+      - external
+    # Do NOT expose port 8000 to the host — only nginx reaches it
+    expose:
+      - "8000"
+
+  # ── React frontend (nginx) ─────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    expose:
+      - "80"      # internal only — port mapped per-environment via overlay files
+    depends_on:
+      - backend
+    networks:
+      - external
+
+volumes:
+  postgres_data:
+  uploads_data:
+
+networks:
+  internal:          # db <-> backend (isolated)
+    driver: bridge
+  external:          # frontend <-> backend (via nginx proxy)
+    driver: bridge

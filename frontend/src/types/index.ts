@@ -1,0 +1,108 @@
+export interface User {
+  id: string
+  email: string
+  full_name: string
+  job_title: string | null
+  bio: string | null
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface TokenPair {
+  access_token: string
+  refresh_token: string
+  token_type: string
+}
+
+export type DocumentType = 'cv' | 'cover_letter'
+
+export interface Document {
+  id: string
+  document_type: DocumentType
+  filename: string
+  file_size: number
+  mime_type: string
+  version: number
+  created_at: string
+}
+
+export type AnalysisType = 'cv_analysis' | 'cover_letter' | 'interview_prep' | 'cv_job_match'
+
+export interface Analysis {
+  id: string
+  analysis_type: AnalysisType
+  document_id: string | null
+  result: Record<string, unknown>
+  model_used: string
+  created_at: string
+}
+
+// AI result shapes
+export interface CVAnalysisResult {
+  overall_score: number
+  summary: string
+  strengths: string[]
+  weaknesses: string[]
+  structure: { score: number; feedback: string }
+  clarity: { score: number; feedback: string }
+  keywords: { found: string[]; missing: string[] }
+  action_items: string[]
+}
+
+export interface CoverLetterResult {
+  cover_letter: string
+  key_points_highlighted: string[]
+  tone_used: string
+}
+
+export interface InterviewPrepResult {
+  questions: {
+    question: string
+    category: string
+    tip: string
+    sample_answer_structure: string
+  }[]
+  general_tips: string[]
+  topics_to_prepare: string[]
+}
+
+export interface CVMatchResult {
+  match_score: number
+  verdict: string
+  matched_skills: string[]
+  missing_skills: string[]
+  matched_experience: string[]
+  gaps: string[]
+  recommendations: string[]
+}
+
+export type ApplicationStatus =
+  | 'saved'
+  | 'applied'
+  | 'phone_screen'
+  | 'interview'
+  | 'offer'
+  | 'rejected'
+  | 'withdrawn'
+
+export interface Application {
+  id: string
+  user_id: string
+  company_name: string
+  job_title: string
+  job_url?: string
+  status: ApplicationStatus
+  notes?: string
+  applied_at?: string
+  created_at: string
+  updated_at: string
+}
+
+export interface AnswerEvalResult {
+  score: number
+  feedback: string
+  strengths: string[]
+  improvements: string[]
+  improved_answer_hint: string
+}
