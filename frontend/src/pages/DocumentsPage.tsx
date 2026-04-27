@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { documentsApi } from '../api/documents'
 import { Badge } from '../components/ui/Badge'
 import type { DocumentType } from '../types'
@@ -20,6 +21,7 @@ export function DocumentsPage() {
   const fileRef = useRef<HTMLInputElement>(null)
   const [docType, setDocType] = useState<DocumentType>('cv')
   const [dragOver, setDragOver] = useState(false)
+  const { t, i18n } = useTranslation()
 
   const { data: documents, isLoading } = useQuery({
     queryKey: ['documents'],
@@ -30,25 +32,25 @@ export function DocumentsPage() {
     mutationFn: ({ file, type }: { file: File; type: DocumentType }) =>
       documentsApi.upload(file, type),
     onSuccess: () => {
-      toast.success('Document uploaded')
+      toast.success(t('documents.uploaded'))
       qc.invalidateQueries({ queryKey: ['documents'] })
     },
     onError: (err: { response?: { data?: { detail?: string } } }) => {
-      toast.error(err.response?.data?.detail ?? 'Upload failed')
+      toast.error(err.response?.data?.detail ?? t('documents.uploadFailed'))
     },
   })
 
   const deleteMut = useMutation({
     mutationFn: documentsApi.delete,
     onSuccess: () => {
-      toast.success('Document deleted')
+      toast.success(t('documents.deleted'))
       qc.invalidateQueries({ queryKey: ['documents'] })
     },
   })
 
   const handleFile = (file: File) => {
     if (file.size > MAX_MB * 1_048_576) {
-      toast.error(`File too large (max ${MAX_MB} MB)`)
+      toast.error(t('documents.fileTooLarge', { max: MAX_MB }))
       return
     }
     uploadMut.mutate({ file, type: docType })
@@ -67,28 +69,32 @@ export function DocumentsPage() {
     if (file) handleFile(file)
   }
 
+  const dateFmt = (iso: string) =>
+    new Date(iso).toLocaleDateString(i18n.language === 'fr' ? 'fr-FR' : 'en-GB', {
+      day: '2-digit', month: 'short', year: 'numeric',
+    })
+
   return (
     <div className="animate-fade-in space-y-8 max-w-3xl">
       <div>
-        <h1 className="text-2xl font-bold text-white">Documents</h1>
-        <p className="text-white/40 text-sm mt-1">Upload your CV and cover letters (PDF or DOCX, max 5 MB).</p>
+        <h1 className="text-2xl font-bold text-white">{t('documents.title')}</h1>
+        <p className="text-white/40 text-sm mt-1">{t('documents.subtitle')}</p>
       </div>
 
       {/* Upload card */}
       <div className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-5">
         {/* Type toggle */}
         <div className="flex gap-2">
-          {(['cv', 'cover_letter'] as DocumentType[]).map((t) => (
+          {(['cv', 'cover_letter'] as DocumentType[]).map((tp) => (
             <button
-              key={t}
-              onClick={() => setDocType(t)}
-              className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-150 ${
-                docType === t
+              key={tp}
+              onClick={() => setDocType(tp)}
+              className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-150 ${docType === tp
                   ? 'bg-gradient-brand text-white shadow-lg shadow-brand-900/30'
                   : 'bg-surface-2 text-white/50 border border-edge hover:text-white hover:border-brand-500/30'
-              }`}
+                }`}
             >
-              {t === 'cv' ? 'CV / Resume' : 'Cover Letter'}
+              {tp === 'cv' ? t('documents.cvResume') : t('common.coverLetter')}
             </button>
           ))}
         </div>
@@ -118,7 +124,7 @@ export function DocumentsPage() {
           {uploadMut.isPending ? (
             <>
               <Loader2 className="h-10 w-10 text-brand-500 animate-spin mx-auto mb-3" />
-              <p className="text-white/60 font-medium">Uploading…</p>
+              <p className="text-white/60 font-medium">{t('documents.uploading')}</p>
             </>
           ) : (
             <>
@@ -126,9 +132,9 @@ export function DocumentsPage() {
                 <Upload className="h-6 w-6 text-brand-400" />
               </div>
               <p className="text-white font-medium mb-1">
-                Drop your file here, or <span className="text-brand-400">browse</span>
+                {t('documents.dropHere')} <span className="text-brand-400">{t('documents.browse')}</span>
               </p>
-              <p className="text-xs text-white/30">PDF or DOCX · max 5 MB</p>
+              <p className="text-xs text-white/30">{t('documents.fileLimits')}</p>
             </>
           )}
         </div>
@@ -136,7 +142,7 @@ export function DocumentsPage() {
 
       {/* Document list */}
       <div>
-        <h2 className="text-sm font-semibold text-white/50 uppercase tracking-widest mb-4">Your Documents</h2>
+        <h2 className="text-sm font-semibold text-white/50 uppercase tracking-widest mb-4">{t('documents.yourDocuments')}</h2>
 
         <div className="rounded-2xl bg-surface-1 border border-edge overflow-hidden">
           {isLoading ? (
@@ -146,8 +152,8 @@ export function DocumentsPage() {
           ) : !documents?.length ? (
             <div className="py-16 text-center">
               <FolderOpen className="h-10 w-10 text-white/10 mx-auto mb-3" />
-              <p className="text-white/40 text-sm">No documents yet.</p>
-              <p className="text-white/25 text-xs mt-1">Upload your first document above.</p>
+              <p className="text-white/40 text-sm">{t('documents.noDocumentsYet')}</p>
+              <p className="text-white/25 text-xs mt-1">{t('documents.noDocumentsSub')}</p>
             </div>
           ) : (
             <div className="divide-y divide-edge">
@@ -162,17 +168,15 @@ export function DocumentsPage() {
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-white truncate">{doc.filename}</p>
                     <p className="text-xs text-white/30 mt-0.5">
-                      {formatSize(doc.file_size)} · {new Date(doc.created_at).toLocaleDateString('en-GB', {
-                        day: '2-digit', month: 'short', year: 'numeric',
-                      })}
+                      {formatSize(doc.file_size)} · {dateFmt(doc.created_at)}
                     </p>
                   </div>
                   <Badge variant={doc.document_type === 'cv' ? 'purple' : 'blue'}>
-                    {doc.document_type === 'cv' ? 'CV' : 'Cover Letter'}
+                    {doc.document_type === 'cv' ? t('common.cv') : t('common.coverLetter')}
                   </Badge>
                   <button
                     onClick={() => {
-                      if (confirm('Delete this document?')) deleteMut.mutate(doc.id)
+                      if (confirm(t('documents.deleteConfirm'))) deleteMut.mutate(doc.id)
                     }}
                     disabled={deleteMut.isPending}
                     className="flex-shrink-0 p-2 rounded-lg text-white/30 hover:text-red-400 hover:bg-red-500/5 transition-all disabled:opacity-40"

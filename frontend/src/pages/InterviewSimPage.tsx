@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { documentsApi } from '../api/documents'
 import { analysesApi } from '../api/analyses'
 import { Button } from '../components/ui/Button'
@@ -36,13 +37,14 @@ function Setup({ onStart }: { onStart: (questions: Question[], docId: string) =>
   const [docId, setDocId] = useState('')
   const [jobDesc, setJobDesc] = useState('')
   const [numQ, setNumQ] = useState(5)
+  const { t } = useTranslation()
 
   const { data: documents = [] } = useQuery({ queryKey: ['documents'], queryFn: documentsApi.list })
 
   const prepMut = useMutation({
     mutationFn: () => {
-      if (!docId) throw new Error('Select a document')
-      if (!jobDesc.trim()) throw new Error('Enter a job description')
+      if (!docId) throw new Error(t('interview.selectDocError'))
+      if (!jobDesc.trim()) throw new Error(t('interview.enterJobDesc'))
       return analysesApi.interviewPrep(docId, jobDesc, numQ)
     },
     onSuccess: (analysis) => {
@@ -50,28 +52,28 @@ function Setup({ onStart }: { onStart: (questions: Question[], docId: string) =>
       onStart(result.questions, docId)
     },
     onError: (e: { message?: string; response?: { data?: { detail?: string } } }) => {
-      toast.error(e.response?.data?.detail ?? e.message ?? 'Failed to generate questions')
+      toast.error(e.response?.data?.detail ?? e.message ?? t('interview.failedGenerate'))
     },
   })
 
   return (
     <div className="animate-fade-in max-w-2xl space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-white">Mock Interview</h1>
+        <h1 className="text-2xl font-bold text-white">{t('interview.title')}</h1>
         <p className="text-white/40 text-sm mt-1">
-          Generate personalized questions from your CV and get real-time AI coaching on your answers.
+          {t('interview.subtitle')}
         </p>
       </div>
 
       <div className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-5">
         <div>
-          <FieldLabel>Your CV document</FieldLabel>
+          <FieldLabel>{t('interview.yourCv')}</FieldLabel>
           <select
             value={docId}
             onChange={(e) => setDocId(e.target.value)}
             className="w-full rounded-xl bg-surface-2 border border-edge px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
           >
-            <option value="">— choose a document —</option>
+            <option value="">{t('interview.chooseDocument')}</option>
             {documents.filter((d) => d.document_type === 'cv').map((d) => (
               <option key={d.id} value={d.id}>{d.filename}</option>
             ))}
@@ -79,18 +81,18 @@ function Setup({ onStart }: { onStart: (questions: Question[], docId: string) =>
         </div>
 
         <div>
-          <FieldLabel>Job description</FieldLabel>
+          <FieldLabel>{t('interview.jobDescription')}</FieldLabel>
           <textarea
             rows={6}
             value={jobDesc}
             onChange={(e) => setJobDesc(e.target.value)}
-            placeholder="Paste the full job posting here…"
+            placeholder={t('interview.jobDescPlaceholder')}
             className="w-full rounded-xl bg-surface-2 border border-edge px-4 py-3 text-sm text-white placeholder-white/20 resize-none focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
           />
         </div>
 
         <div>
-          <FieldLabel>Questions — {numQ}</FieldLabel>
+          <FieldLabel>{t('interview.questions', { count: numQ })}</FieldLabel>
           <input
             type="range"
             min={3}
@@ -100,8 +102,8 @@ function Setup({ onStart }: { onStart: (questions: Question[], docId: string) =>
             className="w-full mt-1"
           />
           <div className="flex justify-between text-xs text-white/30 mt-1">
-            <span>3 quick</span>
-            <span>15 thorough</span>
+            <span>{t('interview.quick', { count: 3 })}</span>
+            <span>{t('interview.thorough', { count: 15 })}</span>
           </div>
         </div>
 
@@ -111,7 +113,7 @@ function Setup({ onStart }: { onStart: (questions: Question[], docId: string) =>
           size="lg"
           className="w-full"
         >
-          {prepMut.isPending ? 'Generating questions…' : 'Start Interview'}
+          {prepMut.isPending ? t('interview.generatingQuestions') : t('interview.startInterview')}
         </Button>
       </div>
     </div>
@@ -131,15 +133,16 @@ function QuestionStep({
 }) {
   const [answer, setAnswer] = useState('')
   const [evalResult, setEvalResult] = useState<AnswerEvalResult | null>(null)
+  const { t } = useTranslation()
 
   const evalMut = useMutation({
     mutationFn: () => {
-      if (!answer.trim()) throw new Error('Write your answer first')
+      if (!answer.trim()) throw new Error(t('interview.writeAnswerFirst'))
       return analysesApi.evaluateAnswer(question.question, answer, docId)
     },
     onSuccess: (data) => setEvalResult(data),
     onError: (e: { message?: string; response?: { data?: { detail?: string } } }) => {
-      toast.error(e.response?.data?.detail ?? e.message ?? 'Evaluation failed')
+      toast.error(e.response?.data?.detail ?? e.message ?? t('interview.evaluationFailed'))
     },
   })
 
@@ -154,7 +157,7 @@ function QuestionStep({
       {/* Progress header */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-sm text-white/40">Question {index + 1} of {total}</span>
+          <span className="text-sm text-white/40">{t('interview.questionOf', { current: index + 1, total })}</span>
           <Badge variant={categoryVariant[question.category] ?? 'purple'}>{question.category}</Badge>
         </div>
         <div className="h-1.5 rounded-full bg-surface-3 overflow-hidden">
@@ -169,7 +172,7 @@ function QuestionStep({
       <div className="rounded-2xl bg-surface-1 border border-edge p-6">
         <p className="text-lg font-semibold text-white mb-3 leading-snug">{question.question}</p>
         <p className="text-xs text-white/40">
-          <span className="text-brand-400 font-medium">Tip:</span> {question.tip}
+          <span className="text-brand-400 font-medium">{t('interview.tip')}</span> {question.tip}
         </p>
         {!evalResult && (
           <p className="text-xs text-white/25 mt-1 leading-snug">{question.sample_answer_structure}</p>
@@ -183,7 +186,7 @@ function QuestionStep({
             rows={8}
             value={answer}
             onChange={(e) => setAnswer(e.target.value)}
-            placeholder="Type your answer here…"
+            placeholder={t('interview.answerPlaceholder')}
             className="w-full rounded-2xl bg-surface-1 border border-edge px-5 py-4 text-sm text-white placeholder-white/20 resize-none focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
           />
           <Button
@@ -192,13 +195,13 @@ function QuestionStep({
             size="lg"
             className="w-full"
           >
-            {evalMut.isPending ? 'Evaluating…' : 'Submit answer'}
+            {evalMut.isPending ? t('interview.evaluating') : t('interview.submitAnswer')}
           </Button>
         </>
       ) : (
         <div className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-5">
           <div className="flex items-start gap-5">
-            <ScoreRing score={evalResult.score} size={80} label="Score" />
+            <ScoreRing score={evalResult.score} size={80} label={t('interview.score')} />
             <div className="flex-1">
               <p className="text-sm text-white/70 leading-relaxed">{evalResult.feedback}</p>
             </div>
@@ -206,7 +209,7 @@ function QuestionStep({
 
           {evalResult.strengths?.length > 0 && (
             <div>
-              <p className="text-xs font-semibold text-emerald-400 uppercase tracking-wider mb-2">Strengths</p>
+              <p className="text-xs font-semibold text-emerald-400 uppercase tracking-wider mb-2">{t('interview.strengths')}</p>
               <ul className="space-y-1.5">
                 {evalResult.strengths.map((s, i) => (
                   <li key={i} className="flex items-start gap-2.5 text-sm text-white/60">
@@ -220,7 +223,7 @@ function QuestionStep({
 
           {evalResult.improvements?.length > 0 && (
             <div>
-              <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider mb-2">To improve</p>
+              <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider mb-2">{t('interview.toImprove')}</p>
               <ul className="space-y-1.5">
                 {evalResult.improvements.map((s, i) => (
                   <li key={i} className="flex items-start gap-2.5 text-sm text-white/60">
@@ -234,7 +237,7 @@ function QuestionStep({
 
           {evalResult.improved_answer_hint && (
             <div className="p-4 rounded-xl bg-surface-2 border border-brand-500/15">
-              <p className="text-xs font-semibold text-brand-400 mb-1.5">Stronger answer structure</p>
+              <p className="text-xs font-semibold text-brand-400 mb-1.5">{t('interview.strongerAnswer')}</p>
               <p className="text-xs text-white/50 leading-relaxed">{evalResult.improved_answer_hint}</p>
             </div>
           )}
@@ -245,9 +248,9 @@ function QuestionStep({
             className="w-full"
           >
             {index + 1 < total ? (
-              <>Next question <ChevronRight className="h-4 w-4" /></>
+              <>{t('interview.nextQuestion')} <ChevronRight className="h-4 w-4" /></>
             ) : (
-              <>Finish session <CheckCircle className="h-4 w-4" /></>
+              <>{t('interview.finishSession')} <CheckCircle className="h-4 w-4" /></>
             )}
           </Button>
         </div>
@@ -260,24 +263,25 @@ function QuestionStep({
 
 function Summary({ results, onRestart }: { results: SessionResult[]; onRestart: () => void }) {
   const avg = Math.round(results.reduce((s, r) => s + r.eval.score, 0) / results.length)
+  const { t } = useTranslation()
 
   const performance =
-    avg >= 75 ? { msg: 'Excellent performance — you\'re ready!', color: 'text-emerald-400' } :
-    avg >= 50 ? { msg: 'Good foundation. Review the weak spots below.', color: 'text-amber-400' } :
-                { msg: 'More practice needed — focus on the key improvements.', color: 'text-red-400' }
+    avg >= 75 ? { msg: t('interview.excellentPerf'), color: 'text-emerald-400' } :
+      avg >= 50 ? { msg: t('interview.goodPerf'), color: 'text-amber-400' } :
+        { msg: t('interview.needsPractice'), color: 'text-red-400' }
 
   return (
     <div className="animate-slide-up max-w-2xl space-y-6">
       <div className="flex items-center gap-3">
         <Trophy className="h-6 w-6 text-amber-400" />
-        <h2 className="text-2xl font-bold text-white">Session complete</h2>
+        <h2 className="text-2xl font-bold text-white">{t('interview.sessionComplete')}</h2>
       </div>
 
       <div className="rounded-2xl bg-surface-1 border border-edge p-6 flex items-center gap-6">
-        <ScoreRing score={avg} size={90} label="Average" />
+        <ScoreRing score={avg} size={90} label={t('interview.average')} />
         <div>
           <p className="text-white/60 text-sm mb-1">
-            You answered <span className="text-white font-semibold">{results.length} questions</span>.
+            {t('interview.youAnswered').replace(/<1>|<\/1>/g, '').replace('{{count}}', String(results.length))}
           </p>
           <p className={`text-sm font-medium ${performance.color}`}>{performance.msg}</p>
         </div>
@@ -302,7 +306,7 @@ function Summary({ results, onRestart }: { results: SessionResult[]; onRestart: 
       </div>
 
       <Button onClick={onRestart} variant="outline" size="lg" className="w-full">
-        <RotateCcw className="h-4 w-4" /> New session
+        <RotateCcw className="h-4 w-4" /> {t('interview.newSession')}
       </Button>
     </div>
   )

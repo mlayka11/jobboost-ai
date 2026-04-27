@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { applicationsApi, type ApplicationCreate } from '../api/applications'
 import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
@@ -9,36 +10,40 @@ import { Building2, ExternalLink, Plus, Trash2, X, Pencil, Briefcase } from 'luc
 
 // ── Status config ──────────────────────────────────────────────────────────────
 
-const STATUS_CONFIG: Record<
-  ApplicationStatus,
-  { label: string; variant: 'blue' | 'green' | 'yellow' | 'red' | 'gray' | 'purple' }
-> = {
-  saved:        { label: 'Saved',        variant: 'gray' },
-  applied:      { label: 'Applied',      variant: 'blue' },
-  phone_screen: { label: 'Phone Screen', variant: 'purple' },
-  interview:    { label: 'Interview',    variant: 'yellow' },
-  offer:        { label: 'Offer',        variant: 'green' },
-  rejected:     { label: 'Rejected',     variant: 'red' },
-  withdrawn:    { label: 'Withdrawn',    variant: 'gray' },
-}
-
 const STATUS_ORDER: ApplicationStatus[] = [
   'saved', 'applied', 'phone_screen', 'interview', 'offer', 'rejected', 'withdrawn',
 ]
 
-const STATUS_GLOW: Record<string, string> = {
-  blue:   'border-blue-500/25 bg-blue-500/5',
-  green:  'border-emerald-500/25 bg-emerald-500/5',
-  yellow: 'border-amber-500/25 bg-amber-500/5',
-  red:    'border-red-500/25 bg-red-500/5',
-  purple: 'border-brand-500/25 bg-brand-500/5',
-  gray:   'border-edge bg-surface-2',
+const STATUS_VARIANT: Record<ApplicationStatus, 'blue' | 'green' | 'yellow' | 'red' | 'gray' | 'purple'> = {
+  saved: 'gray',
+  applied: 'blue',
+  phone_screen: 'purple',
+  interview: 'yellow',
+  offer: 'green',
+  rejected: 'red',
+  withdrawn: 'gray',
 }
 
-function fmt(iso: string) {
-  return new Date(iso).toLocaleDateString('en-GB', {
-    day: '2-digit', month: 'short', year: 'numeric',
-  })
+const STATUS_GLOW: Record<string, string> = {
+  blue: 'border-blue-500/25 bg-blue-500/5',
+  green: 'border-emerald-500/25 bg-emerald-500/5',
+  yellow: 'border-amber-500/25 bg-amber-500/5',
+  red: 'border-red-500/25 bg-red-500/5',
+  purple: 'border-brand-500/25 bg-brand-500/5',
+  gray: 'border-edge bg-surface-2',
+}
+
+function useStatusLabels(): Record<ApplicationStatus, string> {
+  const { t } = useTranslation()
+  return {
+    saved: t('applications.saved'),
+    applied: t('applications.applied'),
+    phone_screen: t('applications.phoneScreen'),
+    interview: t('applications.interview'),
+    offer: t('applications.offer'),
+    rejected: t('applications.rejected'),
+    withdrawn: t('applications.withdrawn'),
+  }
 }
 
 // ── Field helper ──────────────────────────────────────────────────────────────
@@ -93,28 +98,30 @@ function ApplicationModal({
 }) {
   const qc = useQueryClient()
   const isEdit = !!initial
+  const { t } = useTranslation()
+  const statusLabels = useStatusLabels()
 
   const [form, setForm] = useState<ApplicationCreate>({
     company_name: initial?.company_name ?? '',
-    job_title:    initial?.job_title    ?? '',
-    job_url:      initial?.job_url      ?? '',
-    status:       initial?.status       ?? 'saved',
-    notes:        initial?.notes        ?? '',
-    applied_at:   initial?.applied_at ? initial.applied_at.slice(0, 10) : '',
+    job_title: initial?.job_title ?? '',
+    job_url: initial?.job_url ?? '',
+    status: initial?.status ?? 'saved',
+    notes: initial?.notes ?? '',
+    applied_at: initial?.applied_at ? initial.applied_at.slice(0, 10) : '',
   })
 
   const setField = (k: keyof ApplicationCreate, v: string) => setForm((f) => ({ ...f, [k]: v }))
 
   const createMut = useMutation({
     mutationFn: () => applicationsApi.create(form),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['applications'] }); toast.success('Application added!'); onClose() },
-    onError: () => toast.error('Failed to save'),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['applications'] }); toast.success(t('applications.applicationAdded')); onClose() },
+    onError: () => toast.error(t('applications.saveFailed')),
   })
 
   const updateMut = useMutation({
     mutationFn: () => applicationsApi.update(initial!.id, form),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['applications'] }); toast.success('Updated!'); onClose() },
-    onError: () => toast.error('Failed to update'),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['applications'] }); toast.success(t('applications.updated')); onClose() },
+    onError: () => toast.error(t('applications.updateFailed')),
   })
 
   const isPending = createMut.isPending || updateMut.isPending
@@ -125,7 +132,7 @@ function ApplicationModal({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-edge">
           <h2 className="text-base font-semibold text-white">
-            {isEdit ? 'Edit application' : 'Add application'}
+            {isEdit ? t('applications.editApplication') : t('applications.addApplicationModal')}
           </h2>
           <button
             onClick={onClose}
@@ -141,52 +148,52 @@ function ApplicationModal({
         >
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <FieldLabel>Company *</FieldLabel>
-              <RawInput required value={form.company_name} onChange={(v) => setField('company_name', v)} placeholder="Acme Corp" />
+              <FieldLabel>{t('applications.company')}</FieldLabel>
+              <RawInput required value={form.company_name} onChange={(v) => setField('company_name', v)} placeholder={t('applications.companyPlaceholder')} />
             </div>
             <div>
-              <FieldLabel>Job title *</FieldLabel>
-              <RawInput required value={form.job_title} onChange={(v) => setField('job_title', v)} placeholder="Software Engineer" />
+              <FieldLabel>{t('applications.jobTitleField')}</FieldLabel>
+              <RawInput required value={form.job_title} onChange={(v) => setField('job_title', v)} placeholder={t('applications.jobTitlePlaceholder')} />
             </div>
           </div>
 
           <div>
-            <FieldLabel>Job URL</FieldLabel>
+            <FieldLabel>{t('applications.jobUrl')}</FieldLabel>
             <RawInput type="url" value={form.job_url ?? ''} onChange={(v) => setField('job_url', v)} placeholder="https://…" />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <FieldLabel>Status</FieldLabel>
+              <FieldLabel>{t('applications.status')}</FieldLabel>
               <RawSelect value={form.status ?? ''} onChange={(v) => setField('status', v as any)}>
                 {STATUS_ORDER.map((s) => (
-                  <option key={s} value={s}>{STATUS_CONFIG[s].label}</option>
+                  <option key={s} value={s}>{statusLabels[s]}</option>
                 ))}
               </RawSelect>
             </div>
             <div>
-              <FieldLabel>Applied on</FieldLabel>
+              <FieldLabel>{t('applications.appliedOn')}</FieldLabel>
               <RawInput type="date" value={form.applied_at ?? ''} onChange={(v) => setField('applied_at', v)} />
             </div>
           </div>
 
           <div>
-            <FieldLabel>Notes</FieldLabel>
+            <FieldLabel>{t('applications.notes')}</FieldLabel>
             <textarea
               rows={3}
               value={form.notes ?? ''}
               onChange={(e) => setField('notes', e.target.value)}
-              placeholder="Recruiter name, next steps, salary range…"
+              placeholder={t('applications.notesPlaceholder')}
               className="w-full rounded-xl bg-surface-0 border border-edge px-3 py-2.5 text-sm text-white placeholder-white/20 resize-none focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
             />
           </div>
 
           <div className="flex gap-3 pt-1">
             <Button type="submit" loading={isPending} className="flex-1">
-              {isEdit ? 'Save changes' : 'Add application'}
+              {isEdit ? t('applications.saveChanges') : t('applications.addApplication')}
             </Button>
             <Button type="button" variant="secondary" onClick={onClose} className="flex-1">
-              Cancel
+              {t('common.cancel')}
             </Button>
           </div>
         </form>
@@ -204,7 +211,16 @@ function ApplicationRow({
   onEdit: () => void
   onDelete: () => void
 }) {
-  const { label, variant } = STATUS_CONFIG[app.status]
+  const { i18n } = useTranslation()
+  const statusLabels = useStatusLabels()
+  const label = statusLabels[app.status]
+  const variant = STATUS_VARIANT[app.status]
+
+  const fmt = (iso: string) =>
+    new Date(iso).toLocaleDateString(i18n.language === 'fr' ? 'fr-FR' : 'en-GB', {
+      day: '2-digit', month: 'short', year: 'numeric',
+    })
+
   return (
     <div className="flex items-center gap-4 px-5 py-4 hover:bg-surface-2 transition-colors">
       <div className="flex-shrink-0 w-9 h-9 rounded-xl bg-surface-3 flex items-center justify-center">
@@ -261,6 +277,8 @@ export function ApplicationsPage() {
   const qc = useQueryClient()
   const [modal, setModal] = useState<'new' | Application | null>(null)
   const [filter, setFilter] = useState<ApplicationStatus | 'all'>('all')
+  const { t } = useTranslation()
+  const statusLabels = useStatusLabels()
 
   const { data: applications = [], isLoading } = useQuery({
     queryKey: ['applications'],
@@ -269,12 +287,12 @@ export function ApplicationsPage() {
 
   const deleteMut = useMutation({
     mutationFn: (id: string) => applicationsApi.delete(id),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['applications'] }); toast.success('Removed') },
-    onError: () => toast.error('Failed to delete'),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['applications'] }); toast.success(t('applications.removed')) },
+    onError: () => toast.error(t('applications.deleteFailed')),
   })
 
   const handleDelete = (app: Application) => {
-    if (window.confirm(`Remove "${app.job_title}" at ${app.company_name}?`)) {
+    if (window.confirm(t('applications.removeConfirm', { title: app.job_title, company: app.company_name }))) {
       deleteMut.mutate(app.id)
     }
   }
@@ -290,20 +308,20 @@ export function ApplicationsPage() {
     <div className="animate-fade-in space-y-8 max-w-4xl">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white">Applications</h1>
+          <h1 className="text-2xl font-bold text-white">{t('applications.title')}</h1>
           <p className="text-white/40 text-sm mt-1">
-            {applications.length} application{applications.length !== 1 ? 's' : ''} tracked
+            {t(applications.length !== 1 ? 'applications.tracked_plural' : 'applications.tracked', { count: applications.length })}
           </p>
         </div>
         <Button onClick={() => setModal('new')}>
-          <Plus className="h-4 w-4" /> Add Application
+          <Plus className="h-4 w-4" /> {t('applications.addApplication')}
         </Button>
       </div>
 
       {/* Pipeline status pills */}
       <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
         {STATUS_ORDER.map((s) => {
-          const { label, variant } = STATUS_CONFIG[s]
+          const variant = STATUS_VARIANT[s]
           const isActive = filter === s
           return (
             <button
@@ -316,7 +334,7 @@ export function ApplicationsPage() {
               `}
             >
               <p className="text-xl font-bold text-white">{counts[s]}</p>
-              <p className="text-xs text-white/40 mt-0.5 leading-snug">{label}</p>
+              <p className="text-xs text-white/40 mt-0.5 leading-snug">{statusLabels[s]}</p>
             </button>
           )
         })}
@@ -333,12 +351,12 @@ export function ApplicationsPage() {
             <Briefcase className="h-10 w-10 text-white/10 mx-auto mb-3" />
             <p className="text-white/40 text-sm">
               {filter === 'all'
-                ? 'No applications yet.'
-                : `No applications with status "${STATUS_CONFIG[filter as ApplicationStatus].label}"`}
+                ? t('applications.noApplicationsYet')
+                : t('applications.noApplicationsFilter', { status: statusLabels[filter as ApplicationStatus] })}
             </p>
             {filter === 'all' && (
               <p className="text-white/25 text-xs mt-1">
-                Click <span className="text-white/40">Add Application</span> to start tracking.
+                {t('applications.noApplicationsSub').replace(/<1>|<\/1>/g, '')}
               </p>
             )}
           </div>

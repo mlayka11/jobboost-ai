@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '../store/authStore'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
@@ -12,6 +13,7 @@ export function LoginPage() {
   const [loading, setLoading] = useState(false)
   const { login } = useAuthStore()
   const navigate = useNavigate()
+  const { t } = useTranslation()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -20,7 +22,7 @@ export function LoginPage() {
       await login(email, password)
       navigate('/dashboard')
     } catch {
-      toast.error('Invalid email or password')
+      toast.error(t('login.invalidCredentials'))
     } finally {
       setLoading(false)
     }
@@ -42,13 +44,13 @@ export function LoginPage() {
 
         <div className="relative">
           <blockquote className="text-2xl font-semibold text-white/90 leading-snug mb-4">
-            "The AI coach that helped me land three interviews in one week."
+            {t('login.quote')}
           </blockquote>
-          <p className="text-white/40 text-sm">— Career changer, class of 2024</p>
+          <p className="text-white/40 text-sm">{t('login.quoteAuthor')}</p>
         </div>
 
         <div className="relative flex items-center gap-6">
-          {[['4', 'AI Tools'], ['5 min', 'Setup time'], ['100%', 'Free to start']].map(([val, lbl]) => (
+          {[['4', t('login.aiTools')], ['5 min', t('login.setupTime')], ['100%', t('login.freeToStart')]].map(([val, lbl]) => (
             <div key={lbl}>
               <p className="text-2xl font-bold text-white">{val}</p>
               <p className="text-xs text-white/40">{lbl}</p>
@@ -68,21 +70,21 @@ export function LoginPage() {
             <span className="font-bold text-white">JobBoost AI</span>
           </Link>
 
-          <h1 className="text-2xl font-bold text-white mb-1.5">Welcome back</h1>
-          <p className="text-white/40 text-sm mb-8">Sign in to your account to continue.</p>
+          <h1 className="text-2xl font-bold text-white mb-1.5">{t('login.welcomeBack')}</h1>
+          <p className="text-white/40 text-sm mb-8">{t('login.signInSub')}</p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <Input
-              label="Email"
+              label={t('common.email')}
               type="email"
-              placeholder="you@example.com"
+              placeholder={t('login.emailPlaceholder')}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
               autoComplete="email"
             />
             <Input
-              label="Password"
+              label={t('common.password')}
               type="password"
               placeholder="••••••••"
               value={password}
@@ -97,14 +99,14 @@ export function LoginPage() {
               className="w-full mt-2"
             >
               {!loading && <ArrowRight className="h-4 w-4" />}
-              Sign in
+              {t('common.signIn')}
             </Button>
           </form>
 
           <p className="mt-6 text-center text-sm text-white/40">
-            No account?{' '}
+            {t('login.noAccount')}{' '}
             <Link to="/register" className="text-brand-400 hover:text-brand-300 font-medium transition-colors">
-              Create one for free
+              {t('login.createOneFree')}
             </Link>
           </p>
         </div>

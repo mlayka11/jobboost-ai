@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '../store/authStore'
 import { documentsApi } from '../api/documents'
 import { analysesApi } from '../api/analyses'
@@ -10,72 +11,76 @@ import {
   Upload, Zap, ArrowRight, TrendingUp,
 } from 'lucide-react'
 
-function greeting(): string {
+function useGreeting(): string {
+  const { t } = useTranslation()
   const h = new Date().getHours()
-  if (h < 12) return 'Good morning'
-  if (h < 18) return 'Good afternoon'
-  return 'Good evening'
-}
-
-const ANALYSIS_LABEL: Record<string, string> = {
-  cv_analysis:    'CV Analysis',
-  cover_letter:   'Cover Letter',
-  interview_prep: 'Interview Prep',
-  cv_job_match:   'Job Match',
+  if (h < 12) return t('dashboard.goodMorning')
+  if (h < 18) return t('dashboard.goodAfternoon')
+  return t('dashboard.goodEvening')
 }
 
 const ANALYSIS_BADGE: Record<string, 'purple' | 'blue' | 'yellow' | 'green'> = {
-  cv_analysis:    'purple',
-  cover_letter:   'blue',
+  cv_analysis: 'purple',
+  cover_letter: 'blue',
   interview_prep: 'yellow',
-  cv_job_match:   'green',
+  cv_job_match: 'green',
 }
-
-const actions = [
-  {
-    to: '/documents',
-    icon: Upload,
-    iconColor: 'text-brand-400',
-    iconBg: 'bg-brand-500/10',
-    title: 'Upload Document',
-    desc: 'Add your CV or cover letter',
-    buttonLabel: 'Upload',
-    buttonVariant: 'primary' as const,
-  },
-  {
-    to: '/analyse',
-    icon: Zap,
-    iconColor: 'text-sky-400',
-    iconBg: 'bg-sky-500/10',
-    title: 'AI Analysis',
-    desc: 'Analyze, match, or generate',
-    buttonLabel: 'Analyze',
-    buttonVariant: 'outline' as const,
-  },
-  {
-    to: '/interview-sim',
-    icon: MessageSquare,
-    iconColor: 'text-emerald-400',
-    iconBg: 'bg-emerald-500/10',
-    title: 'Mock Interview',
-    desc: 'Practice with AI coaching',
-    buttonLabel: 'Practice',
-    buttonVariant: 'outline' as const,
-  },
-  {
-    to: '/applications',
-    icon: Briefcase,
-    iconColor: 'text-amber-400',
-    iconBg: 'bg-amber-500/10',
-    title: 'Applications',
-    desc: 'Track your job pipeline',
-    buttonLabel: 'View all',
-    buttonVariant: 'outline' as const,
-  },
-]
 
 export function DashboardPage() {
   const { user } = useAuthStore()
+  const { t, i18n } = useTranslation()
+  const greetingText = useGreeting()
+
+  const ANALYSIS_LABEL: Record<string, string> = {
+    cv_analysis: t('dashboard.cvAnalysis'),
+    cover_letter: t('dashboard.coverLetter'),
+    interview_prep: t('dashboard.interviewPrep'),
+    cv_job_match: t('dashboard.jobMatch'),
+  }
+
+  const actions = [
+    {
+      to: '/documents',
+      icon: Upload,
+      iconColor: 'text-brand-400',
+      iconBg: 'bg-brand-500/10',
+      title: t('dashboard.uploadDocument'),
+      desc: t('dashboard.uploadDesc'),
+      buttonLabel: t('dashboard.upload'),
+      buttonVariant: 'primary' as const,
+    },
+    {
+      to: '/analyse',
+      icon: Zap,
+      iconColor: 'text-sky-400',
+      iconBg: 'bg-sky-500/10',
+      title: t('dashboard.aiAnalysis'),
+      desc: t('dashboard.aiAnalysisDesc'),
+      buttonLabel: t('dashboard.analyze'),
+      buttonVariant: 'outline' as const,
+    },
+    {
+      to: '/interview-sim',
+      icon: MessageSquare,
+      iconColor: 'text-emerald-400',
+      iconBg: 'bg-emerald-500/10',
+      title: t('dashboard.mockInterview'),
+      desc: t('dashboard.mockInterviewDesc'),
+      buttonLabel: t('dashboard.practice'),
+      buttonVariant: 'outline' as const,
+    },
+    {
+      to: '/applications',
+      icon: Briefcase,
+      iconColor: 'text-amber-400',
+      iconBg: 'bg-amber-500/10',
+      title: t('dashboard.applications'),
+      desc: t('dashboard.applicationsDesc'),
+      buttonLabel: t('common.viewAll'),
+      buttonVariant: 'outline' as const,
+    },
+  ]
+
   const { data: docs, isLoading: docsLoading } = useQuery({
     queryKey: ['documents'],
     queryFn: documentsApi.list,
@@ -88,13 +93,18 @@ export function DashboardPage() {
   const recentAnalyses = analyses?.slice(0, 5) ?? []
   const firstName = user?.full_name?.split(' ')[0] ?? 'there'
 
+  const dateFmt = (iso: string) =>
+    new Date(iso).toLocaleDateString(i18n.language === 'fr' ? 'fr-FR' : 'en-GB', {
+      day: '2-digit', month: 'short', year: 'numeric',
+    })
+
   return (
     <div className="animate-fade-in space-y-8">
       {/* Header */}
       <div>
-        <p className="text-white/40 text-sm mb-1">{greeting()}</p>
+        <p className="text-white/40 text-sm mb-1">{greetingText}</p>
         <h1 className="text-3xl font-bold text-white">{firstName} 👋</h1>
-        <p className="text-white/40 mt-1 text-sm">Here's what's happening with your job search.</p>
+        <p className="text-white/40 mt-1 text-sm">{t('dashboard.subtitle')}</p>
       </div>
 
       {/* Stats */}
@@ -105,21 +115,21 @@ export function DashboardPage() {
             iconColor: 'text-brand-400',
             iconBg: 'bg-brand-500/10',
             value: docsLoading ? null : (docs?.length ?? 0),
-            label: 'Documents uploaded',
+            label: t('dashboard.documentsUploaded'),
           },
           {
             icon: Zap,
             iconColor: 'text-sky-400',
             iconBg: 'bg-sky-500/10',
             value: analysesLoading ? null : (analyses?.length ?? 0),
-            label: 'Analyses completed',
+            label: t('dashboard.analysesCompleted'),
           },
           {
             icon: TrendingUp,
             iconColor: 'text-emerald-400',
             iconBg: 'bg-emerald-500/10',
             value: analysesLoading ? null : recentAnalyses.length,
-            label: 'Recent activities',
+            label: t('dashboard.recentActivities'),
           },
         ].map(({ icon: Icon, iconColor, iconBg, value, label }) => (
           <div
@@ -143,8 +153,8 @@ export function DashboardPage() {
 
       {/* Quick actions */}
       <div>
-        <h2 className="text-sm font-semibold text-white/50 uppercase tracking-widest mb-4">Quick Actions</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <h2 className="text-sm font-semibold text-white/50 uppercase tracking-widest mb-4">{t('dashboard.quickActions')}</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
           {actions.map(({ to, icon: Icon, iconColor, iconBg, title, desc, buttonLabel, buttonVariant }) => (
             <div
               key={to}
@@ -170,10 +180,10 @@ export function DashboardPage() {
       {/* Recent analyses */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold text-white/50 uppercase tracking-widest">Recent Analyses</h2>
+          <h2 className="text-sm font-semibold text-white/50 uppercase tracking-widest">{t('dashboard.recentAnalyses')}</h2>
           {(analyses?.length ?? 0) > 5 && (
             <Link to="/history" className="text-xs text-brand-400 hover:text-brand-300 flex items-center gap-1 transition-colors">
-              View all <ArrowRight className="h-3 w-3" />
+              {t('common.viewAll')} <ArrowRight className="h-3 w-3" />
             </Link>
           )}
         </div>
@@ -186,8 +196,8 @@ export function DashboardPage() {
           ) : recentAnalyses.length === 0 ? (
             <div className="py-16 text-center">
               <History className="h-10 w-10 text-white/10 mx-auto mb-3" />
-              <p className="text-white/40 text-sm">No analyses yet.</p>
-              <p className="text-white/25 text-xs mt-1">Upload a document and run your first analysis.</p>
+              <p className="text-white/40 text-sm">{t('dashboard.noAnalysesYet')}</p>
+              <p className="text-white/25 text-xs mt-1">{t('dashboard.noAnalysesSub')}</p>
             </div>
           ) : (
             <div className="divide-y divide-edge">
@@ -199,9 +209,7 @@ export function DashboardPage() {
                     </Badge>
                   </div>
                   <span className="text-xs text-white/30">
-                    {new Date(a.created_at).toLocaleDateString('en-GB', {
-                      day: '2-digit', month: 'short', year: 'numeric',
-                    })}
+                    {dateFmt(a.created_at)}
                   </span>
                 </div>
               ))}

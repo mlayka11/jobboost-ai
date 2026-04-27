@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import {
   Sparkles,
   FileSearch,
@@ -15,37 +17,39 @@ import {
 // ── Nav ───────────────────────────────────────────────────────────────────────
 
 function Nav() {
+  const { t } = useTranslation()
   return (
     <header className="fixed top-0 left-0 right-0 z-50 glass border-b border-white/[0.05]">
       <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 flex-shrink-0">
           <div className="w-8 h-8 rounded-lg bg-gradient-brand flex items-center justify-center">
             <Sparkles className="h-4 w-4 text-white" />
           </div>
           <span className="font-bold text-white tracking-tight">JobBoost AI</span>
         </div>
 
-        <nav className="hidden md:flex items-center gap-1">
-          <a href="#features" className="px-4 py-2 text-sm text-white/60 hover:text-white transition-colors rounded-lg hover:bg-white/5">
-            Features
+        <nav className="hidden md:flex items-center gap-1 flex-1 justify-center">
+          <a href="#features" className="px-4 py-2 text-sm text-white/60 hover:text-white transition-colors rounded-lg hover:bg-white/5 whitespace-nowrap">
+            {t('landing.features')}
           </a>
-          <a href="#how-it-works" className="px-4 py-2 text-sm text-white/60 hover:text-white transition-colors rounded-lg hover:bg-white/5">
-            How it works
+          <a href="#how-it-works" className="px-4 py-2 text-sm text-white/60 hover:text-white transition-colors rounded-lg hover:bg-white/5 whitespace-nowrap">
+            {t('landing.howItWorks')}
           </a>
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-shrink-0">
+          <LanguageSwitcher />
           <Link
             to="/login"
-            className="text-sm text-white/60 hover:text-white transition-colors px-4 py-2 rounded-xl hover:bg-white/5"
+            className="text-sm text-white/60 hover:text-white transition-colors px-4 py-2 rounded-xl hover:bg-white/5 whitespace-nowrap"
           >
-            Sign in
+            {t('common.signIn')}
           </Link>
           <Link
             to="/register"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-white px-4 py-2 rounded-xl bg-gradient-brand hover:opacity-90 transition-opacity shadow-lg shadow-brand-900/40"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-white px-4 py-2 rounded-xl bg-gradient-brand hover:opacity-90 transition-opacity shadow-lg shadow-brand-900/40 whitespace-nowrap"
           >
-            Get started <ChevronRight className="h-3.5 w-3.5" />
+            {t('common.getStarted')} <ChevronRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       </div>
@@ -56,6 +60,7 @@ function Nav() {
 // ── Hero ──────────────────────────────────────────────────────────────────────
 
 function Hero() {
+  const { t } = useTranslation()
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-16">
       {/* Background elements */}
@@ -75,20 +80,19 @@ function Hero() {
         {/* Badge */}
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-brand-500/30 bg-brand-500/5 text-brand-300 text-sm font-medium mb-8">
           <Sparkles className="h-3.5 w-3.5" />
-          AI-Powered Career Assistant
+          {t('landing.badge')}
         </div>
 
         {/* Headline */}
         <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight mb-6 leading-[1.05]">
-          <span className="text-white">Land your dream job</span>
+          <span className="text-white">{t('landing.heroTitle1')}</span>
           <br />
-          <span className="text-gradient">faster with AI</span>
+          <span className="text-gradient">{t('landing.heroTitle2')}</span>
         </h1>
 
         {/* Sub */}
         <p className="text-lg sm:text-xl text-white/50 max-w-2xl mx-auto mb-10 leading-relaxed">
-          Analyze your CV, generate tailored cover letters, simulate real interviews,
-          and track every application — all in one place.
+          {t('landing.heroSub')}
         </p>
 
         {/* CTAs */}
@@ -97,19 +101,19 @@ function Hero() {
             to="/register"
             className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl bg-gradient-brand text-white font-semibold text-base hover:opacity-90 transition-all shadow-xl shadow-brand-900/50 glow-brand"
           >
-            Start for free <ArrowRight className="h-4 w-4" />
+            {t('landing.startFree')} <ArrowRight className="h-4 w-4" />
           </Link>
           <a
             href="#how-it-works"
             className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl border border-edge text-white/70 hover:text-white hover:border-brand-500/40 font-medium text-base transition-all hover:bg-surface-2"
           >
-            See how it works
+            {t('landing.seeHow')}
           </a>
         </div>
 
         {/* Trust line */}
         <p className="text-sm text-white/30">
-          Free to start &nbsp;·&nbsp; No credit card required &nbsp;·&nbsp; Ready in minutes
+          {t('landing.trustLine')}
         </p>
       </div>
     </section>
@@ -118,52 +122,18 @@ function Hero() {
 
 // ── Features ──────────────────────────────────────────────────────────────────
 
-const features = [
-  {
-    icon: FileSearch,
-    title: 'CV Analysis',
-    description: 'Get a detailed 0–100 score with strengths, weaknesses, keyword gaps, and actionable improvements.',
-    color: 'text-brand-400',
-    bg: 'bg-brand-500/10',
-  },
-  {
-    icon: FileEdit,
-    title: 'Cover Letter Generator',
-    description: 'Generate a tailored, professional cover letter from your CV and job description in seconds.',
-    color: 'text-sky-400',
-    bg: 'bg-sky-500/10',
-  },
-  {
-    icon: MessageSquare,
-    title: 'Mock Interview',
-    description: 'Practice with AI-generated interview questions and get instant coaching on your answers.',
-    color: 'text-emerald-400',
-    bg: 'bg-emerald-500/10',
-  },
-  {
-    icon: Target,
-    title: 'Job Match Score',
-    description: 'Score how well your CV matches a specific job description and see exactly what to improve.',
-    color: 'text-amber-400',
-    bg: 'bg-amber-500/10',
-  },
-  {
-    icon: Briefcase,
-    title: 'Application Tracker',
-    description: 'Track every job application with status, notes, and dates — from saved to offer received.',
-    color: 'text-rose-400',
-    bg: 'bg-rose-500/10',
-  },
-  {
-    icon: BarChart3,
-    title: 'Full History',
-    description: 'Access all your past analyses, scores, and generated content — everything is saved and searchable.',
-    color: 'text-violet-400',
-    bg: 'bg-violet-500/10',
-  },
-]
-
 function Features() {
+  const { t } = useTranslation()
+
+  const features = [
+    { icon: FileSearch, titleKey: 'landing.feat_cvAnalysis', descKey: 'landing.feat_cvAnalysisDesc', color: 'text-brand-400', bg: 'bg-brand-500/10' },
+    { icon: FileEdit, titleKey: 'landing.feat_coverLetter', descKey: 'landing.feat_coverLetterDesc', color: 'text-sky-400', bg: 'bg-sky-500/10' },
+    { icon: MessageSquare, titleKey: 'landing.feat_mockInterview', descKey: 'landing.feat_mockInterviewDesc', color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
+    { icon: Target, titleKey: 'landing.feat_jobMatch', descKey: 'landing.feat_jobMatchDesc', color: 'text-amber-400', bg: 'bg-amber-500/10' },
+    { icon: Briefcase, titleKey: 'landing.feat_appTracker', descKey: 'landing.feat_appTrackerDesc', color: 'text-rose-400', bg: 'bg-rose-500/10' },
+    { icon: BarChart3, titleKey: 'landing.feat_history', descKey: 'landing.feat_historyDesc', color: 'text-violet-400', bg: 'bg-violet-500/10' },
+  ]
+
   return (
     <section id="features" className="py-28 relative">
       <div className="absolute inset-0 pointer-events-none">
@@ -172,26 +142,26 @@ function Features() {
 
       <div className="max-w-6xl mx-auto px-6">
         <div className="text-center mb-16">
-          <p className="text-sm font-semibold text-brand-400 uppercase tracking-widest mb-3">Features</p>
+          <p className="text-sm font-semibold text-brand-400 uppercase tracking-widest mb-3">{t('landing.featuresLabel')}</p>
           <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
-            Everything you need to get hired
+            {t('landing.featuresTitle')}
           </h2>
           <p className="text-white/50 text-lg max-w-xl mx-auto">
-            Six AI-powered tools designed to give you an unfair advantage in your job search.
+            {t('landing.featuresSub')}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {features.map(({ icon: Icon, title, description, color, bg }) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
+          {features.map(({ icon: Icon, titleKey, descKey, color, bg }) => (
             <div
-              key={title}
-              className="group relative p-6 rounded-2xl bg-surface-1 border border-edge hover:border-brand-500/30 transition-all duration-300 hover:bg-surface-2"
+              key={titleKey}
+              className="group relative p-6 rounded-2xl bg-surface-1 border border-edge hover:border-brand-500/30 transition-all duration-300 hover:bg-surface-2 flex flex-col"
             >
               <div className={`inline-flex items-center justify-center w-10 h-10 rounded-xl ${bg} mb-4`}>
                 <Icon className={`h-5 w-5 ${color}`} />
               </div>
-              <h3 className="text-base font-semibold text-white mb-2">{title}</h3>
-              <p className="text-sm text-white/50 leading-relaxed">{description}</p>
+              <h3 className="text-base font-semibold text-white mb-2">{t(titleKey)}</h3>
+              <p className="text-sm text-white/50 leading-relaxed flex-1">{t(descKey)}</p>
             </div>
           ))}
         </div>
@@ -202,30 +172,16 @@ function Features() {
 
 // ── How it works ──────────────────────────────────────────────────────────────
 
-const steps = [
-  {
-    step: '01',
-    title: 'Upload your CV',
-    description: 'Drop your CV or cover letter as a PDF or DOCX. It\'s stored securely and only visible to you.',
-  },
-  {
-    step: '02',
-    title: 'Choose your AI tool',
-    description: 'Pick from CV analysis, cover letter generation, interview prep, or job match scoring.',
-  },
-  {
-    step: '03',
-    title: 'Get instant insights',
-    description: 'Receive a detailed score, specific recommendations, and AI-generated content within seconds.',
-  },
-  {
-    step: '04',
-    title: 'Track & improve',
-    description: 'Log your applications, monitor your progress, and iterate until you land the role.',
-  },
-]
-
 function HowItWorks() {
+  const { t } = useTranslation()
+
+  const steps = [
+    { step: '01', titleKey: 'landing.step1Title', descKey: 'landing.step1Desc' },
+    { step: '02', titleKey: 'landing.step2Title', descKey: 'landing.step2Desc' },
+    { step: '03', titleKey: 'landing.step3Title', descKey: 'landing.step3Desc' },
+    { step: '04', titleKey: 'landing.step4Title', descKey: 'landing.step4Desc' },
+  ]
+
   return (
     <section id="how-it-works" className="py-28 relative">
       <div className="absolute inset-0 pointer-events-none">
@@ -234,19 +190,19 @@ function HowItWorks() {
 
       <div className="max-w-6xl mx-auto px-6">
         <div className="text-center mb-16">
-          <p className="text-sm font-semibold text-brand-400 uppercase tracking-widest mb-3">Process</p>
-          <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">How it works</h2>
+          <p className="text-sm font-semibold text-brand-400 uppercase tracking-widest mb-3">{t('landing.processLabel')}</p>
+          <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">{t('landing.processTitle')}</h2>
           <p className="text-white/50 text-lg max-w-xl mx-auto">
-            From CV to offer in four simple steps.
+            {t('landing.processSub')}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {steps.map(({ step, title, description }) => (
-            <div key={step} className="relative">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+          {steps.map(({ step, titleKey, descKey }) => (
+            <div key={step} className="relative flex flex-col">
               <div className="text-5xl font-black text-brand-500/15 mb-4 leading-none">{step}</div>
-              <h3 className="text-base font-semibold text-white mb-2">{title}</h3>
-              <p className="text-sm text-white/50 leading-relaxed">{description}</p>
+              <h3 className="text-base font-semibold text-white mb-2">{t(titleKey)}</h3>
+              <p className="text-sm text-white/50 leading-relaxed flex-1">{t(descKey)}</p>
             </div>
           ))}
         </div>
@@ -257,15 +213,17 @@ function HowItWorks() {
 
 // ── CTA ───────────────────────────────────────────────────────────────────────
 
-const perks = [
-  'Free to get started',
-  'AI-powered analysis',
-  'Cover letter generation',
-  'Interview simulation',
-  'Application tracking',
-]
-
 function CTA() {
+  const { t } = useTranslation()
+
+  const perks = [
+    t('landing.perk1'),
+    t('landing.perk2'),
+    t('landing.perk3'),
+    t('landing.perk4'),
+    t('landing.perk5'),
+  ]
+
   return (
     <section className="py-28">
       <div className="max-w-6xl mx-auto px-6">
@@ -277,16 +235,16 @@ function CTA() {
 
           <div className="relative px-8 py-16 text-center">
             <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
-              Ready to land your dream job?
+              {t('landing.ctaTitle')}
             </h2>
             <p className="text-white/50 text-lg mb-8 max-w-lg mx-auto">
-              Join thousands of job seekers using AI to get ahead in their careers.
+              {t('landing.ctaSub')}
             </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-3 mb-10">
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 mb-10">
               {perks.map((p) => (
-                <div key={p} className="flex items-center gap-1.5 text-sm text-white/60">
-                  <CheckCircle2 className="h-4 w-4 text-brand-400" />
+                <div key={p} className="flex items-center gap-1.5 text-sm text-white/60 whitespace-nowrap">
+                  <CheckCircle2 className="h-4 w-4 text-brand-400 flex-shrink-0" />
                   {p}
                 </div>
               ))}
@@ -296,10 +254,10 @@ function CTA() {
               to="/register"
               className="inline-flex items-center gap-2 px-10 py-4 rounded-2xl bg-gradient-brand text-white font-semibold text-base hover:opacity-90 transition-all shadow-xl shadow-brand-900/50 glow-brand"
             >
-              Create free account <ArrowRight className="h-4 w-4" />
+              {t('landing.createFreeAccount')} <ArrowRight className="h-4 w-4" />
             </Link>
 
-            <p className="text-sm text-white/25 mt-4">No credit card required</p>
+            <p className="text-sm text-white/25 mt-4">{t('landing.noCreditCard')}</p>
           </div>
         </div>
       </div>
@@ -310,6 +268,7 @@ function CTA() {
 // ── Footer ────────────────────────────────────────────────────────────────────
 
 function Footer() {
+  const { t } = useTranslation()
   return (
     <footer className="border-t border-edge py-10">
       <div className="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -320,11 +279,11 @@ function Footer() {
           <span className="text-sm font-semibold text-white/70">JobBoost AI</span>
         </div>
         <p className="text-xs text-white/25">
-          © {new Date().getFullYear()} JobBoost AI. Built for the SMART/AGIR project.
+          {t('landing.footerCopy', { year: new Date().getFullYear() })}
         </p>
         <div className="flex gap-4 text-xs text-white/30">
-          <Link to="/login" className="hover:text-white/60 transition-colors">Sign in</Link>
-          <Link to="/register" className="hover:text-white/60 transition-colors">Get started</Link>
+          <Link to="/login" className="hover:text-white/60 transition-colors">{t('common.signIn')}</Link>
+          <Link to="/register" className="hover:text-white/60 transition-colors">{t('common.getStarted')}</Link>
         </div>
       </div>
     </footer>

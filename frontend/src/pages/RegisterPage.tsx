@@ -1,18 +1,12 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '../store/authStore'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Sparkles, ArrowRight, CheckCircle2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { AxiosError } from 'axios'
-
-const perks = [
-  'CV analysis with detailed scoring',
-  'AI-generated cover letters',
-  'Mock interview with live coaching',
-  'Job application tracker',
-]
 
 export function RegisterPage() {
   const [fullName, setFullName] = useState('')
@@ -21,6 +15,14 @@ export function RegisterPage() {
   const [loading, setLoading] = useState(false)
   const { register } = useAuthStore()
   const navigate = useNavigate()
+  const { t } = useTranslation()
+
+  const perks = [
+    t('register.perk1'),
+    t('register.perk2'),
+    t('register.perk3'),
+    t('register.perk4'),
+  ]
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -31,8 +33,8 @@ export function RegisterPage() {
     } catch (err) {
       const msg =
         err instanceof AxiosError
-          ? err.response?.data?.detail ?? 'Registration failed'
-          : 'Registration failed'
+          ? err.response?.data?.detail ?? t('register.registrationFailed')
+          : t('register.registrationFailed')
       toast.error(msg)
     } finally {
       setLoading(false)
@@ -55,7 +57,7 @@ export function RegisterPage() {
 
         <div className="relative">
           <h2 className="text-2xl font-bold text-white mb-6">
-            Everything you need to<br />land your next role
+            {t('register.perksTitle')}
           </h2>
           <ul className="space-y-3">
             {perks.map((p) => (
@@ -68,7 +70,7 @@ export function RegisterPage() {
         </div>
 
         <p className="relative text-xs text-white/25">
-          Free to start. No credit card required.
+          {t('register.freeSub')}
         </p>
       </div>
 
@@ -83,32 +85,32 @@ export function RegisterPage() {
             <span className="font-bold text-white">JobBoost AI</span>
           </Link>
 
-          <h1 className="text-2xl font-bold text-white mb-1.5">Create your account</h1>
-          <p className="text-white/40 text-sm mb-8">Free forever. No credit card needed.</p>
+          <h1 className="text-2xl font-bold text-white mb-1.5">{t('register.createAccount')}</h1>
+          <p className="text-white/40 text-sm mb-8">{t('register.createAccountSub')}</p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <Input
-              label="Full name"
+              label={t('common.fullName')}
               type="text"
-              placeholder="Jane Doe"
+              placeholder={t('register.fullNamePlaceholder')}
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               required
               autoComplete="name"
             />
             <Input
-              label="Email"
+              label={t('common.email')}
               type="email"
-              placeholder="you@example.com"
+              placeholder={t('register.emailPlaceholder')}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
               autoComplete="email"
             />
             <Input
-              label="Password"
+              label={t('common.password')}
               type="password"
-              placeholder="Min 8 chars, 1 uppercase, 1 number"
+              placeholder={t('register.passwordPlaceholder')}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
@@ -121,14 +123,14 @@ export function RegisterPage() {
               className="w-full mt-2"
             >
               {!loading && <ArrowRight className="h-4 w-4" />}
-              Create account
+              {t('register.createBtn')}
             </Button>
           </form>
 
           <p className="mt-6 text-center text-sm text-white/40">
-            Already have an account?{' '}
+            {t('register.alreadyHaveAccount')}{' '}
             <Link to="/login" className="text-brand-400 hover:text-brand-300 font-medium transition-colors">
-              Sign in
+              {t('common.signIn')}
             </Link>
           </p>
         </div>

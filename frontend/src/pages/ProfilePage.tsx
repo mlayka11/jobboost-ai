@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '../store/authStore'
 import { usersApi } from '../api/users'
 import { Button } from '../components/ui/Button'
@@ -10,6 +11,7 @@ import toast from 'react-hot-toast'
 export function ProfilePage() {
   const { user, loadUser } = useAuthStore()
   const qc = useQueryClient()
+  const { t, i18n } = useTranslation()
 
   const [fullName, setFullName] = useState(user?.full_name ?? '')
   const [jobTitle, setJobTitle] = useState(user?.job_title ?? '')
@@ -20,9 +22,9 @@ export function ProfilePage() {
     onSuccess: async () => {
       await loadUser()
       qc.invalidateQueries({ queryKey: ['user'] })
-      toast.success('Profile updated')
+      toast.success(t('profile.profileUpdated'))
     },
-    onError: () => toast.error('Update failed'),
+    onError: () => toast.error(t('profile.updateFailed')),
   })
 
   const initials = user?.full_name
@@ -30,16 +32,16 @@ export function ProfilePage() {
     : user?.email?.[0]?.toUpperCase() ?? '?'
 
   const memberSince = user
-    ? new Date(user.created_at).toLocaleDateString('en-GB', {
-        day: '2-digit', month: 'long', year: 'numeric',
-      })
+    ? new Date(user.created_at).toLocaleDateString(i18n.language === 'fr' ? 'fr-FR' : 'en-GB', {
+      day: '2-digit', month: 'long', year: 'numeric',
+    })
     : '—'
 
   return (
     <div className="animate-fade-in space-y-6 max-w-2xl">
       <div>
-        <h1 className="text-2xl font-bold text-white">Profile</h1>
-        <p className="text-white/40 text-sm mt-1">Manage your personal information.</p>
+        <h1 className="text-2xl font-bold text-white">{t('profile.title')}</h1>
+        <p className="text-white/40 text-sm mt-1">{t('profile.subtitle')}</p>
       </div>
 
       {/* Avatar + meta */}
@@ -53,44 +55,44 @@ export function ProfilePage() {
           <p className="text-xs text-white/30 mt-1">{user?.email}</p>
         </div>
         <div className="ml-auto text-right hidden sm:block">
-          <p className="text-xs text-white/30">Member since</p>
+          <p className="text-xs text-white/30">{t('profile.memberSince')}</p>
           <p className="text-sm text-white/50 font-medium">{memberSince}</p>
         </div>
       </div>
 
       {/* Edit form */}
       <div className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-5">
-        <h2 className="text-sm font-semibold text-white/50 uppercase tracking-widest">Edit Profile</h2>
+        <h2 className="text-sm font-semibold text-white/50 uppercase tracking-widest">{t('profile.editProfile')}</h2>
 
         <div className="space-y-1">
-          <p className="text-xs font-medium text-white/40 mb-1.5">Email</p>
+          <p className="text-xs font-medium text-white/40 mb-1.5">{t('common.email')}</p>
           <p className="text-sm text-white/60 px-4 py-2.5 rounded-xl bg-surface-2 border border-edge">
             {user?.email}
           </p>
-          <p className="text-xs text-white/25 px-1">Email cannot be changed.</p>
+          <p className="text-xs text-white/25 px-1">{t('profile.emailCannotChange')}</p>
         </div>
 
         <Input
-          label="Full name"
+          label={t('common.fullName')}
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
           placeholder="Jane Doe"
         />
 
         <Input
-          label="Job title"
-          placeholder="e.g. Software Engineer"
+          label={t('profile.jobTitle')}
+          placeholder={t('profile.jobTitlePlaceholder')}
           value={jobTitle}
           onChange={(e) => setJobTitle(e.target.value)}
         />
 
         <div>
-          <label className="block text-sm font-medium text-white/60 mb-2">Bio</label>
+          <label className="block text-sm font-medium text-white/60 mb-2">{t('profile.bio')}</label>
           <textarea
             rows={4}
             value={bio}
             onChange={(e) => setBio(e.target.value)}
-            placeholder="A short description of your background and goals…"
+            placeholder={t('profile.bioPlaceholder')}
             maxLength={1000}
             className="w-full rounded-xl bg-surface-2 border border-edge px-4 py-3 text-sm text-white placeholder-white/20 resize-none focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500/50 transition-all"
           />
@@ -103,7 +105,7 @@ export function ProfilePage() {
           size="lg"
         >
           <Sparkles className="h-4 w-4" />
-          Save changes
+          {t('profile.saveChanges')}
         </Button>
       </div>
     </div>
