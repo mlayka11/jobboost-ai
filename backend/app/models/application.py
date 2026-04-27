@@ -32,7 +32,7 @@ class Application(Base):
     company_name = Column(String(255), nullable=False)
     job_title = Column(String(255), nullable=False)
     job_url = Column(String(500), nullable=True)
-    status = Column(Enum(ApplicationStatus), default=ApplicationStatus.SAVED, nullable=False)
+    status = Column(Enum(ApplicationStatus, values_callable=lambda x: [e.value for e in x]), default=ApplicationStatus.SAVED, nullable=False)
     notes = Column(Text, nullable=True)
     applied_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(

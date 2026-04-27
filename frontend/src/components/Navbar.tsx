@@ -44,7 +44,7 @@ export function Navbar() {
     <aside className="fixed inset-y-0 left-0 w-64 flex flex-col bg-surface-1 border-r border-edge z-40">
       {/* Logo */}
       <div className="flex items-center gap-2.5 px-6 h-16 border-b border-edge flex-shrink-0">
-        <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-brand">
+        <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-brand shadow-lg shadow-brand-900/40">
           <Sparkles className="h-4 w-4 text-white" />
         </div>
         <span className="font-bold text-base text-white tracking-tight">JobBoost AI</span>
@@ -59,13 +59,16 @@ export function Navbar() {
               key={to}
               to={to}
               className={clsx(
-                'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150',
+                'relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200',
                 active
-                  ? 'bg-brand-600/15 text-brand-300 border border-brand-500/20'
-                  : 'text-white/50 hover:text-white/90 hover:bg-surface-2 border border-transparent',
+                  ? 'bg-brand-500/10 text-white'
+                  : 'text-white/45 hover:text-white/80 hover:bg-white/[0.04]',
               )}
             >
-              <Icon className={clsx('h-4 w-4 flex-shrink-0', active ? 'text-brand-400' : 'text-inherit')} />
+              {active && (
+                <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 rounded-r bg-brand-400" />
+              )}
+              <Icon className={clsx('h-4 w-4 flex-shrink-0 transition-colors', active ? 'text-brand-400' : '')} />
               <span className="truncate">{t(labelKey)}</span>
             </Link>
           )
@@ -75,20 +78,23 @@ export function Navbar() {
       {/* User */}
       <div className="px-3 py-4 border-t border-edge flex-shrink-0">
         <LanguageSwitcher className="mb-3 w-full justify-center" />
-        <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-surface-2 border border-edge mb-2">
-          <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-gradient-brand flex items-center justify-center text-xs font-bold text-white">
+        <Link
+          to="/profile"
+          className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-surface-2 transition-colors mb-1 group"
+        >
+          <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-gradient-brand flex items-center justify-center text-xs font-bold text-white shadow-md shadow-brand-900/30">
             {initials}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-white truncate leading-none mb-0.5">
+            <p className="text-sm font-medium text-white truncate leading-none mb-0.5 group-hover:text-brand-200 transition-colors">
               {user?.full_name ?? t('common.user')}
             </p>
-            <p className="text-xs text-white/40 truncate">{user?.email}</p>
+            <p className="text-xs text-white/35 truncate">{user?.email}</p>
           </div>
-        </div>
+        </Link>
         <button
           onClick={handleLogout}
-          className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-sm text-white/40 hover:text-red-400 hover:bg-red-500/5 transition-all duration-150"
+          className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-sm text-white/35 hover:text-red-400 hover:bg-red-500/5 transition-all duration-150"
         >
           <LogOut className="h-4 w-4" />
           {t('common.signOut')}

@@ -40,10 +40,15 @@ export function RegisterPage() {
       await register(email, password, fullName)
       navigate('/dashboard')
     } catch (err) {
-      const msg =
-        err instanceof AxiosError
-          ? err.response?.data?.detail ?? t('register.registrationFailed')
-          : t('register.registrationFailed')
+      let msg = t('register.registrationFailed')
+      if (err instanceof AxiosError) {
+        const detail = err.response?.data?.detail
+        if (typeof detail === 'string') {
+          msg = detail
+        } else if (Array.isArray(detail) && detail.length > 0) {
+          msg = detail[0]?.msg?.replace(/^Value error, /, '') ?? msg
+        }
+      }
       toast.error(msg)
     } finally {
       setLoading(false)

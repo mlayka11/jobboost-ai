@@ -1,11 +1,11 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.database import get_db
-from app.models.application import Application
+from app.models.application import Application, ApplicationStatus
 from app.models.user import User
 from app.schemas.application import ApplicationCreate, ApplicationOut, ApplicationUpdate
 
@@ -24,15 +24,14 @@ def _get_owned(application_id: UUID, user_id, db: Session) -> Application:
 
 @router.get("/", response_model=list[ApplicationOut])
 def list_applications(
+    status: ApplicationStatus | None = Query(None, description="Filter by application status"),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return (
-        db.query(Application)
-        .filter(Application.user_id == current_user.id)
-        .order_by(Application.created_at.desc())
-        .all()
-    )
+    q = db.query(Application).filter(Application.user_id == current_user.id)
+    if status is not None:
+        q = q.filter(Application.status == status)
+    return q.order_by(Application.created_at.desc()).all()
 
 
 @router.post("/", response_model=ApplicationOut, status_code=status.HTTP_201_CREATED)

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { documentsApi } from '../api/documents'
@@ -6,10 +7,11 @@ import { analysesApi } from '../api/analyses'
 import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
 import { ScoreRing } from '../components/ui/ScoreRing'
-import { FileSearch, FileEdit, MessageSquare, Target, Zap, Copy, Check } from 'lucide-react'
+import { FileSearch, FileEdit, MessageSquare, Target, Zap, Copy, Check, Upload } from 'lucide-react'
 import type { Analysis, CVAnalysisResult, CoverLetterResult, InterviewPrepResult, CVMatchResult } from '../types'
 import toast from 'react-hot-toast'
 import { clsx } from 'clsx'
+import type { AxiosError } from 'axios'
 
 // ── Tool config ────────────────────────────────────────────────────────────────
 
@@ -260,7 +262,8 @@ export function AnalysePage() {
       { id: 'cv_job_match', label: t('analyse.jobMatch'), icon: Target, desc: t('analyse.jobMatchDesc'), color: 'text-amber-400', bg: 'bg-amber-500/10' },
     ]
 
-  const { data: documents } = useQuery({ queryKey: ['documents'], queryFn: documentsApi.list })
+  const { data: documents, isLoading: docsLoading } = useQuery({ queryKey: ['documents'], queryFn: documentsApi.list })
+  const hasDocuments = !docsLoading && (documents?.length ?? 0) > 0
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -277,8 +280,9 @@ export function AnalysePage() {
       qc.invalidateQueries({ queryKey: ['analyses'] })
       toast.success(t('analyse.analysisComplete'))
     },
-    onError: (err: { message?: string; response?: { data?: { detail?: string } } }) => {
-      toast.error(err.response?.data?.detail ?? err.message ?? t('analyse.analysisFailed'))
+    onError: (err: AxiosError<{ detail?: string }> & { message?: string }) => {
+      const detail = err.response?.data?.detail ?? err.message ?? t('analyse.analysisFailed')
+      toast.error(detail)
     },
   })
 
@@ -291,95 +295,115 @@ export function AnalysePage() {
         <p className="text-white/40 text-sm mt-1">{t('analyse.subtitle')}</p>
       </div>
 
-      {/* Tool selector */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-stretch">
-        {TOOLS.map(({ id, label, desc, icon: Icon, color, bg }) => (
-          <button
-            key={id}
-            onClick={() => { setActiveTool(id); setResult(null) }}
-            className={clsx(
-              'text-left p-4 rounded-2xl border transition-all duration-150 flex flex-col',
-              activeTool === id
-                ? 'border-brand-500/40 bg-brand-500/5 ring-1 ring-brand-500/20'
-                : 'border-edge bg-surface-1 hover:border-brand-500/20 hover:bg-surface-2',
-            )}
-          >
-            <div className={`inline-flex items-center justify-center w-8 h-8 rounded-xl ${bg} mb-3`}>
-              <Icon className={`h-4 w-4 ${color}`} />
-            </div>
-            <p className={`text-sm font-semibold mb-1 ${activeTool === id ? 'text-white' : 'text-white/80'}`}>
-              {label}
-            </p>
-            <p className="text-xs text-white/30 leading-snug flex-1">{desc}</p>
-          </button>
-        ))}
-      </div>
+      {/* No documents empty state */}
+      {!docsLoading && !hasDocuments && (
+        <div className="rounded-2xl bg-surface-1 border border-edge p-10 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-brand-500/10 flex items-center justify-center mx-auto mb-4">
+            <Upload className="h-6 w-6 text-brand-400" />
+          </div>
+          <p className="text-white font-semibold mb-1">{t('analyse.noDocsTitle')}</p>
+          <p className="text-white/40 text-sm mb-5">{t('analyse.noDocsSub')}</p>
+          <Link to="/documents">
+            <Button variant="primary" size="sm">
+              <Upload className="h-3.5 w-3.5" /> {t('analyse.uploadFirst')}
+            </Button>
+          </Link>
+        </div>
+      )}
 
-      {/* Form */}
-      <div className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-5">
-        <div>
-          <FieldLabel>{t('analyse.selectDocument')}</FieldLabel>
-          <Select value={docId} onChange={setDocId}>
-            <option value="">{t('analyse.chooseDocument')}</option>
-            {documents?.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.filename} ({d.document_type === 'cv' ? t('common.cv') : t('common.coverLetter')})
-              </option>
+      {/* Tool selector + form — only shown when user has documents */}
+      {(docsLoading || hasDocuments) && (
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-stretch">
+            {TOOLS.map(({ id, label, desc, icon: Icon, color, bg }) => (
+              <button
+                key={id}
+                onClick={() => { setActiveTool(id); setResult(null) }}
+                className={clsx(
+                  'text-left p-4 rounded-2xl border transition-all duration-150 flex flex-col',
+                  activeTool === id
+                    ? 'border-brand-500/40 bg-brand-500/5 ring-1 ring-brand-500/20'
+                    : 'border-edge bg-surface-1 hover:border-brand-500/20 hover:bg-surface-2',
+                )}
+              >
+                <div className={`inline-flex items-center justify-center w-8 h-8 rounded-xl ${bg} mb-3`}>
+                  <Icon className={`h-4 w-4 ${color}`} />
+                </div>
+                <p className={`text-sm font-semibold mb-1 ${activeTool === id ? 'text-white' : 'text-white/80'}`}>
+                  {label}
+                </p>
+                <p className="text-xs text-white/30 leading-snug flex-1">{desc}</p>
+              </button>
             ))}
-          </Select>
-        </div>
-
-        <div>
-          <FieldLabel hint={needsJobDesc ? t('analyse.required') : t('analyse.optionalHint')}>
-            {t('analyse.jobDescription')}
-          </FieldLabel>
-          <Textarea
-            value={jobDesc}
-            onChange={setJobDesc}
-            placeholder={t('analyse.jobDescPlaceholder')}
-            rows={5}
-          />
-        </div>
-
-        {activeTool === 'cover_letter' && (
-          <div>
-            <FieldLabel>{t('analyse.tone')}</FieldLabel>
-            <Select value={tone} onChange={setTone}>
-              <option value="professional">{t('analyse.professional')}</option>
-              <option value="enthusiastic">{t('analyse.enthusiastic')}</option>
-              <option value="concise">{t('analyse.concise')}</option>
-            </Select>
           </div>
-        )}
 
-        {activeTool === 'interview_prep' && (
-          <div>
-            <FieldLabel>{t('analyse.numQuestions', { count: numQuestions })}</FieldLabel>
-            <input
-              type="range"
-              min={3}
-              max={20}
-              value={numQuestions}
-              onChange={(e) => setNumQuestions(Number(e.target.value))}
-              className="w-full mt-1"
-            />
-            <div className="flex justify-between text-xs text-white/30 mt-1">
-              <span>{t('analyse.quick', { count: 3 })}</span>
-              <span>{t('analyse.thorough', { count: 20 })}</span>
+          {/* Form */}
+          <div className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-5">
+            <div>
+              <FieldLabel>{t('analyse.selectDocument')}</FieldLabel>
+              <Select value={docId} onChange={setDocId}>
+                <option value="">{t('analyse.chooseDocument')}</option>
+                {documents?.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.filename} ({d.document_type === 'cv' ? t('common.cv') : t('common.coverLetter')})
+                  </option>
+                ))}
+              </Select>
             </div>
-          </div>
-        )}
 
-        <Button
-          onClick={() => mutation.mutate()}
-          loading={mutation.isPending}
-          size="lg"
-          className="w-full"
-        >
-          {!mutation.isPending && <Zap className="h-4 w-4" />}
-          {mutation.isPending ? t('analyse.runningAnalysis') : t('analyse.runAnalysis')}
-        </Button>
-      </div>
+            <div>
+              <FieldLabel hint={needsJobDesc ? t('analyse.required') : t('analyse.optionalHint')}>
+                {t('analyse.jobDescription')}
+              </FieldLabel>
+              <Textarea
+                value={jobDesc}
+                onChange={setJobDesc}
+                placeholder={t('analyse.jobDescPlaceholder')}
+                rows={5}
+              />
+            </div>
+
+            {activeTool === 'cover_letter' && (
+              <div>
+                <FieldLabel>{t('analyse.tone')}</FieldLabel>
+                <Select value={tone} onChange={setTone}>
+                  <option value="professional">{t('analyse.professional')}</option>
+                  <option value="enthusiastic">{t('analyse.enthusiastic')}</option>
+                  <option value="concise">{t('analyse.concise')}</option>
+                </Select>
+              </div>
+            )}
+
+            {activeTool === 'interview_prep' && (
+              <div>
+                <FieldLabel>{t('analyse.numQuestions', { count: numQuestions })}</FieldLabel>
+                <input
+                  type="range"
+                  min={3}
+                  max={20}
+                  value={numQuestions}
+                  onChange={(e) => setNumQuestions(Number(e.target.value))}
+                  className="w-full mt-1"
+                />
+                <div className="flex justify-between text-xs text-white/30 mt-1">
+                  <span>{t('analyse.quick', { count: 3 })}</span>
+                  <span>{t('analyse.thorough', { count: 20 })}</span>
+                </div>
+              </div>
+            )}
+
+            <Button
+              onClick={() => mutation.mutate()}
+              loading={mutation.isPending}
+              size="lg"
+              className="w-full"
+            >
+              {!mutation.isPending && <Zap className="h-4 w-4" />}
+              {mutation.isPending ? t('analyse.runningAnalysis') : t('analyse.runAnalysis')}
+            </Button>
+          </div>
+        </>
+      )}
 
       {result && <AnalysisResult analysis={result} />}
     </div>

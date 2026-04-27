@@ -8,7 +8,8 @@ import json
 import logging
 from typing import Any
 
-from mistralai import Mistral
+from fastapi import HTTPException, status
+from mistralai import Mistral, SDKError
 
 from app.core.config import settings
 
@@ -23,16 +24,35 @@ def _get_client() -> Mistral:
 
 def _chat(system_prompt: str, user_message: str, max_tokens: int = 2048) -> str:
     client = _get_client()
-    response = client.chat.complete(
-        model=MODEL,
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_message},
-        ],
-        max_tokens=max_tokens,
-        temperature=0.4,
-    )
-    return response.choices[0].message.content or ""
+    try:
+        response = client.chat.complete(
+            model=MODEL,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_message},
+            ],
+            max_tokens=max_tokens,
+            temperature=0.4,
+        )
+        return response.choices[0].message.content or ""
+    except SDKError as e:
+        status_code = getattr(e, "status_code", None)
+        if status_code == 429:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="AI rate limit reached. Please wait a moment and try again.",
+            )
+        logger.error("Mistral API error (status=%s): %s", status_code, e)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="AI service temporarily unavailable. Please try again in a few seconds.",
+        )
+    except Exception as e:
+        logger.error("Unexpected AI service error: %s", e)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="AI service temporarily unavailable. Please try again in a few seconds.",
+        )
 
 
 def _parse_json_response(raw: str) -> dict:

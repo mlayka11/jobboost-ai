@@ -106,3 +106,12 @@ export interface AnswerEvalResult {
   improvements: string[]
   improved_answer_hint: string
 }
+
+export interface UserStats {
+  total_documents: number
+  total_analyses: number
+  total_applications: number
+  analyses_by_type: Record<string, number>
+  applications_by_status: Record<string, number>
+  avg_cv_score: number | null
+}

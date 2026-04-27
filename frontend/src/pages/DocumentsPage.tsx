@@ -1,10 +1,13 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { documentsApi } from '../api/documents'
 import { Badge } from '../components/ui/Badge'
+import { Button } from '../components/ui/Button'
+import { SkeletonRow } from '../components/ui/Skeleton'
 import type { DocumentType } from '../types'
-import { FileText, Loader2, Trash2, Upload, FolderOpen } from 'lucide-react'
+import { FileText, Loader2, Trash2, Upload, FolderOpen, Zap } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 const ACCEPTED = '.pdf,.docx'
@@ -21,6 +24,7 @@ export function DocumentsPage() {
   const fileRef = useRef<HTMLInputElement>(null)
   const [docType, setDocType] = useState<DocumentType>('cv')
   const [dragOver, setDragOver] = useState(false)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
   const { t, i18n } = useTranslation()
 
   const { data: documents, isLoading } = useQuery({
@@ -34,6 +38,7 @@ export function DocumentsPage() {
     onSuccess: () => {
       toast.success(t('documents.uploaded'))
       qc.invalidateQueries({ queryKey: ['documents'] })
+      qc.invalidateQueries({ queryKey: ['userStats'] })
     },
     onError: (err: { response?: { data?: { detail?: string } } }) => {
       toast.error(err.response?.data?.detail ?? t('documents.uploadFailed'))
@@ -41,10 +46,16 @@ export function DocumentsPage() {
   })
 
   const deleteMut = useMutation({
-    mutationFn: documentsApi.delete,
+    mutationFn: (id: string) => documentsApi.delete(id),
     onSuccess: () => {
       toast.success(t('documents.deleted'))
       qc.invalidateQueries({ queryKey: ['documents'] })
+      qc.invalidateQueries({ queryKey: ['userStats'] })
+      setDeletingId(null)
+    },
+    onError: () => {
+      toast.error(t('documents.deleteFailed'))
+      setDeletingId(null)
     },
   })
 
@@ -69,17 +80,50 @@ export function DocumentsPage() {
     if (file) handleFile(file)
   }
 
+  const handleDelete = (id: string, filename: string) => {
+    if (confirm(t('documents.deleteConfirm', { name: filename }))) {
+      setDeletingId(id)
+      deleteMut.mutate(id)
+    }
+  }
+
   const dateFmt = (iso: string) =>
     new Date(iso).toLocaleDateString(i18n.language === 'fr' ? 'fr-FR' : 'en-GB', {
       day: '2-digit', month: 'short', year: 'numeric',
     })
 
+  const cvCount = documents?.filter((d) => d.document_type === 'cv').length ?? 0
+  const clCount = documents?.filter((d) => d.document_type === 'cover_letter').length ?? 0
+
   return (
     <div className="animate-fade-in space-y-8 max-w-3xl">
-      <div>
-        <h1 className="text-2xl font-bold text-white">{t('documents.title')}</h1>
-        <p className="text-white/40 text-sm mt-1">{t('documents.subtitle')}</p>
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-white">{t('documents.title')}</h1>
+          <p className="text-white/40 text-sm mt-1">{t('documents.subtitle')}</p>
+        </div>
+        {(documents?.length ?? 0) > 0 && (
+          <Link to="/analyse">
+            <Button size="sm" variant="outline">
+              <Zap className="h-3.5 w-3.5" /> {t('documents.analyzeNow')}
+            </Button>
+          </Link>
+        )}
       </div>
+
+      {/* Counts */}
+      {!isLoading && (documents?.length ?? 0) > 0 && (
+        <div className="flex gap-3">
+          <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-surface-1 border border-edge text-xs text-white/50">
+            <FileText className="h-3.5 w-3.5 text-brand-400" />
+            {cvCount} {t('documents.cvResume')}
+          </div>
+          <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-surface-1 border border-edge text-xs text-white/50">
+            <FileText className="h-3.5 w-3.5 text-sky-400" />
+            {clCount} {t('common.coverLetter')}
+          </div>
+        </div>
+      )}
 
       {/* Upload card */}
       <div className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-5">
@@ -89,10 +133,11 @@ export function DocumentsPage() {
             <button
               key={tp}
               onClick={() => setDocType(tp)}
-              className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-150 ${docType === tp
+              className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-150 ${
+                docType === tp
                   ? 'bg-gradient-brand text-white shadow-lg shadow-brand-900/30'
                   : 'bg-surface-2 text-white/50 border border-edge hover:text-white hover:border-brand-500/30'
-                }`}
+              }`}
             >
               {tp === 'cv' ? t('documents.cvResume') : t('common.coverLetter')}
             </button>
@@ -109,7 +154,7 @@ export function DocumentsPage() {
             relative border-2 border-dashed rounded-2xl p-12 text-center cursor-pointer
             transition-all duration-200
             ${dragOver
-              ? 'border-brand-500 bg-brand-500/5'
+              ? 'border-brand-500 bg-brand-500/5 scale-[1.01]'
               : 'border-edge hover:border-brand-500/40 hover:bg-surface-2'
             }
           `}
@@ -125,16 +170,17 @@ export function DocumentsPage() {
             <>
               <Loader2 className="h-10 w-10 text-brand-500 animate-spin mx-auto mb-3" />
               <p className="text-white/60 font-medium">{t('documents.uploading')}</p>
+              <p className="text-xs text-white/25 mt-1">{t('documents.uploadingHint')}</p>
             </>
           ) : (
             <>
-              <div className="w-14 h-14 rounded-2xl bg-brand-500/10 flex items-center justify-center mx-auto mb-4">
-                <Upload className="h-6 w-6 text-brand-400" />
+              <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 transition-colors ${dragOver ? 'bg-brand-500/20' : 'bg-brand-500/10'}`}>
+                <Upload className={`h-6 w-6 transition-colors ${dragOver ? 'text-brand-300' : 'text-brand-400'}`} />
               </div>
               <p className="text-white font-medium mb-1">
                 {t('documents.dropHere')} <span className="text-brand-400">{t('documents.browse')}</span>
               </p>
-              <p className="text-xs text-white/30">{t('documents.fileLimits')}</p>
+              <p className="text-xs text-white/30 mt-1">{t('documents.fileLimits')}</p>
             </>
           )}
         </div>
@@ -142,12 +188,12 @@ export function DocumentsPage() {
 
       {/* Document list */}
       <div>
-        <h2 className="text-sm font-semibold text-white/50 uppercase tracking-widest mb-4">{t('documents.yourDocuments')}</h2>
+        <h2 className="text-xs font-semibold text-white/50 uppercase tracking-widest mb-4">{t('documents.yourDocuments')}</h2>
 
         <div className="rounded-2xl bg-surface-1 border border-edge overflow-hidden">
           {isLoading ? (
-            <div className="flex justify-center py-12">
-              <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
+            <div className="divide-y divide-edge">
+              {Array.from({ length: 3 }).map((_, i) => <SkeletonRow key={i} />)}
             </div>
           ) : !documents?.length ? (
             <div className="py-16 text-center">
@@ -160,10 +206,12 @@ export function DocumentsPage() {
               {documents.map((doc) => (
                 <div
                   key={doc.id}
-                  className="flex items-center gap-4 px-5 py-4 hover:bg-surface-2 transition-colors"
+                  className="flex items-center gap-4 px-5 py-4 hover:bg-surface-2 transition-colors group"
                 >
-                  <div className="flex-shrink-0 w-9 h-9 rounded-xl bg-surface-3 flex items-center justify-center">
-                    <FileText className="h-4 w-4 text-white/40" />
+                  <div className={`flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center ${
+                    doc.document_type === 'cv' ? 'bg-brand-500/10' : 'bg-sky-500/10'
+                  }`}>
+                    <FileText className={`h-4 w-4 ${doc.document_type === 'cv' ? 'text-brand-400' : 'text-sky-400'}`} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-white truncate">{doc.filename}</p>
@@ -174,19 +222,24 @@ export function DocumentsPage() {
                   <Badge variant={doc.document_type === 'cv' ? 'purple' : 'blue'}>
                     {doc.document_type === 'cv' ? t('common.cv') : t('common.coverLetter')}
                   </Badge>
-                  <button
-                    onClick={() => {
-                      if (confirm(t('documents.deleteConfirm'))) deleteMut.mutate(doc.id)
-                    }}
-                    disabled={deleteMut.isPending}
-                    className="flex-shrink-0 p-2 rounded-lg text-white/30 hover:text-red-400 hover:bg-red-500/5 transition-all disabled:opacity-40"
-                  >
-                    {deleteMut.isPending ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Trash2 className="h-4 w-4" />
-                    )}
-                  </button>
+                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Link to={`/analyse`}>
+                      <button className="p-1.5 rounded-lg text-white/30 hover:text-brand-400 hover:bg-brand-500/5 transition-all" title={t('documents.analyzeNow')}>
+                        <Zap className="h-3.5 w-3.5" />
+                      </button>
+                    </Link>
+                    <button
+                      onClick={() => handleDelete(doc.id, doc.filename)}
+                      disabled={deletingId === doc.id}
+                      className="p-1.5 rounded-lg text-white/30 hover:text-red-400 hover:bg-red-500/5 transition-all disabled:opacity-40"
+                    >
+                      {deletingId === doc.id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

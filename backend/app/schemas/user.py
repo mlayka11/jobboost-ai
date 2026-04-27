@@ -44,6 +44,22 @@ class UserUpdate(BaseModel):
         return v
 
 
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def password_strength(cls, v: str) -> str:
+        if len(v) < 8:
+            raise ValueError("Password must be at least 8 characters long")
+        if not re.search(r"[A-Z]", v):
+            raise ValueError("Password must contain at least one uppercase letter")
+        if not re.search(r"[0-9]", v):
+            raise ValueError("Password must contain at least one digit")
+        return v
+
+
 class UserOut(BaseModel):
     id: UUID
     email: str
@@ -55,6 +71,15 @@ class UserOut(BaseModel):
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class UserStats(BaseModel):
+    total_documents: int
+    total_analyses: int
+    total_applications: int
+    analyses_by_type: dict[str, int]
+    applications_by_status: dict[str, int]
+    avg_cv_score: float | None
 
 
 class TokenPair(BaseModel):

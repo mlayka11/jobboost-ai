@@ -88,6 +88,14 @@ api.interceptors.response.use(
       }
     }
 
+    // Normalize SlowAPI 429 format: {"error": "N per X"} → {"detail": "..."}
+    if (error.response?.status === 429) {
+      const data = error.response.data as Record<string, unknown>
+      if (!data.detail && data.error) {
+        data.detail = 'Too many requests — please slow down and try again.'
+      }
+    }
+
     return Promise.reject(error)
   }
 )

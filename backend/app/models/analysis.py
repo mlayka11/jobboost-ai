@@ -22,7 +22,7 @@ class Analysis(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, index=True)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     document_id = Column(UUID(as_uuid=True), ForeignKey("documents.id", ondelete="SET NULL"), nullable=True)
-    analysis_type = Column(Enum(AnalysisType), nullable=False)
+    analysis_type = Column(Enum(AnalysisType, values_callable=lambda x: [e.value for e in x]), nullable=False)
     job_description = Column(Text, nullable=True)   # optional: provided by user for context
     result = Column(JSON, nullable=False)            # structured AI response stored as JSON
     model_used = Column(String(100), nullable=False)

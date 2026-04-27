@@ -22,6 +22,20 @@ class ApplicationCreate(BaseModel):
             raise ValueError("Field cannot be empty")
         return v
 
+    @field_validator("applied_at", mode="before")
+    @classmethod
+    def coerce_empty_date(cls, v: object) -> object:
+        if v == "" or v == "null":
+            return None
+        return v
+
+    @field_validator("job_url", "notes", mode="before")
+    @classmethod
+    def coerce_empty_string(cls, v: object) -> object:
+        if v == "":
+            return None
+        return v
+
 
 class ApplicationUpdate(BaseModel):
     company_name: str | None = None
@@ -38,6 +52,20 @@ class ApplicationUpdate(BaseModel):
             v = v.strip()
             if not v:
                 raise ValueError("Field cannot be empty")
+        return v
+
+    @field_validator("applied_at", mode="before")
+    @classmethod
+    def coerce_empty_date(cls, v: object) -> object:
+        if v == "" or v == "null":
+            return None
+        return v
+
+    @field_validator("job_url", "notes", mode="before")
+    @classmethod
+    def coerce_empty_string(cls, v: object) -> object:
+        if v == "":
+            return None
         return v
 
 

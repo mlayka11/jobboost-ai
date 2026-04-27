@@ -3,7 +3,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { analysesApi } from '../api/analyses'
 import { Badge } from '../components/ui/Badge'
-import { Loader2, ChevronDown, ChevronUp, Clock } from 'lucide-react'
+import { SkeletonRow } from '../components/ui/Skeleton'
+import { ScoreRing } from '../components/ui/ScoreRing'
+import { Clock, ChevronDown, ChevronUp, Copy, Check } from 'lucide-react'
+import { clsx } from 'clsx'
+import type { AnalysisType, CVAnalysisResult, CoverLetterResult, InterviewPrepResult, CVMatchResult } from '../types'
 
 const COLOR: Record<string, 'purple' | 'blue' | 'yellow' | 'green'> = {
   cv_analysis: 'purple',
@@ -12,29 +16,162 @@ const COLOR: Record<string, 'purple' | 'blue' | 'yellow' | 'green'> = {
   cv_job_match: 'green',
 }
 
-function ScorePill({ result }: { result: Record<string, unknown> }) {
-  const score =
-    typeof result.overall_score === 'number' ? result.overall_score :
-      typeof result.match_score === 'number' ? result.match_score :
-        null
+const FILTER_TYPES: (AnalysisType | 'all')[] = ['all', 'cv_analysis', 'cover_letter', 'interview_prep', 'cv_job_match']
 
-  if (score === null) return null
-
-  const color =
-    score >= 75 ? 'text-emerald-400' :
-      score >= 50 ? 'text-amber-400' :
-        'text-red-400'
-
+function CopyBtn({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false)
+  const { t } = useTranslation()
   return (
-    <span className={`text-sm font-bold tabular-nums ${color}`}>{score}<span className="text-xs font-normal text-white/30">/100</span></span>
+    <button
+      onClick={() => { navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000) }}
+      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs text-white/40 hover:text-white hover:bg-surface-3 transition-all"
+    >
+      {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+      {copied ? t('common.copied') : t('common.copy')}
+    </button>
   )
 }
 
-function ExpandableAnalysis({
-  analysis,
-}: {
-  analysis: Awaited<ReturnType<typeof analysesApi.list>>[number]
-}) {
+function ResultDetail({ type, result }: { type: AnalysisType; result: Record<string, unknown> }) {
+  const { t } = useTranslation()
+
+  if (type === 'cv_analysis') {
+    const r = result as unknown as CVAnalysisResult
+    return (
+      <div className="space-y-4 text-sm">
+        <div className="flex items-start gap-5">
+          <ScoreRing score={r.overall_score} size={70} label={t('analyse.overall')} />
+          <div className="flex-1">
+            <p className="text-white/60 leading-relaxed text-xs">{r.summary}</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          {[
+            { label: t('analyse.structure'), score: r.structure?.score, feedback: r.structure?.feedback },
+            { label: t('analyse.clarity'), score: r.clarity?.score, feedback: r.clarity?.feedback },
+          ].filter(({ score }) => score != null).map(({ label, score, feedback }) => (
+            <div key={label} className="flex items-center gap-3 p-3 rounded-xl bg-surface-1 border border-edge">
+              <ScoreRing score={score!} size={44} />
+              <div>
+                <p className="text-xs font-medium text-white/50 mb-0.5">{label}</p>
+                <p className="text-xs text-white/40 leading-snug">{feedback}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+        {r.action_items?.length > 0 && (
+          <div>
+            <p className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">{t('analyse.actionItems')}</p>
+            <ul className="space-y-1.5">
+              {r.action_items.map((item, i) => (
+                <li key={i} className="flex items-start gap-2 text-xs text-white/60">
+                  <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-brand-400 flex-shrink-0" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {r.keywords?.missing?.length > 0 && (
+          <div>
+            <p className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">{t('analyse.missingKeywords')}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {r.keywords.missing.map((k) => <Badge key={k} variant="red">{k}</Badge>)}
+            </div>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  if (type === 'cover_letter') {
+    const r = result as unknown as CoverLetterResult
+    return (
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <p className="text-xs font-semibold text-white/40 uppercase tracking-wider">{t('analyse.generatedCoverLetter')}</p>
+          <CopyBtn text={r.cover_letter} />
+        </div>
+        <pre className="whitespace-pre-wrap text-xs text-white/60 leading-relaxed bg-surface-1 border border-edge rounded-xl p-4 max-h-64 overflow-y-auto font-sans">
+          {r.cover_letter}
+        </pre>
+        {r.key_points_highlighted?.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {r.key_points_highlighted.map((p) => <Badge key={p} variant="purple">{p}</Badge>)}
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  if (type === 'interview_prep') {
+    const r = result as unknown as InterviewPrepResult
+    return (
+      <div className="space-y-3">
+        <p className="text-xs font-semibold text-white/40 uppercase tracking-wider">{r.questions?.length} {t('history.questionsGenerated')}</p>
+        <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+          {r.questions?.map((q, i) => (
+            <div key={i} className="p-3 rounded-xl bg-surface-1 border border-edge">
+              <div className="flex items-start justify-between gap-2 mb-1">
+                <p className="text-xs font-medium text-white/80 flex-1">{q.question}</p>
+                <Badge variant={({ behavioral: 'blue', technical: 'green', situational: 'yellow', motivational: 'purple' } as Record<string, 'blue' | 'green' | 'yellow' | 'purple'>)[q.category] ?? 'purple'}>
+                  {q.category}
+                </Badge>
+              </div>
+              <p className="text-xs text-white/35 leading-snug">{q.tip}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  if (type === 'cv_job_match') {
+    const r = result as unknown as CVMatchResult
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center gap-5">
+          <ScoreRing score={r.match_score} size={70} label={t('analyse.match')} />
+          <div>
+            <Badge variant={r.match_score >= 75 ? 'green' : r.match_score >= 50 ? 'yellow' : 'red'}>{r.verdict}</Badge>
+            <p className="text-xs text-white/40 mt-2">
+              {t('analyse.skillsMatched', { count: r.matched_skills?.length ?? 0 })} · {t('analyse.skillsMissing', { count: r.missing_skills?.length ?? 0 })}
+            </p>
+          </div>
+        </div>
+        {r.missing_skills?.length > 0 && (
+          <div>
+            <p className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">{t('analyse.missingSkills')}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {r.missing_skills.map((s) => <Badge key={s} variant="red">{s}</Badge>)}
+            </div>
+          </div>
+        )}
+        {r.recommendations?.length > 0 && (
+          <div>
+            <p className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">{t('analyse.recommendations')}</p>
+            <ul className="space-y-1.5">
+              {r.recommendations.map((rec, i) => (
+                <li key={i} className="flex items-start gap-2 text-xs text-white/60">
+                  <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-brand-400 flex-shrink-0" />
+                  {rec}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <pre className="text-xs text-white/40 whitespace-pre-wrap overflow-auto max-h-64 bg-surface-1 border border-edge rounded-xl p-4">
+      {JSON.stringify(result, null, 2)}
+    </pre>
+  )
+}
+
+function ExpandableAnalysis({ analysis }: { analysis: Awaited<ReturnType<typeof analysesApi.list>>[number] }) {
   const [open, setOpen] = useState(false)
   const { t, i18n } = useTranslation()
 
@@ -45,6 +182,18 @@ function ExpandableAnalysis({
     cv_job_match: t('history.jobMatch'),
   }
 
+  const score =
+    typeof (analysis.result as Record<string, unknown>).overall_score === 'number'
+      ? (analysis.result as Record<string, unknown>).overall_score as number
+      : typeof (analysis.result as Record<string, unknown>).match_score === 'number'
+      ? (analysis.result as Record<string, unknown>).match_score as number
+      : null
+
+  const scoreColor =
+    score === null ? '' :
+    score >= 75 ? 'text-emerald-400' :
+    score >= 50 ? 'text-amber-400' : 'text-red-400'
+
   return (
     <div className="border-b border-edge last:border-0">
       <button
@@ -54,28 +203,26 @@ function ExpandableAnalysis({
         <Badge variant={COLOR[analysis.analysis_type] ?? 'purple'}>
           {LABEL[analysis.analysis_type] ?? analysis.analysis_type}
         </Badge>
-        <span className="flex-1 text-xs text-white/30">
+        <span className="flex-1 text-xs text-white/30 hidden sm:block">
           {new Date(analysis.created_at).toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-GB', {
             day: '2-digit', month: 'short', year: 'numeric',
             hour: '2-digit', minute: '2-digit',
           })}
         </span>
-        <ScorePill result={analysis.result} />
-        {open ? (
-          <ChevronUp className="h-4 w-4 text-white/25 flex-shrink-0 ml-2" />
-        ) : (
-          <ChevronDown className="h-4 w-4 text-white/25 flex-shrink-0 ml-2" />
+        {score !== null && (
+          <span className={`text-sm font-bold tabular-nums ${scoreColor}`}>
+            {score}<span className="text-xs font-normal text-white/30">/100</span>
+          </span>
         )}
+        {open
+          ? <ChevronUp className="h-4 w-4 text-white/25 flex-shrink-0 ml-1" />
+          : <ChevronDown className="h-4 w-4 text-white/25 flex-shrink-0 ml-1" />
+        }
       </button>
 
       {open && (
         <div className="border-t border-edge px-5 py-4 bg-surface-0 animate-fade-in">
-          <p className="text-xs text-white/25 mb-3">
-            {t('common.model')}: <span className="text-white/40">{analysis.model_used}</span>
-          </p>
-          <pre className="text-xs text-white/50 whitespace-pre-wrap overflow-auto max-h-96 bg-surface-1 border border-edge rounded-xl p-4 leading-relaxed">
-            {JSON.stringify(analysis.result, null, 2)}
-          </pre>
+          <ResultDetail type={analysis.analysis_type} result={analysis.result} />
         </div>
       )}
     </div>
@@ -83,11 +230,27 @@ function ExpandableAnalysis({
 }
 
 export function HistoryPage() {
+  const [filter, setFilter] = useState<AnalysisType | 'all'>('all')
   const { data: analyses, isLoading } = useQuery({
     queryKey: ['analyses'],
     queryFn: analysesApi.list,
   })
   const { t } = useTranslation()
+
+  const FILTER_LABEL: Record<string, string> = {
+    all: t('history.filterAll'),
+    cv_analysis: t('history.cvAnalysis'),
+    cover_letter: t('history.coverLetter'),
+    interview_prep: t('history.interviewPrep'),
+    cv_job_match: t('history.jobMatch'),
+  }
+
+  const filtered = filter === 'all'
+    ? (analyses ?? [])
+    : (analyses ?? []).filter((a) => a.analysis_type === filter)
+
+  const countFor = (type: AnalysisType | 'all') =>
+    type === 'all' ? (analyses?.length ?? 0) : (analyses?.filter((a) => a.analysis_type === type).length ?? 0)
 
   return (
     <div className="animate-fade-in space-y-8 max-w-3xl">
@@ -96,19 +259,47 @@ export function HistoryPage() {
         <p className="text-white/40 text-sm mt-1">{t('history.subtitle')}</p>
       </div>
 
+      {/* Filter tabs */}
+      <div className="flex flex-wrap gap-2">
+        {FILTER_TYPES.map((type) => {
+          const count = countFor(type)
+          const active = filter === type
+          return (
+            <button
+              key={type}
+              onClick={() => setFilter(type)}
+              className={clsx(
+                'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all duration-150 border',
+                active
+                  ? 'bg-brand-500/10 border-brand-500/30 text-brand-300'
+                  : 'bg-surface-1 border-edge text-white/50 hover:text-white hover:border-brand-500/20',
+              )}
+            >
+              {FILTER_LABEL[type]}
+              {count > 0 && (
+                <span className={clsx(
+                  'px-1.5 py-0.5 rounded-md text-xs font-bold',
+                  active ? 'bg-brand-500/20 text-brand-300' : 'bg-surface-3 text-white/30',
+                )}>{count}</span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+
       <div className="rounded-2xl bg-surface-1 border border-edge overflow-hidden">
         {isLoading ? (
-          <div className="flex justify-center py-12">
-            <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
+          <div className="divide-y divide-edge">
+            {Array.from({ length: 5 }).map((_, i) => <SkeletonRow key={i} />)}
           </div>
-        ) : !analyses?.length ? (
+        ) : filtered.length === 0 ? (
           <div className="py-16 text-center">
             <Clock className="h-10 w-10 text-white/10 mx-auto mb-3" />
             <p className="text-white/40 text-sm">{t('history.noAnalysesYet')}</p>
             <p className="text-white/25 text-xs mt-1">{t('history.noAnalysesSub')}</p>
           </div>
         ) : (
-          analyses.map((a) => <ExpandableAnalysis key={a.id} analysis={a} />)
+          filtered.map((a) => <ExpandableAnalysis key={a.id} analysis={a} />)
         )}
       </div>
     </div>

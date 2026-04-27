@@ -1,30 +1,54 @@
 import { useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '../store/authStore'
 import { usersApi } from '../api/users'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
-import { Sparkles } from 'lucide-react'
+import { Skeleton } from '../components/ui/Skeleton'
+import { Sparkles, Lock, FileText, Zap, Briefcase, Star } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 export function ProfilePage() {
   const { user, loadUser } = useAuthStore()
-  const qc = useQueryClient()
   const { t, i18n } = useTranslation()
 
   const [fullName, setFullName] = useState(user?.full_name ?? '')
   const [jobTitle, setJobTitle] = useState(user?.job_title ?? '')
   const [bio, setBio] = useState(user?.bio ?? '')
 
-  const mutation = useMutation({
+  const [currentPw, setCurrentPw] = useState('')
+  const [newPw, setNewPw] = useState('')
+  const [confirmPw, setConfirmPw] = useState('')
+
+  const { data: stats, isLoading: statsLoading } = useQuery({
+    queryKey: ['userStats'],
+    queryFn: usersApi.stats,
+  })
+
+  const profileMut = useMutation({
     mutationFn: () => usersApi.updateProfile({ full_name: fullName, job_title: jobTitle, bio }),
     onSuccess: async () => {
       await loadUser()
-      qc.invalidateQueries({ queryKey: ['user'] })
       toast.success(t('profile.profileUpdated'))
     },
     onError: () => toast.error(t('profile.updateFailed')),
+  })
+
+  const passwordMut = useMutation({
+    mutationFn: () => {
+      if (newPw !== confirmPw) throw new Error(t('profile.passwordMismatch'))
+      return usersApi.changePassword({ current_password: currentPw, new_password: newPw })
+    },
+    onSuccess: () => {
+      toast.success(t('profile.passwordChanged'))
+      setCurrentPw('')
+      setNewPw('')
+      setConfirmPw('')
+    },
+    onError: (err: { message?: string; response?: { data?: { detail?: string } } }) => {
+      toast.error(err.response?.data?.detail ?? err.message ?? t('profile.changePasswordFailed'))
+    },
   })
 
   const initials = user?.full_name
@@ -33,9 +57,16 @@ export function ProfilePage() {
 
   const memberSince = user
     ? new Date(user.created_at).toLocaleDateString(i18n.language === 'fr' ? 'fr-FR' : 'en-GB', {
-      day: '2-digit', month: 'long', year: 'numeric',
-    })
+        day: '2-digit', month: 'long', year: 'numeric',
+      })
     : '—'
+
+  const accountStats = [
+    { icon: FileText, label: t('profile.statsDocuments'), value: stats?.total_documents ?? 0, color: 'text-brand-400', bg: 'bg-brand-500/10' },
+    { icon: Zap, label: t('profile.statsAnalyses'), value: stats?.total_analyses ?? 0, color: 'text-sky-400', bg: 'bg-sky-500/10' },
+    { icon: Briefcase, label: t('profile.statsApplications'), value: stats?.total_applications ?? 0, color: 'text-amber-400', bg: 'bg-amber-500/10' },
+    { icon: Star, label: t('profile.statsAvgScore'), value: stats?.avg_cv_score != null ? `${stats.avg_cv_score}/100` : '—', color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
+  ]
 
   return (
     <div className="animate-fade-in space-y-6 max-w-2xl">
@@ -60,9 +91,32 @@ export function ProfilePage() {
         </div>
       </div>
 
+      {/* Account stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {accountStats.map(({ icon: Icon, label, value, color, bg }) => (
+          <div key={label} className="flex flex-col items-center gap-2 p-4 rounded-2xl bg-surface-1 border border-edge text-center">
+            {statsLoading ? (
+              <>
+                <Skeleton className="w-9 h-9 rounded-xl" />
+                <Skeleton className="h-5 w-8 mx-auto" />
+                <Skeleton className="h-3 w-16 mx-auto" />
+              </>
+            ) : (
+              <>
+                <div className={`w-9 h-9 rounded-xl ${bg} flex items-center justify-center`}>
+                  <Icon className={`h-4 w-4 ${color}`} />
+                </div>
+                <p className="text-lg font-bold text-white leading-none">{value}</p>
+                <p className="text-xs text-white/40 leading-snug">{label}</p>
+              </>
+            )}
+          </div>
+        ))}
+      </div>
+
       {/* Edit form */}
       <div className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-5">
-        <h2 className="text-sm font-semibold text-white/50 uppercase tracking-widest">{t('profile.editProfile')}</h2>
+        <h2 className="text-xs font-semibold text-white/50 uppercase tracking-widest">{t('profile.editProfile')}</h2>
 
         <div className="space-y-1">
           <p className="text-xs font-medium text-white/40 mb-1.5">{t('common.email')}</p>
@@ -100,12 +154,55 @@ export function ProfilePage() {
         </div>
 
         <Button
-          onClick={() => mutation.mutate()}
-          loading={mutation.isPending}
+          onClick={() => profileMut.mutate()}
+          loading={profileMut.isPending}
           size="lg"
         >
           <Sparkles className="h-4 w-4" />
           {t('profile.saveChanges')}
+        </Button>
+      </div>
+
+      {/* Change password */}
+      <div className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-5">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center">
+            <Lock className="h-4 w-4 text-red-400" />
+          </div>
+          <h2 className="text-xs font-semibold text-white/50 uppercase tracking-widest">{t('profile.changePassword')}</h2>
+        </div>
+
+        <Input
+          label={t('profile.currentPassword')}
+          type="password"
+          value={currentPw}
+          onChange={(e) => setCurrentPw(e.target.value)}
+          placeholder="••••••••"
+        />
+        <Input
+          label={t('profile.newPassword')}
+          type="password"
+          value={newPw}
+          onChange={(e) => setNewPw(e.target.value)}
+          placeholder={t('register.passwordPlaceholder')}
+        />
+        <Input
+          label={t('profile.confirmNewPassword')}
+          type="password"
+          value={confirmPw}
+          onChange={(e) => setConfirmPw(e.target.value)}
+          placeholder="••••••••"
+        />
+
+        <Button
+          onClick={() => passwordMut.mutate()}
+          loading={passwordMut.isPending}
+          variant="secondary"
+          size="lg"
+          disabled={!currentPw || !newPw || !confirmPw}
+        >
+          <Lock className="h-4 w-4" />
+          {t('profile.updatePassword')}
         </Button>
       </div>
     </div>

@@ -52,20 +52,14 @@ def validate_and_save_file(
     """
     Validates and saves the uploaded file securely.
     Returns: (original_filename, stored_filename, file_size, mime_type)
+    Magic bytes are the authoritative source of truth — declared MIME type is advisory only.
+    This allows DOCX uploads from Windows browsers that send application/octet-stream.
     """
-    # 1. Check content-type header (first pass)
-    declared_mime = file.content_type or ""
-    if declared_mime not in ALLOWED_MIME_TYPES:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"File type not allowed. Accepted: PDF, DOCX",
-        )
-
-    # 2. Read file content
+    # 1. Read file content first so we can validate magic bytes
     content = file.file.read()
     file_size = len(content)
 
-    # 3. Enforce size limit
+    # 2. Enforce size limit
     if file_size > settings.max_file_size_bytes:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
@@ -75,25 +69,24 @@ def validate_and_save_file(
     if file_size == 0:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Empty file not allowed")
 
-    # 4. Verify magic bytes (defence against content spoofing)
+    # 3. Detect MIME from magic bytes — this is the authoritative check
     actual_mime = _detect_mime_from_magic(content[:8])
-    if actual_mime != declared_mime:
+    if actual_mime is None or actual_mime not in ALLOWED_MIME_TYPES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="File content does not match declared type",
+            detail="File type not allowed. Accepted: PDF, DOCX",
         )
 
-    # 5. Build safe stored filename (never use user-supplied filename on disk)
+    # 4. Build safe stored filename (never use user-supplied filename on disk)
     extension = ALLOWED_MIME_TYPES[actual_mime]
     stored_filename = f"{uuid.uuid4()}{extension}"
 
-    # 6. Resolve safe storage path (no path traversal possible)
+    # 5. Resolve safe storage path (no path traversal possible)
     subdir = _get_subdir(document_type)
     storage_dir = (settings.upload_path / subdir).resolve()
     storage_dir.mkdir(parents=True, exist_ok=True)
 
     dest_path = (storage_dir / stored_filename).resolve()
-    # Double-check dest is inside expected directory
     if not str(dest_path).startswith(str(storage_dir)):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid file path")
 

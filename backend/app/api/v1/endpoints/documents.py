@@ -1,3 +1,4 @@
+import logging
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File, Form, status
@@ -11,6 +12,8 @@ from app.models.document import Document, DocumentType
 from app.models.user import User
 from app.schemas.document import DocumentOut
 from app.services.file_service import delete_file, validate_and_save_file
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 limiter = Limiter(key_func=get_remote_address)
@@ -36,7 +39,17 @@ def upload_document(
         mime_type=mime,
     )
     db.add(doc)
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        # Roll back and remove the saved file to avoid orphaned files on disk
+        db.rollback()
+        delete_file(document_type, stored_name)
+        logger.error("DB commit failed for document upload; orphan file cleaned up: %s", stored_name)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to save document record. Please try again.",
+        )
     db.refresh(doc)
     return doc
 

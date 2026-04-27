@@ -111,10 +111,19 @@ function Hero() {
           </a>
         </div>
 
-        {/* Trust line */}
-        <p className="text-sm text-white/30">
-          {t('landing.trustLine')}
-        </p>
+        {/* Stats bar */}
+        <div className="mt-16 grid grid-cols-3 gap-px rounded-2xl overflow-hidden border border-white/[0.06] bg-white/[0.03] max-w-lg mx-auto">
+          {[
+            { value: '6', label: t('landing.statTools') },
+            { value: '100%', label: t('landing.statFree') },
+            { value: 'AI', label: t('landing.statPowered') },
+          ].map(({ value, label }) => (
+            <div key={label} className="flex flex-col items-center py-4 px-2">
+              <span className="text-xl font-bold text-white">{value}</span>
+              <span className="text-xs text-white/40 mt-0.5">{label}</span>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   )
