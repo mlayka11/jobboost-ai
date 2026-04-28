@@ -81,6 +81,7 @@ api.interceptors.response.use(
       } catch {
         tokenStore.clear()
         queue = []
+        sessionStorage.setItem('session_expired', '1')
         window.location.href = '/login'
         return Promise.reject(error)
       } finally {

@@ -11,7 +11,7 @@ export function Input({ label, error, className, id, ...props }: Props) {
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
-        <label htmlFor={inputId} className="text-sm font-medium text-white/70">
+        <label htmlFor={inputId} className="text-xs font-semibold text-white/45 uppercase tracking-widest">
           {label}
         </label>
       )}
@@ -19,10 +19,11 @@ export function Input({ label, error, className, id, ...props }: Props) {
         id={inputId}
         {...props}
         className={clsx(
-          'w-full rounded-xl bg-surface-2 border px-4 py-2.5 text-sm text-white',
-          'placeholder-white/25 outline-none transition-all duration-200',
-          'focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500/50',
-          error ? 'border-red-500/60' : 'border-edge focus:border-brand-600/50',
+          'w-full rounded-xl px-4 py-3 text-sm text-white bg-white/[0.05] outline-none transition-all duration-150',
+          'placeholder-white/20 border',
+          error
+            ? 'border-red-500/40 focus:border-red-500/60 focus:ring-2 focus:ring-red-500/20'
+            : 'border-white/[0.08] focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/20 focus:bg-white/[0.07]',
           className,
         )}
       />

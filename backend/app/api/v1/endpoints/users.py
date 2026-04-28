@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -10,6 +12,9 @@ from app.models.application import Application, ApplicationStatus
 from app.models.document import Document
 from app.models.user import User
 from app.schemas.user import ChangePasswordRequest, UserOut, UserStats, UserUpdate
+from app.services.file_service import delete_file
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -101,3 +106,20 @@ def get_user_stats(
         applications_by_status=applications_by_status,
         avg_cv_score=avg_cv_score,
     )
+
+
+@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+def delete_account(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    # Delete all files from disk before removing DB records (cascade handles DB rows)
+    docs = db.query(Document).filter(Document.owner_id == current_user.id).all()
+    for doc in docs:
+        try:
+            delete_file(doc.document_type, doc.stored_filename)
+        except Exception as e:
+            logger.warning("Could not delete file %s: %s", doc.stored_filename, e)
+
+    db.delete(current_user)
+    db.commit()

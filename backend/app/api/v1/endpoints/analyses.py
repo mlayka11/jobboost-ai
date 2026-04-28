@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from sqlalchemy.orm import Session
@@ -181,16 +181,29 @@ def evaluate_answer(
 
 @router.get("/", response_model=list[AnalysisOut])
 def list_analyses(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    analysis_type: AnalysisType | None = Query(None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return (
-        db.query(Analysis)
-        .filter(Analysis.user_id == current_user.id)
-        .order_by(Analysis.created_at.desc())
-        .limit(100)
-        .all()
-    )
+    q = db.query(Analysis).filter(Analysis.user_id == current_user.id)
+    if analysis_type is not None:
+        q = q.filter(Analysis.analysis_type == analysis_type.value)
+    return q.order_by(Analysis.created_at.desc()).offset(skip).limit(limit).all()
+
+
+@router.get("/count")
+def count_analyses(
+    analysis_type: AnalysisType | None = Query(None),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from sqlalchemy import func as sqlfunc
+    q = db.query(sqlfunc.count(Analysis.id)).filter(Analysis.user_id == current_user.id)
+    if analysis_type is not None:
+        q = q.filter(Analysis.analysis_type == analysis_type.value)
+    return {"count": q.scalar() or 0}
 
 
 @router.get("/{analysis_id}", response_model=AnalysisOut)

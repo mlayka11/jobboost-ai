@@ -2,17 +2,18 @@ import { clsx } from 'clsx'
 
 interface Props {
   className?: string
-  rows?: number
 }
 
 export function Skeleton({ className }: Props) {
   return (
     <div
-      className={clsx(
-        'animate-pulse rounded-lg bg-surface-2',
-        className,
-      )}
-    />
+      className={clsx('rounded-lg bg-surface-2 relative overflow-hidden', className)}
+    >
+      <span
+        aria-hidden
+        className="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-white/[0.06] to-transparent"
+      />
+    </div>
   )
 }
 

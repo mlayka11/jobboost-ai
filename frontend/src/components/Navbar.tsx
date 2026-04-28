@@ -1,58 +1,74 @@
+import { useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { motion, AnimatePresence } from 'framer-motion'
 import { useAuthStore } from '../store/authStore'
 import { LanguageSwitcher } from './LanguageSwitcher'
 import {
-  Briefcase,
-  FileText,
-  History,
-  LayoutDashboard,
-  LogOut,
-  MessageSquare,
-  User,
-  Zap,
-  Sparkles,
+  Briefcase, FileText, History, LayoutDashboard,
+  LogOut, MessageSquare, User, Zap, Sparkles, X, Menu,
 } from 'lucide-react'
 import { clsx } from 'clsx'
 
 const navItems = [
-  { to: '/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
-  { to: '/documents', labelKey: 'nav.documents', icon: FileText },
-  { to: '/analyse', labelKey: 'nav.aiTools', icon: Zap },
-  { to: '/interview-sim', labelKey: 'nav.mockInterview', icon: MessageSquare },
-  { to: '/applications', labelKey: 'nav.applications', icon: Briefcase },
-  { to: '/history', labelKey: 'nav.history', icon: History },
-  { to: '/profile', labelKey: 'nav.profile', icon: User },
+  { to: '/dashboard',     labelKey: 'nav.dashboard',     icon: LayoutDashboard, accent: '#8b5cf6' },
+  { to: '/documents',     labelKey: 'nav.documents',     icon: FileText,         accent: '#38bdf8' },
+  { to: '/analyse',       labelKey: 'nav.aiTools',       icon: Zap,              accent: '#a78bfa' },
+  { to: '/interview-sim', labelKey: 'nav.mockInterview', icon: MessageSquare,    accent: '#34d399' },
+  { to: '/applications',  labelKey: 'nav.applications',  icon: Briefcase,        accent: '#fbbf24' },
+  { to: '/history',       labelKey: 'nav.history',       icon: History,          accent: '#f87171' },
+  { to: '/profile',       labelKey: 'nav.profile',       icon: User,             accent: '#818cf8' },
 ]
 
-export function Navbar() {
+interface NavbarProps {
+  mobileOpen: boolean
+  onMobileToggle: () => void
+  onMobileClose: () => void
+}
+
+export function Navbar({ mobileOpen, onMobileToggle, onMobileClose }: NavbarProps) {
   const { pathname } = useLocation()
   const { user, logout } = useAuthStore()
   const navigate = useNavigate()
   const { t } = useTranslation()
 
+  useEffect(() => { onMobileClose() }, [pathname])
+  useEffect(() => {
+    const fn = (e: KeyboardEvent) => { if (e.key === 'Escape') onMobileClose() }
+    document.addEventListener('keydown', fn)
+    return () => document.removeEventListener('keydown', fn)
+  }, [onMobileClose])
+
   const initials = user?.full_name
-    ? user.full_name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()
+    ? user.full_name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase()
     : user?.email?.[0]?.toUpperCase() ?? '?'
 
-  const handleLogout = () => {
-    logout()
-    navigate('/')
-  }
+  const handleLogout = () => { logout(); navigate('/') }
 
-  return (
-    <aside className="fixed inset-y-0 left-0 w-64 flex flex-col bg-surface-1 border-r border-edge z-40">
+  const sidebar = (
+    <aside
+      className="flex flex-col h-full border-r"
+      style={{ background: '#080618', borderColor: 'rgba(255,255,255,0.06)' }}
+    >
       {/* Logo */}
-      <div className="flex items-center gap-2.5 px-6 h-16 border-b border-edge flex-shrink-0">
-        <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-brand shadow-lg shadow-brand-900/40">
-          <Sparkles className="h-4 w-4 text-white" />
+      <div className="flex items-center justify-between px-5 h-16 flex-shrink-0" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-xl bg-gradient-brand flex items-center justify-center shadow-lg shadow-brand-900/50">
+            <Sparkles className="h-4 w-4 text-white" />
+          </div>
+          <span className="font-bold text-white tracking-tight">JobBoost AI</span>
         </div>
-        <span className="font-bold text-base text-white tracking-tight">JobBoost AI</span>
+        <button
+          onClick={onMobileClose}
+          className="md:hidden p-1.5 rounded-xl text-white/30 hover:text-white hover:bg-white/[0.06] transition-colors"
+        >
+          <X className="h-5 w-5" />
+        </button>
       </div>
 
-      {/* Nav links */}
-      <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-        {navItems.map(({ to, labelKey, icon: Icon }) => {
+      {/* Nav */}
+      <nav className="flex-1 px-3 py-5 space-y-0.5 overflow-y-auto">
+        {navItems.map(({ to, labelKey, icon: Icon, accent }) => {
           const active = pathname.startsWith(to)
           return (
             <Link
@@ -60,46 +76,126 @@ export function Navbar() {
               to={to}
               className={clsx(
                 'relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200',
-                active
-                  ? 'bg-brand-500/10 text-white'
-                  : 'text-white/45 hover:text-white/80 hover:bg-white/[0.04]',
+                active ? 'text-white' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.04]',
               )}
             >
+              {/* Active background */}
               {active && (
-                <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 rounded-r bg-brand-400" />
+                <motion.span
+                  layoutId="sidebar-active-bg"
+                  className="absolute inset-0 rounded-xl"
+                  style={{ background: `${accent}18`, border: `1px solid ${accent}30` }}
+                  transition={{ type: 'spring', stiffness: 450, damping: 35 }}
+                />
               )}
-              <Icon className={clsx('h-4 w-4 flex-shrink-0 transition-colors', active ? 'text-brand-400' : '')} />
-              <span className="truncate">{t(labelKey)}</span>
+              {/* Active left bar */}
+              {active && (
+                <motion.span
+                  layoutId="sidebar-active-bar"
+                  className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full"
+                  style={{ background: accent }}
+                  transition={{ type: 'spring', stiffness: 450, damping: 35 }}
+                />
+              )}
+              <span
+                className="relative flex-shrink-0 w-7 h-7 rounded-lg flex items-center justify-center transition-colors duration-200"
+                style={active ? { background: `${accent}20` } : {}}
+              >
+                <Icon
+                  className="h-4 w-4 transition-colors duration-200"
+                  style={{ color: active ? accent : undefined }}
+                />
+              </span>
+              <span className="relative truncate">{t(labelKey)}</span>
             </Link>
           )
         })}
       </nav>
 
       {/* User */}
-      <div className="px-3 py-4 border-t border-edge flex-shrink-0">
-        <LanguageSwitcher className="mb-3 w-full justify-center" />
+      <div className="px-3 py-4 flex-shrink-0" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+        <LanguageSwitcher className="mb-2 w-full justify-center" />
         <Link
           to="/profile"
-          className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-surface-2 transition-colors mb-1 group"
+          className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/[0.05] transition-colors group mb-1"
         >
-          <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-gradient-brand flex items-center justify-center text-xs font-bold text-white shadow-md shadow-brand-900/30">
+          <div className="w-8 h-8 rounded-xl bg-gradient-brand flex items-center justify-center text-xs font-bold text-white flex-shrink-0 shadow-sm shadow-brand-900/40">
             {initials}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-white truncate leading-none mb-0.5 group-hover:text-brand-200 transition-colors">
+            <p className="text-sm font-semibold text-white/90 truncate leading-none mb-0.5">
               {user?.full_name ?? t('common.user')}
             </p>
-            <p className="text-xs text-white/35 truncate">{user?.email}</p>
+            <p className="text-xs text-white/30 truncate">{user?.email}</p>
           </div>
         </Link>
         <button
           onClick={handleLogout}
-          className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-sm text-white/35 hover:text-red-400 hover:bg-red-500/5 transition-all duration-150"
+          className="flex items-center gap-2.5 w-full px-3 py-2.5 rounded-xl text-sm text-white/30 hover:text-red-400 hover:bg-red-500/[0.08] transition-all duration-200"
         >
           <LogOut className="h-4 w-4" />
           {t('common.signOut')}
         </button>
       </div>
     </aside>
+  )
+
+  return (
+    <>
+      {/* Mobile top bar */}
+      <header
+        className="md:hidden fixed top-0 left-0 right-0 z-40 h-14 flex items-center px-4 gap-3 border-b"
+        style={{ background: '#080618', borderColor: 'rgba(255,255,255,0.06)' }}
+      >
+        <button
+          onClick={onMobileToggle}
+          className="p-2 rounded-xl text-white/40 hover:text-white hover:bg-white/[0.06] transition-colors"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
+        <div className="flex items-center gap-2">
+          <div className="w-6 h-6 rounded-lg bg-gradient-brand flex items-center justify-center">
+            <Sparkles className="h-3 w-3 text-white" />
+          </div>
+          <span className="font-bold text-sm text-white">JobBoost AI</span>
+        </div>
+      </header>
+
+      {/* Desktop sidebar */}
+      <div className="hidden md:block fixed inset-y-0 left-0 w-64 z-40">
+        {sidebar}
+      </div>
+
+      {/* Mobile overlay + drawer */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <>
+            <motion.div
+              key="overlay"
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="md:hidden fixed inset-0 z-40 bg-black/60"
+              onClick={onMobileClose}
+            />
+            <motion.div
+              key="drawer"
+              initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }}
+              transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+              className="md:hidden fixed inset-y-0 left-0 z-50 w-72"
+            >
+              {sidebar}
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </>
+  )
+}
+
+export function MobileMenuButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="md:hidden p-2 rounded-xl text-white/50 hover:text-white hover:bg-white/[0.06]">
+      <Menu className="h-5 w-5" />
+    </button>
   )
 }

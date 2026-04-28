@@ -20,8 +20,17 @@ class Settings(BaseSettings):
     # App
     ENVIRONMENT: str = "development"
     ALLOWED_ORIGINS: str = "http://localhost:5173"
+    APP_URL: str = "http://localhost:5173"
     MAX_FILE_SIZE_MB: int = 5
     UPLOAD_DIR: str = "uploads"
+
+    # Email (SMTP) — optional. If not set, reset links are logged only.
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM: str = "noreply@jobboost.ai"
+    SMTP_TLS: bool = True
 
     @field_validator("SECRET_KEY")
     @classmethod

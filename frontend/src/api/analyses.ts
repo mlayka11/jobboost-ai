@@ -2,7 +2,11 @@ import { api } from './client'
 import type { Analysis, AnswerEvalResult } from '../types'
 
 export const analysesApi = {
-  list: () => api.get<Analysis[]>('/analyses/').then((r) => r.data),
+  list: (skip = 0, limit = 20, analysis_type?: string) =>
+    api.get<Analysis[]>('/analyses/', { params: { skip, limit, ...(analysis_type ? { analysis_type } : {}) } }).then((r) => r.data),
+
+  count: (analysis_type?: string) =>
+    api.get<{ count: number }>('/analyses/count', { params: analysis_type ? { analysis_type } : {} }).then((r) => r.data),
 
   get: (id: string) => api.get<Analysis>(`/analyses/${id}`).then((r) => r.data),
 

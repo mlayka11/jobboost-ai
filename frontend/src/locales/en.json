@@ -17,7 +17,9 @@
     "noResults": "No results",
     "cv": "CV",
     "coverLetter": "Cover Letter",
-    "model": "Model"
+    "model": "Model",
+    "error": "Something went wrong. Please try again.",
+    "print": "Print"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -89,7 +91,19 @@
     "emailPlaceholder": "you@example.com",
     "invalidCredentials": "Invalid email or password",
     "noAccount": "No account?",
-    "createOneFree": "Create one for free"
+    "createOneFree": "Create one for free",
+    "forgotPassword": "Forgot password?",
+    "backToLogin": "Back to login",
+    "forgotSub": "Enter your email and we'll send you a reset link.",
+    "sendResetLink": "Send reset link",
+    "resetSent": "Check your inbox",
+    "resetSentSub": "If an account with that email exists, we've sent a password reset link. Check your spam folder if you don't see it.",
+    "newPassword": "Set a new password",
+    "newPasswordSub": "Enter a new password for your account.",
+    "setNewPassword": "Set new password",
+    "passwordReset": "Password reset successfully. Please sign in.",
+    "invalidResetLink": "This reset link is invalid or has expired.",
+    "requestNewLink": "Request a new link"
   },
   "register": {
     "perksTitle": "Everything you need to land your next role",
@@ -223,6 +237,12 @@
     "noDocsSub": "Upload a CV or cover letter first to run an analysis.",
     "uploadFirst": "Upload document"
   },
+  "notFound": {
+    "title": "Page not found",
+    "subtitle": "The page you're looking for doesn't exist or has been moved.",
+    "goHome": "Go home",
+    "goToDashboard": "Go to dashboard"
+  },
   "history": {
     "title": "History",
     "subtitle": "All your previous AI analyses.",
@@ -233,7 +253,8 @@
     "coverLetter": "Cover Letter",
     "interviewPrep": "Interview Prep",
     "jobMatch": "Job Match",
-    "questionsGenerated": "questions generated"
+    "questionsGenerated": "questions generated",
+    "showing": "Showing {{from}}–{{to}} of {{total}}"
   },
   "profile": {
     "title": "Profile",
@@ -259,7 +280,12 @@
     "statsDocuments": "Documents",
     "statsAnalyses": "Analyses",
     "statsApplications": "Applications",
-    "statsAvgScore": "Avg CV score"
+    "statsAvgScore": "Avg CV score",
+    "deleteAccount": "Delete account",
+    "deleteAccountWarning": "This will permanently delete your account and all your data. This action cannot be undone.",
+    "deleteAccountConfirm": "Are you sure you want to delete your account? Type DELETE to confirm.",
+    "deleteAccountSuccess": "Account deleted.",
+    "deleteAccountFailed": "Failed to delete account."
   },
   "applications": {
     "title": "Applications",

@@ -5,9 +5,11 @@ import { analysesApi } from '../api/analyses'
 import { Badge } from '../components/ui/Badge'
 import { SkeletonRow } from '../components/ui/Skeleton'
 import { ScoreRing } from '../components/ui/ScoreRing'
-import { Clock, ChevronDown, ChevronUp, Copy, Check } from 'lucide-react'
+import { Clock, ChevronDown, ChevronUp, Copy, Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { clsx } from 'clsx'
 import type { AnalysisType, CVAnalysisResult, CoverLetterResult, InterviewPrepResult, CVMatchResult } from '../types'
+
+const PAGE_SIZE = 10
 
 const COLOR: Record<string, 'purple' | 'blue' | 'yellow' | 'green'> = {
   cv_analysis: 'purple',
@@ -219,7 +221,6 @@ function ExpandableAnalysis({ analysis }: { analysis: Awaited<ReturnType<typeof 
           : <ChevronDown className="h-4 w-4 text-white/25 flex-shrink-0 ml-1" />
         }
       </button>
-
       {open && (
         <div className="border-t border-edge px-5 py-4 bg-surface-0 animate-fade-in">
           <ResultDetail type={analysis.analysis_type} result={analysis.result} />
@@ -231,11 +232,23 @@ function ExpandableAnalysis({ analysis }: { analysis: Awaited<ReturnType<typeof 
 
 export function HistoryPage() {
   const [filter, setFilter] = useState<AnalysisType | 'all'>('all')
-  const { data: analyses, isLoading } = useQuery({
-    queryKey: ['analyses'],
-    queryFn: analysesApi.list,
-  })
+  const [page, setPage] = useState(0)
   const { t } = useTranslation()
+
+  const activeType = filter === 'all' ? undefined : filter
+
+  const { data: analyses, isLoading } = useQuery({
+    queryKey: ['analyses', filter, page],
+    queryFn: () => analysesApi.list(page * PAGE_SIZE, PAGE_SIZE, activeType),
+  })
+
+  const { data: countData } = useQuery({
+    queryKey: ['analysesCount', filter],
+    queryFn: () => analysesApi.count(activeType),
+  })
+
+  const total = countData?.count ?? 0
+  const totalPages = Math.ceil(total / PAGE_SIZE)
 
   const FILTER_LABEL: Record<string, string> = {
     all: t('history.filterAll'),
@@ -245,12 +258,10 @@ export function HistoryPage() {
     cv_job_match: t('history.jobMatch'),
   }
 
-  const filtered = filter === 'all'
-    ? (analyses ?? [])
-    : (analyses ?? []).filter((a) => a.analysis_type === filter)
-
-  const countFor = (type: AnalysisType | 'all') =>
-    type === 'all' ? (analyses?.length ?? 0) : (analyses?.filter((a) => a.analysis_type === type).length ?? 0)
+  const handleFilter = (type: AnalysisType | 'all') => {
+    setFilter(type)
+    setPage(0)
+  }
 
   return (
     <div className="animate-fade-in space-y-8 max-w-3xl">
@@ -262,12 +273,11 @@ export function HistoryPage() {
       {/* Filter tabs */}
       <div className="flex flex-wrap gap-2">
         {FILTER_TYPES.map((type) => {
-          const count = countFor(type)
           const active = filter === type
           return (
             <button
               key={type}
-              onClick={() => setFilter(type)}
+              onClick={() => handleFilter(type)}
               className={clsx(
                 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all duration-150 border',
                 active
@@ -276,12 +286,6 @@ export function HistoryPage() {
               )}
             >
               {FILTER_LABEL[type]}
-              {count > 0 && (
-                <span className={clsx(
-                  'px-1.5 py-0.5 rounded-md text-xs font-bold',
-                  active ? 'bg-brand-500/20 text-brand-300' : 'bg-surface-3 text-white/30',
-                )}>{count}</span>
-              )}
             </button>
           )
         })}
@@ -290,18 +294,57 @@ export function HistoryPage() {
       <div className="rounded-2xl bg-surface-1 border border-edge overflow-hidden">
         {isLoading ? (
           <div className="divide-y divide-edge">
-            {Array.from({ length: 5 }).map((_, i) => <SkeletonRow key={i} />)}
+            {Array.from({ length: PAGE_SIZE }).map((_, i) => <SkeletonRow key={i} />)}
           </div>
-        ) : filtered.length === 0 ? (
+        ) : (analyses?.length ?? 0) === 0 ? (
           <div className="py-16 text-center">
             <Clock className="h-10 w-10 text-white/10 mx-auto mb-3" />
             <p className="text-white/40 text-sm">{t('history.noAnalysesYet')}</p>
             <p className="text-white/25 text-xs mt-1">{t('history.noAnalysesSub')}</p>
           </div>
         ) : (
-          filtered.map((a) => <ExpandableAnalysis key={a.id} analysis={a} />)
+          analyses!.map((a) => <ExpandableAnalysis key={a.id} analysis={a} />)
         )}
       </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between">
+          <p className="text-xs text-white/30">
+            {t('history.showing', { from: page * PAGE_SIZE + 1, to: Math.min((page + 1) * PAGE_SIZE, total), total })}
+          </p>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
+              disabled={page === 0}
+              className="p-2 rounded-lg text-white/40 hover:text-white hover:bg-surface-2 disabled:opacity-25 disabled:cursor-not-allowed transition-all"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            {Array.from({ length: totalPages }).map((_, i) => (
+              <button
+                key={i}
+                onClick={() => setPage(i)}
+                className={clsx(
+                  'w-8 h-8 rounded-lg text-xs font-medium transition-all',
+                  i === page
+                    ? 'bg-brand-500/20 text-brand-300'
+                    : 'text-white/40 hover:text-white hover:bg-surface-2',
+                )}
+              >
+                {i + 1}
+              </button>
+            ))}
+            <button
+              onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+              disabled={page >= totalPages - 1}
+              className="p-2 rounded-lg text-white/40 hover:text-white hover:bg-surface-2 disabled:opacity-25 disabled:cursor-not-allowed transition-all"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

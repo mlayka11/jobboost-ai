@@ -1,17 +1,19 @@
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
 import { usersApi } from '../api/users'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Skeleton } from '../components/ui/Skeleton'
-import { Sparkles, Lock, FileText, Zap, Briefcase, Star } from 'lucide-react'
+import { Sparkles, Lock, FileText, Zap, Briefcase, Star, Trash2, AlertTriangle } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 export function ProfilePage() {
-  const { user, loadUser } = useAuthStore()
+  const { user, loadUser, logout } = useAuthStore()
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
 
   const [fullName, setFullName] = useState(user?.full_name ?? '')
   const [jobTitle, setJobTitle] = useState(user?.job_title ?? '')
@@ -20,6 +22,8 @@ export function ProfilePage() {
   const [currentPw, setCurrentPw] = useState('')
   const [newPw, setNewPw] = useState('')
   const [confirmPw, setConfirmPw] = useState('')
+  const [showDeleteZone, setShowDeleteZone] = useState(false)
+  const [deleteConfirmText, setDeleteConfirmText] = useState('')
 
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ['userStats'],
@@ -33,6 +37,16 @@ export function ProfilePage() {
       toast.success(t('profile.profileUpdated'))
     },
     onError: () => toast.error(t('profile.updateFailed')),
+  })
+
+  const deleteAccountMut = useMutation({
+    mutationFn: () => usersApi.deleteAccount(),
+    onSuccess: () => {
+      logout()
+      toast.success(t('profile.deleteAccountSuccess'))
+      navigate('/')
+    },
+    onError: () => toast.error(t('profile.deleteAccountFailed')),
   })
 
   const passwordMut = useMutation({
@@ -204,6 +218,61 @@ export function ProfilePage() {
           <Lock className="h-4 w-4" />
           {t('profile.updatePassword')}
         </Button>
+      </div>
+
+      {/* Danger zone */}
+      <div className="rounded-2xl bg-surface-1 border border-red-500/20 p-6 space-y-4">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center">
+            <AlertTriangle className="h-4 w-4 text-red-400" />
+          </div>
+          <h2 className="text-xs font-semibold text-red-400/80 uppercase tracking-widest">{t('profile.deleteAccount')}</h2>
+        </div>
+
+        <p className="text-sm text-white/40 leading-relaxed">{t('profile.deleteAccountWarning')}</p>
+
+        {!showDeleteZone ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setShowDeleteZone(true)}
+            className="border-red-500/30 text-red-400 hover:bg-red-500/10 hover:border-red-500/50"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            {t('profile.deleteAccount')}
+          </Button>
+        ) : (
+          <div className="space-y-3 pt-2 border-t border-red-500/10">
+            <p className="text-xs text-red-400/70">{t('profile.deleteAccountConfirm')}</p>
+            <input
+              type="text"
+              value={deleteConfirmText}
+              onChange={(e) => setDeleteConfirmText(e.target.value)}
+              placeholder={i18n.language === 'fr' ? 'SUPPRIMER' : 'DELETE'}
+              className="w-full rounded-xl bg-surface-2 border border-red-500/30 px-4 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-red-500/30 transition-all"
+            />
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => { setShowDeleteZone(false); setDeleteConfirmText('') }}
+              >
+                {t('common.cancel')}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={deleteAccountMut.isPending}
+                disabled={deleteConfirmText !== (i18n.language === 'fr' ? 'SUPPRIMER' : 'DELETE')}
+                onClick={() => deleteAccountMut.mutate()}
+                className="border-red-500/40 text-red-400 hover:bg-red-500/10 disabled:opacity-40"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {t('profile.deleteAccount')}
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )

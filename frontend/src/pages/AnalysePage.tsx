@@ -2,16 +2,42 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { motion, AnimatePresence } from 'framer-motion'
+import confetti from 'canvas-confetti'
 import { documentsApi } from '../api/documents'
 import { analysesApi } from '../api/analyses'
 import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
 import { ScoreRing } from '../components/ui/ScoreRing'
-import { FileSearch, FileEdit, MessageSquare, Target, Zap, Copy, Check, Upload } from 'lucide-react'
+import { FileSearch, FileEdit, MessageSquare, Target, Zap, Copy, Check, Upload, Printer } from 'lucide-react'
 import type { Analysis, CVAnalysisResult, CoverLetterResult, InterviewPrepResult, CVMatchResult } from '../types'
 import toast from 'react-hot-toast'
 import { clsx } from 'clsx'
 import type { AxiosError } from 'axios'
+
+function fireConfetti() {
+  confetti({
+    particleCount: 120,
+    spread: 80,
+    origin: { y: 0.55 },
+    colors: ['#7c3aed', '#a78bfa', '#818cf8', '#c4b5fd', '#f1f0ff'],
+    scalar: 1.1,
+  })
+  setTimeout(() => {
+    confetti({
+      particleCount: 60,
+      spread: 100,
+      origin: { y: 0.6, x: 0.2 },
+      colors: ['#10b981', '#34d399'],
+    })
+    confetti({
+      particleCount: 60,
+      spread: 100,
+      origin: { y: 0.6, x: 0.8 },
+      colors: ['#f59e0b', '#fbbf24'],
+    })
+  }, 200)
+}
 
 // ── Tool config ────────────────────────────────────────────────────────────────
 
@@ -43,19 +69,29 @@ function Select({ value, onChange, children }: {
   )
 }
 
-function Textarea({ value, onChange, placeholder, rows = 5 }: {
-  value: string; onChange: (v: string) => void; placeholder?: string; rows?: number
+const JOB_DESC_MAX = 4000
+
+function Textarea({ value, onChange, placeholder, rows = 5, maxLength }: {
+  value: string; onChange: (v: string) => void; placeholder?: string; rows?: number; maxLength?: number
 }) {
   return (
-    <textarea
-      rows={rows}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      className="w-full rounded-xl bg-surface-2 border border-edge px-4 py-3 text-sm text-white
-                 placeholder-white/20 resize-none focus:outline-none focus:ring-2
-                 focus:ring-brand-500/40 focus:border-brand-500/50 transition-all"
-    />
+    <div>
+      <textarea
+        rows={rows}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        maxLength={maxLength}
+        className="w-full rounded-xl bg-surface-2 border border-edge px-4 py-3 text-sm text-white
+                   placeholder-white/20 resize-none focus:outline-none focus:ring-2
+                   focus:ring-brand-500/40 focus:border-brand-500/50 transition-all"
+      />
+      {maxLength && (
+        <p className={`text-xs mt-1 text-right ${value.length >= maxLength ? 'text-amber-400' : 'text-white/25'}`}>
+          {value.length}/{maxLength}
+        </p>
+      )}
+    </div>
   )
 }
 
@@ -107,6 +143,16 @@ function CopyButton({ text }: { text: string }) {
   )
 }
 
+function PrintButton() {
+  const { t } = useTranslation()
+  return (
+    <Button variant="outline" size="sm" onClick={() => window.print()}>
+      <Printer className="h-3.5 w-3.5" />
+      {t('common.print')}
+    </Button>
+  )
+}
+
 function AnalysisResult({ analysis }: { analysis: Analysis }) {
   const { analysis_type, result } = analysis
   const { t } = useTranslation()
@@ -114,8 +160,11 @@ function AnalysisResult({ analysis }: { analysis: Analysis }) {
   if (analysis_type === 'cv_analysis') {
     const r = result as unknown as CVAnalysisResult
     return (
-      <div className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-6 animate-slide-up">
-        <h2 className="text-base font-semibold text-white">{t('analyse.cvResultTitle')}</h2>
+      <div id="print-area" className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-6 animate-slide-up">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-semibold text-white">{t('analyse.cvResultTitle')}</h2>
+          <PrintButton />
+        </div>
 
         <div className="flex items-start gap-6">
           <ScoreRing score={r.overall_score} size={90} label={t('analyse.overall')} />
@@ -156,10 +205,13 @@ function AnalysisResult({ analysis }: { analysis: Analysis }) {
   if (analysis_type === 'cover_letter') {
     const r = result as unknown as CoverLetterResult
     return (
-      <div className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-4 animate-slide-up">
+      <div id="print-area" className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-4 animate-slide-up">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold text-white">{t('analyse.generatedCoverLetter')}</h2>
-          <CopyButton text={r.cover_letter} />
+          <div className="flex gap-2">
+            <PrintButton />
+            <CopyButton text={r.cover_letter} />
+          </div>
         </div>
         <pre className="whitespace-pre-wrap text-sm text-white/70 leading-relaxed font-sans bg-surface-2 border border-edge rounded-xl p-5 max-h-96 overflow-y-auto">
           {r.cover_letter}
@@ -182,8 +234,11 @@ function AnalysisResult({ analysis }: { analysis: Analysis }) {
       behavioral: 'blue', technical: 'green', situational: 'yellow', motivational: 'purple',
     }
     return (
-      <div className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-6 animate-slide-up">
-        <h2 className="text-base font-semibold text-white">{t('analyse.interviewPrepTitle')}</h2>
+      <div id="print-area" className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-6 animate-slide-up">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-semibold text-white">{t('analyse.interviewPrepTitle')}</h2>
+          <PrintButton />
+        </div>
         <div className="space-y-3">
           {r.questions.map((q, i) => (
             <div key={i} className="p-4 rounded-xl bg-surface-2 border border-edge">
@@ -208,8 +263,11 @@ function AnalysisResult({ analysis }: { analysis: Analysis }) {
     const r = result as unknown as CVMatchResult
     const color = r.match_score >= 75 ? 'green' : r.match_score >= 50 ? 'yellow' : 'red'
     return (
-      <div className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-5 animate-slide-up">
-        <h2 className="text-base font-semibold text-white">{t('analyse.cvJobMatch')}</h2>
+      <div id="print-area" className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-5 animate-slide-up">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-semibold text-white">{t('analyse.cvJobMatch')}</h2>
+          <PrintButton />
+        </div>
         <div className="flex items-center gap-5">
           <ScoreRing score={r.match_score} size={90} label={t('analyse.match')} />
           <div>
@@ -279,6 +337,7 @@ export function AnalysePage() {
       setResult(data)
       qc.invalidateQueries({ queryKey: ['analyses'] })
       toast.success(t('analyse.analysisComplete'))
+      fireConfetti()
     },
     onError: (err: AxiosError<{ detail?: string }> & { message?: string }) => {
       const detail = err.response?.data?.detail ?? err.message ?? t('analyse.analysisFailed')
@@ -360,6 +419,7 @@ export function AnalysePage() {
                 onChange={setJobDesc}
                 placeholder={t('analyse.jobDescPlaceholder')}
                 rows={5}
+                maxLength={JOB_DESC_MAX}
               />
             </div>
 
@@ -405,7 +465,19 @@ export function AnalysePage() {
         </>
       )}
 
-      {result && <AnalysisResult analysis={result} />}
+      <AnimatePresence mode="wait">
+        {result && (
+          <motion.div
+            key={result.id}
+            initial={{ opacity: 0, y: 24, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.4, ease: [0.34, 1.56, 0.64, 1] }}
+          >
+            <AnalysisResult analysis={result} />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

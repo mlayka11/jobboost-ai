@@ -1,0 +1,89 @@
+"""
+Shared fixtures for the test suite.
+
+Uses the real PostgreSQL (same DATABASE_URL) but wraps every test in a
+savepoint that is rolled back afterwards — so the DB stays clean between tests.
+"""
+import os
+import pytest
+from unittest.mock import patch
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+# Set test env vars before importing app modules
+os.environ.setdefault("SECRET_KEY", "test-secret-key-at-least-32-characters-long")
+os.environ.setdefault("MISTRAL_API_KEY", "test-key")
+os.environ.setdefault("DATABASE_URL", os.environ.get("DATABASE_URL", "postgresql://jobboost_user:password@db:5432/jobboost_db"))
+os.environ.setdefault("ENVIRONMENT", "development")
+
+from app.core.config import settings
+from app.core.database import Base, get_db
+from app.core.security import hash_password
+from app.main import app
+from app.models.user import User
+
+
+@pytest.fixture(scope="session")
+def engine():
+    _engine = create_engine(settings.DATABASE_URL)
+    # Tables already exist from Alembic — no need to recreate
+    yield _engine
+    _engine.dispose()
+
+
+@pytest.fixture
+def db(engine):
+    """Provide a DB session that rolls back after each test."""
+    connection = engine.connect()
+    transaction = connection.begin()
+    Session = sessionmaker(bind=connection)
+    session = Session()
+
+    yield session
+
+    session.close()
+    transaction.rollback()
+    connection.close()
+
+
+@pytest.fixture(autouse=True)
+def disable_rate_limits():
+    """Disable all SlowAPI rate limiting during tests by making every hit pass."""
+    with patch("limits.strategies.FixedWindowRateLimiter.hit", return_value=True), \
+         patch("limits.strategies.MovingWindowRateLimiter.hit", return_value=True):
+        yield
+
+
+@pytest.fixture
+def client(db):
+    """TestClient with DB dependency overridden to the test session."""
+    def override_get_db():
+        yield db
+
+    app.dependency_overrides[get_db] = override_get_db
+    with TestClient(app, raise_server_exceptions=False) as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def test_user(db) -> User:
+    user = User(
+        email="testuser@example.com",
+        hashed_password=hash_password("TestPass123!"),
+        full_name="Test User",
+    )
+    db.add(user)
+    db.flush()
+    return user
+
+
+@pytest.fixture
+def auth_headers(client, test_user) -> dict:
+    resp = client.post("/api/v1/auth/login", json={
+        "email": "testuser@example.com",
+        "password": "TestPass123!",
+    })
+    assert resp.status_code == 200, f"Login failed: {resp.text}"
+    return {"Authorization": f"Bearer {resp.json()['access_token']}"}

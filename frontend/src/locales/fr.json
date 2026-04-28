@@ -17,7 +17,9 @@
         "noResults": "Aucun résultat",
         "cv": "CV",
         "coverLetter": "Lettre de motivation",
-        "model": "Modèle"
+        "model": "Modèle",
+        "error": "Une erreur est survenue. Veuillez réessayer.",
+        "print": "Imprimer"
     },
     "nav": {
         "dashboard": "Tableau de bord",
@@ -89,7 +91,19 @@
         "emailPlaceholder": "vous@exemple.com",
         "invalidCredentials": "E-mail ou mot de passe invalide",
         "noAccount": "Pas de compte ?",
-        "createOneFree": "Créez-en un gratuitement"
+        "createOneFree": "Créez-en un gratuitement",
+        "forgotPassword": "Mot de passe oublié ?",
+        "backToLogin": "Retour à la connexion",
+        "forgotSub": "Entrez votre e-mail et nous vous enverrons un lien de réinitialisation.",
+        "sendResetLink": "Envoyer le lien",
+        "resetSent": "Vérifiez votre boîte mail",
+        "resetSentSub": "Si un compte avec cet e-mail existe, nous avons envoyé un lien de réinitialisation. Vérifiez vos spams si vous ne le voyez pas.",
+        "newPassword": "Définir un nouveau mot de passe",
+        "newPasswordSub": "Entrez un nouveau mot de passe pour votre compte.",
+        "setNewPassword": "Définir le mot de passe",
+        "passwordReset": "Mot de passe réinitialisé. Veuillez vous connecter.",
+        "invalidResetLink": "Ce lien de réinitialisation est invalide ou expiré.",
+        "requestNewLink": "Demander un nouveau lien"
     },
     "register": {
         "perksTitle": "Tout ce qu'il vous faut pour décrocher votre prochain poste",
@@ -223,6 +237,12 @@
         "noDocsSub": "Importez un CV ou une lettre de motivation pour lancer une analyse.",
         "uploadFirst": "Importer un document"
     },
+    "notFound": {
+        "title": "Page introuvable",
+        "subtitle": "La page que vous recherchez n'existe pas ou a été déplacée.",
+        "goHome": "Retour à l'accueil",
+        "goToDashboard": "Aller au tableau de bord"
+    },
     "history": {
         "title": "Historique",
         "subtitle": "Toutes vos analyses IA précédentes.",
@@ -233,7 +253,8 @@
         "coverLetter": "Lettre de motivation",
         "interviewPrep": "Préparation d'entretien",
         "jobMatch": "Compatibilité",
-        "questionsGenerated": "questions générées"
+        "questionsGenerated": "questions générées",
+        "showing": "Affichage {{from}}–{{to}} sur {{total}}"
     },
     "profile": {
         "title": "Profil",
@@ -259,7 +280,12 @@
         "statsDocuments": "Documents",
         "statsAnalyses": "Analyses",
         "statsApplications": "Candidatures",
-        "statsAvgScore": "Score CV moyen"
+        "statsAvgScore": "Score CV moyen",
+        "deleteAccount": "Supprimer le compte",
+        "deleteAccountWarning": "Cela supprimera définitivement votre compte et toutes vos données. Cette action est irréversible.",
+        "deleteAccountConfirm": "Êtes-vous sûr de vouloir supprimer votre compte ? Tapez SUPPRIMER pour confirmer.",
+        "deleteAccountSuccess": "Compte supprimé.",
+        "deleteAccountFailed": "Échec de la suppression du compte."
     },
     "applications": {
         "title": "Candidatures",

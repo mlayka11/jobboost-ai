@@ -11,4 +11,6 @@ export const usersApi = {
 
   changePassword: (data: { current_password: string; new_password: string }) =>
     api.post('/users/me/change-password', data),
+
+  deleteAccount: () => api.delete('/users/me'),
 }

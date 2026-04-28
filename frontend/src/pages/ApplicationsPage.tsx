@@ -7,6 +7,7 @@ import { Badge } from '../components/ui/Badge'
 import type { Application, ApplicationStatus } from '../types'
 import toast from 'react-hot-toast'
 import { Building2, ExternalLink, Plus, Trash2, X, Pencil, Briefcase } from 'lucide-react'
+import { SkeletonRow } from '../components/ui/Skeleton'
 
 // ── Status config ──────────────────────────────────────────────────────────────
 
@@ -343,8 +344,8 @@ export function ApplicationsPage() {
       {/* Application list */}
       <div className="rounded-2xl bg-surface-1 border border-edge overflow-hidden">
         {isLoading ? (
-          <div className="flex justify-center py-12">
-            <div className="h-6 w-6 rounded-full border-2 border-brand-500/30 border-t-brand-500 animate-spin" />
+          <div className="divide-y divide-edge">
+            {Array.from({ length: 5 }).map((_, i) => <SkeletonRow key={i} />)}
           </div>
         ) : filtered.length === 0 ? (
           <div className="py-16 text-center">
