@@ -37,6 +37,22 @@ jobs:
   backend-checks:
     name: Backend Test
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: testdb
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     defaults:
       run:
         working-directory: ./backend
@@ -64,4 +80,5 @@ jobs:
     - name: Run Tests with Pytest
       run: |
         export PYTHONPATH=$(pwd)
+        python -c "from app.core.database import engine, Base; from app.models import user, document, analysis, application; Base.metadata.create_all(bind=engine)"
         pytest

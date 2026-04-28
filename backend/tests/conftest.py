@@ -27,7 +27,8 @@ from app.models.user import User
 @pytest.fixture(scope="session")
 def engine():
     _engine = create_engine(settings.DATABASE_URL)
-    # Tables already exist from Alembic — no need to recreate
+    # Create tables for CI / fresh databases
+    Base.metadata.create_all(bind=_engine)
     yield _engine
     _engine.dispose()
 
