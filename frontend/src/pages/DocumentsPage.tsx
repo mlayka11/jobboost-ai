@@ -10,7 +10,7 @@ import type { DocumentType } from '../types'
 import { FileText, Loader2, Trash2, Upload, FolderOpen, Zap } from 'lucide-react'
 import toast from 'react-hot-toast'
 
-const ACCEPTED = '.pdf,.docx'
+const ACCEPTED = '.pdf,.docx,.tex'
 const MAX_MB = 5
 
 function formatSize(bytes: number) {

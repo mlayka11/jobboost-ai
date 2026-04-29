@@ -167,7 +167,7 @@
     "cvResume": "CV / Resume",
     "dropHere": "Drop your file here, or",
     "browse": "browse",
-    "fileLimits": "PDF or DOCX · max 5 MB",
+    "fileLimits": "PDF, DOCX or TEX · max 5 MB",
     "uploading": "Uploading…",
     "uploadingHint": "Extracting text and saving securely…",
     "uploaded": "Document uploaded",
