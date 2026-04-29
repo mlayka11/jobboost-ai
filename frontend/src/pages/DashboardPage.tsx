@@ -11,7 +11,7 @@ import { SkeletonCard, SkeletonRow } from '../components/ui/Skeleton'
 import { CountUp } from '../components/ui/CountUp'
 import {
   Briefcase, FileText, History, MessageSquare,
-  Upload, Zap, ArrowRight, Star, TrendingUp, Sparkles,
+  Upload, Zap, ArrowRight, Star, TrendingUp, Sparkles, Users,
 } from 'lucide-react'
 
 function useGreeting() {
@@ -82,7 +82,8 @@ export function DashboardPage() {
     { to: '/cv-builder',    icon: Sparkles,      accent: '#f472b6', title: t('dashboard.cvBuilder'),      desc: t('dashboard.cvBuilderDesc'),      btn: t('dashboard.build'),        variant: 'outline'  as const },
     { to: '/analyse',       icon: Zap,           accent: '#38bdf8', title: t('dashboard.aiAnalysis'),     desc: t('dashboard.aiAnalysisDesc'),     btn: t('dashboard.analyze'),      variant: 'outline'  as const },
     { to: '/interview-sim', icon: MessageSquare, accent: '#34d399', title: t('dashboard.mockInterview'),  desc: t('dashboard.mockInterviewDesc'),  btn: t('dashboard.practice'),     variant: 'outline'  as const },
-    { to: '/applications',  icon: Briefcase,     accent: '#fbbf24', title: t('dashboard.applications'),   desc: t('dashboard.applicationsDesc'),   btn: t('common.viewAll'),         variant: 'outline'  as const },
+    { to: '/applications',       icon: Briefcase, accent: '#fbbf24', title: t('dashboard.applications'),        desc: t('dashboard.applicationsDesc'),          btn: t('common.viewAll'),          variant: 'outline' as const },
+    { to: '/interview-reports',  icon: Users,     accent: '#60a5fa', title: t('nav.interviewReports'),          desc: t('nav.interviewReportsDesc'),            btn: t('nav.viewReports'),         variant: 'outline' as const },
   ]
 
   const barColors: Record<string, string> = {
@@ -269,7 +270,7 @@ export function DashboardPage() {
       <div>
         <h2 className="text-xs font-bold text-white/35 uppercase tracking-widest mb-4">{t('dashboard.quickActions')}</h2>
         <motion.div variants={stagger} initial="hidden" animate="show"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
           {actions.map(({ to, icon: Icon, accent, title, desc, btn, variant }) => (
             <motion.div key={to} variants={fadeUp}
               className="group relative flex flex-col gap-4 p-5 rounded-2xl border border-white/[0.07] hover:border-white/[0.12] transition-all duration-300 overflow-hidden"

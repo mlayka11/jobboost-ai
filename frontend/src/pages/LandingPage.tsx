@@ -7,7 +7,7 @@ import type { MouseEvent } from 'react'
 import {
   Sparkles, FileSearch, FileEdit, MessageSquare, Target,
   Briefcase, ArrowRight, CheckCircle2, ChevronRight,
-  Zap, Star, TrendingUp, Globe, FileText,
+  Zap, Star, TrendingUp, Globe, FileText, Users,
 } from 'lucide-react'
 
 // ── Animation variants ────────────────────────────────────────────────────────
@@ -263,7 +263,7 @@ function Hero() {
             {/* Floating chips */}
             {[
               { label: 'CV Builder', sub: 'Built from scratch', icon: Sparkles, color: '#f472b6', pos: '-top-6 -left-8' },
-              { label: 'Interview Ready', sub: '12 questions', icon: MessageSquare, color: '#34d399', pos: '-bottom-6 -right-8' },
+              { label: 'Community Q&A', sub: '200+ shared reports', icon: Users, color: '#60a5fa', pos: '-bottom-6 -right-8' },
             ].map(({ label, sub, icon: Icon, color, pos }) => (
               <motion.div key={label}
                 initial={{ opacity: 0, scale: 0.7 }}
@@ -295,7 +295,7 @@ function Hero() {
 function StatsStrip() {
   const { t } = useTranslation()
   const items = [
-    { value: '7',    label: t('landing.statToolsCount') },
+    { value: '8',    label: t('landing.statToolsCount') },
     { value: '3',    label: t('landing.statTemplates') },
     { value: '7',    label: t('landing.statLangs') },
     { value: '100%', label: t('landing.statFree') },
@@ -329,8 +329,9 @@ function Features() {
     { icon: FileEdit,      titleKey: 'landing.feat_coverLetter',   descKey: 'landing.feat_coverLetterDesc',   accent: '#38bdf8', border: 'hover:border-sky-500/30' },
     { icon: MessageSquare, titleKey: 'landing.feat_mockInterview', descKey: 'landing.feat_mockInterviewDesc', accent: '#34d399', border: 'hover:border-emerald-500/30' },
     { icon: Target,        titleKey: 'landing.feat_jobMatch',      descKey: 'landing.feat_jobMatchDesc',      accent: '#fbbf24', border: 'hover:border-amber-500/30' },
-    { icon: Briefcase,     titleKey: 'landing.feat_appTracker',    descKey: 'landing.feat_appTrackerDesc',    accent: '#f87171', border: 'hover:border-red-500/30' },
-    { icon: Globe,         titleKey: 'landing.feat_multilang',     descKey: 'landing.feat_multilangDesc',     accent: '#a78bfa', border: 'hover:border-purple-500/30' },
+    { icon: Briefcase,     titleKey: 'landing.feat_appTracker',        descKey: 'landing.feat_appTrackerDesc',        accent: '#f87171', border: 'hover:border-red-500/30' },
+    { icon: Users,         titleKey: 'landing.feat_interviewReports',  descKey: 'landing.feat_interviewReportsDesc',  accent: '#60a5fa', border: 'hover:border-blue-500/30' },
+    { icon: Globe,         titleKey: 'landing.feat_multilang',         descKey: 'landing.feat_multilangDesc',         accent: '#a78bfa', border: 'hover:border-purple-500/30' },
   ]
 
   return (
@@ -437,7 +438,7 @@ function CTA() {
   const { t } = useTranslation()
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, margin: '-80px' })
-  const perks = [t('landing.perk1'), t('landing.perk2'), t('landing.perk3'), t('landing.perk4'), t('landing.perk5'), t('landing.perk6')]
+  const perks = [t('landing.perk1'), t('landing.perk2'), t('landing.perk3'), t('landing.perk4'), t('landing.perk5'), t('landing.perk6'), t('landing.perk7')]
 
   return (
     <section className="py-28">
@@ -515,10 +516,12 @@ function Footer() {
             <p className="text-xs font-bold text-white/50 uppercase tracking-widest mb-3">Tools</p>
             <div className="space-y-2">
               {[
-                { label: 'CV Builder',      to: '/register' },
-                { label: 'AI Analysis',     to: '/register' },
-                { label: 'Cover Letter',    to: '/register' },
-                { label: 'Mock Interview',  to: '/register' },
+                { label: 'CV Builder',        to: '/register' },
+                { label: 'AI Analysis',       to: '/register' },
+                { label: 'Cover Letter',      to: '/register' },
+                { label: 'Mock Interview',    to: '/register' },
+                { label: 'Application Board', to: '/register' },
+                { label: 'Interview Q&A',     to: '/register' },
               ].map(({ label, to }) => (
                 <Link key={label} to={to} className="block text-xs text-white/30 hover:text-white/60 transition-colors">{label}</Link>
               ))}
