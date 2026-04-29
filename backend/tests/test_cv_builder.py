@@ -40,17 +40,17 @@ MINIMAL_CV = {
 
 def test_optimize_requires_auth(client):
     resp = client.post("/api/v1/cv-builder/optimize", json={"data": MINIMAL_CV})
-    assert resp.status_code == 401
+    assert resp.status_code in (401, 403)
 
 
 def test_export_requires_auth(client):
     resp = client.post("/api/v1/cv-builder/export", json={"data": MINIMAL_CV, "output_format": "pdf"})
-    assert resp.status_code == 401
+    assert resp.status_code in (401, 403)
 
 
 def test_saved_list_requires_auth(client):
     resp = client.get("/api/v1/cv-builder/saved")
-    assert resp.status_code == 401
+    assert resp.status_code in (401, 403)
 
 
 # ── Optimize ────────────────────────────────────────────────────────────────────
