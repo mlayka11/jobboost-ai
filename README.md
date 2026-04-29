@@ -17,6 +17,7 @@ An AI-powered job application assistant platform built as part of the SMART/AGIR
 | **Multi-language Output** | All AI results available in 7 languages (EN, FR, ES, DE, AR, PT, IT) |
 | **Document Manager** | Upload and manage CVs and cover letters (PDF or DOCX, max 5 MB) |
 | **Application Tracker** | Pipeline: Saved → Applied → Phone Screen → Interview → Offer |
+| **Interview Reports** | Community-driven interview experience sharing — search by company or position, post anonymously |
 | **Analysis History** | Paginated, filterable history of every past AI result |
 | **Export / Print** | Print any analysis result directly from the browser |
 | **Password Reset** | Email-based reset flow (SMTP-configurable, dev mode shows link in UI) |
@@ -60,6 +61,7 @@ Browser
        interceptor          │  /api/v1/analyses            │
        (silent refresh)     │  /api/v1/applications        │
                             │  /api/v1/cv-builder          │
+                            │  /api/v1/interview-reports   │
                             └──────────┬───────────────────┘
                                        │
                     ┌──────────────────┼──────────────────┐
@@ -76,9 +78,9 @@ Browser
 PLD-SMART/
 ├── backend/
 │   ├── app/
-│   │   ├── api/v1/endpoints/     # auth, users, documents, analyses, applications, cv_builder
+│   │   ├── api/v1/endpoints/     # auth, users, documents, analyses, applications, cv_builder, interview_reports
 │   │   ├── core/                 # config, database, security
-│   │   ├── models/               # SQLAlchemy ORM (User, Document, Analysis, Application)
+│   │   ├── models/               # SQLAlchemy ORM (User, Document, Analysis, Application, SavedCV, InterviewReport)
 │   │   ├── schemas/              # Pydantic request / response schemas
 │   │   └── services/             # ai_service, cv_service, file_service, email_service
 │   ├── alembic/versions/         # DB migrations
@@ -214,6 +216,10 @@ Test files:
 | `tests/test_analyses.py` | List, count, filter, get by ID, ownership isolation, mocked AI calls |
 | `tests/test_documents.py` | List, upload (mocked file ops), delete, ownership isolation |
 | `tests/test_cv_builder.py` | Auth guards, optimize (success + AI error), export PDF/DOCX, saved CV CRUD, ownership isolation |
+| `tests/test_interview_reports.py` | Auth guards, create (all difficulties/outcomes, validation), search by company/job, pagination, delete (own/other user/not found) |
+| `tests/test_analyses_advanced.py` | Cover letter, interview prep, job match, technical interview, run-code, evaluate-code, evaluate-answer, LaTeX export |
+| `tests/test_applications.py` | List, create, update, delete applications with status filtering and ownership isolation |
+| `tests/test_services.py` | AI service internals: `_lang_instruction`, `_parse_json_response`, `_chat`, `analyze_cv` |
 
 ---
 
@@ -302,6 +308,29 @@ Full interactive docs at `/docs` (Swagger UI) or `/redoc`.
 | `GET` | `/` | List applications (optional `?status=` filter) |
 | `PATCH` | `/{id}` | Update status / notes / dates |
 | `DELETE` | `/{id}` | Remove application |
+
+### Interview Reports — `/api/v1/interview-reports`
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| `GET` | `/` | Optional | Search reports by `?company=` and/or `?job=` (case-insensitive); paginated with `skip`/`limit` |
+| `POST` | `/` | ✅ | Share a new interview experience |
+| `DELETE` | `/{id}` | ✅ | Delete own report (403 if not owner) |
+
+**`POST /` body:**
+```json
+{
+  "company_name": "Google",
+  "job_title": "Software Engineer",
+  "questions": ["Tell me about yourself", "Design a URL shortener"],
+  "difficulty": "hard",
+  "outcome": "offer",
+  "interview_date": "2024-03-15",
+  "is_anonymous": true
+}
+```
+
+`difficulty`: `"easy"`, `"medium"`, or `"hard"` (optional) — `outcome`: `"offer"`, `"rejected"`, `"pending"`, or `"withdrew"` (optional)
 
 ---
 

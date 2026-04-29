@@ -28,9 +28,19 @@ export function RegisterPage() {
   ]
 
   const passwordMismatch = confirmPassword.length > 0 && password !== confirmPassword
+  const pwRules = {
+    length: password.length >= 8,
+    upper: /[A-Z]/.test(password),
+    digit: /[0-9]/.test(password),
+  }
+  const passwordValid = pwRules.length && pwRules.upper && pwRules.digit
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!passwordValid) {
+      toast.error('Password must be at least 8 characters with one uppercase letter and one digit')
+      return
+    }
     if (password !== confirmPassword) {
       toast.error(t('register.passwordMismatch'))
       return
@@ -145,6 +155,20 @@ export function RegisterPage() {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
+              {password.length > 0 && (
+                <div className="flex gap-3 flex-wrap mt-1">
+                  {[
+                    { ok: pwRules.length, label: '8+ chars' },
+                    { ok: pwRules.upper, label: 'Uppercase' },
+                    { ok: pwRules.digit, label: 'Number' },
+                  ].map(({ ok, label }) => (
+                    <span key={label} className={`flex items-center gap-1 text-xs transition-colors ${ok ? 'text-green-400' : 'text-white/30'}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${ok ? 'bg-green-400' : 'bg-white/20'}`} />
+                      {label}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Confirm Password */}
@@ -181,7 +205,7 @@ export function RegisterPage() {
             <Button
               type="submit"
               loading={loading}
-              disabled={passwordMismatch}
+              disabled={passwordMismatch || (password.length > 0 && !passwordValid)}
               size="lg"
               className="w-full mt-2"
             >
