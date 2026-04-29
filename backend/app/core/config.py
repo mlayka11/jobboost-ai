@@ -52,8 +52,9 @@ class Settings(BaseSettings):
         return Path(self.UPLOAD_DIR)
 
     class Config:
-        env_file = ".env"
+        env_file = (".env", "../.env")  # backend/ puis racine du projet
         case_sensitive = True
+        extra = "ignore"
 
 
 settings = Settings()

@@ -30,4 +30,33 @@ export const analysesApi = {
     api
       .post<AnswerEvalResult>('/analyses/evaluate-answer', { question, answer, document_id })
       .then((r) => r.data),
+
+  technicalInterview: (topic: string, context: string | undefined, num_questions = 10) =>
+    api.post<import('../types').Analysis>('/analyses/technical-interview', { topic, context, num_questions }).then((r) => r.data),
+
+  generateCodingChallenge: (document_id: string, job_description: string, difficulty = 'medium') =>
+    api.post('/analyses/coding-challenge', { document_id, job_description, difficulty }).then((r) => r.data),
+
+  runCode: (code: string, language: string, stdin = '') =>
+    api.post<{ stdout: string; stderr: string; code: number; language: string }>(
+      '/analyses/run-code', { code, language, stdin }
+    ).then((r) => r.data),
+
+  evaluateCode: (payload: {
+    problem_title: string
+    problem_description: string
+    code: string
+    language: string
+    execution_result?: { stdout: string; stderr: string; code: number } | null
+  }) => api.post('/analyses/evaluate-code', payload).then((r) => r.data),
+
+  exportLatex: async (analysis_id: string): Promise<void> => {
+    const response = await api.get(`/analyses/${analysis_id}/export/latex`, { responseType: 'blob' })
+    const url = URL.createObjectURL(new Blob([response.data], { type: 'application/x-latex' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `cover_letter_${analysis_id}.tex`
+    a.click()
+    URL.revokeObjectURL(url)
+  },
 }

@@ -135,15 +135,18 @@ def generate_cover_letter(cv_text: str, job_description: str, tone: str = "profe
 # ─────────────────────────────────────────────
 
 INTERVIEW_PREP_SYSTEM = """
-You are an expert interview coach. Based on the CV and job description, generate interview preparation material.
+You are a senior software engineer and expert interview coach conducting a technical interview.
+Based on the CV and job description, generate interview preparation material.
+Prioritize TECHNICAL questions: algorithms, data structures, system design, language-specific knowledge,
+architecture decisions, and problem-solving. Mix in a few behavioral questions only if relevant.
 Return ONLY a valid JSON object with this structure:
 {
   "questions": [
     {
       "question": "<interview question>",
-      "category": "<behavioral|technical|situational|motivational>",
-      "tip": "<brief tip on how to answer>",
-      "sample_answer_structure": "<STAR structure hint or key points>"
+      "category": "<algorithms|data_structures|system_design|language_specific|problem_solving|behavioral>",
+      "tip": "<what the interviewer is really testing for>",
+      "sample_answer_structure": "<key concepts or points to cover>"
     }
   ],
   "general_tips": ["<tip 1>", ...],
@@ -154,11 +157,128 @@ Return ONLY a valid JSON object with this structure:
 
 def prepare_interview(cv_text: str, job_description: str, num_questions: int = 10) -> dict[str, Any]:
     message = (
-        f"Generate exactly {num_questions} interview questions.\n\n"
+        f"Generate exactly {num_questions} interview questions, at least 70% technical.\n\n"
         f"CV Content:\n{cv_text}\n\n"
         f"Job Description:\n{job_description}"
     )
     raw = _chat(INTERVIEW_PREP_SYSTEM, message, max_tokens=3000)
+    return {**_parse_json_response(raw), "_model": MODEL}
+
+
+TOPIC_INTERVIEW_SYSTEM = """
+You are a senior software engineer conducting a focused technical interview.
+The candidate has chosen a specific technology, language, or job position to be tested on.
+Generate deep, realistic technical interview questions strictly about that topic.
+Cover: core concepts, common pitfalls, best practices, algorithms & data structures if relevant,
+system design considerations, and one or two tricky edge-case questions.
+Return ONLY valid JSON:
+{
+  "questions": [
+    {
+      "question": "<technical question>",
+      "category": "<algorithms|data_structures|system_design|language_specific|problem_solving|best_practices>",
+      "tip": "<what a strong answer must include>",
+      "sample_answer_structure": "<key concepts or approach to cover>"
+    }
+  ],
+  "general_tips": ["<tip>"],
+  "topics_to_prepare": ["<sub-topic>"]
+}
+"""
+
+
+def prepare_topic_interview(topic: str, context: str | None, num_questions: int = 10) -> dict[str, Any]:
+    ctx = f"\n\nAdditional context (job description / level):\n{context}" if context else ""
+    message = f"Topic / Technology / Position: {topic}\nGenerate exactly {num_questions} questions.{ctx}"
+    raw = _chat(TOPIC_INTERVIEW_SYSTEM, message, max_tokens=3000)
+    return {**_parse_json_response(raw), "_model": MODEL}
+
+
+# ─────────────────────────────────────────────
+# Coding Challenge Generation
+# ─────────────────────────────────────────────
+
+CODING_CHALLENGE_SYSTEM = """
+You are a senior software engineer creating a LeetCode-style coding challenge.
+Based on the candidate's CV and job description, generate a relevant algorithmic problem.
+Make the problem realistic and related to the role's tech stack or common CS fundamentals.
+Return ONLY a valid JSON object — no markdown, no extra text:
+{
+  "title": "<problem title>",
+  "difficulty": "<Easy|Medium|Hard>",
+  "description": "<full problem description with context>",
+  "examples": [
+    {"input": "<example input>", "output": "<expected output>", "explanation": "<why>"}
+  ],
+  "constraints": ["<constraint>"],
+  "hints": ["<progressive hint 1>", "<progressive hint 2>"],
+  "expected_topics": ["<data structure or algorithm>"],
+  "starter_code": {
+    "python": "<starter function stub in Python>",
+    "javascript": "<starter function stub in JavaScript>",
+    "java": "<starter class+method in Java>",
+    "cpp": "<starter function in C++>"
+  },
+  "test_cases": [
+    {"input": "<raw stdin-style input>", "expected_output": "<expected stdout>"}
+  ]
+}
+"""
+
+
+def generate_coding_challenge(cv_text: str, job_description: str, difficulty: str = "medium") -> dict[str, Any]:
+    message = (
+        f"Difficulty level: {difficulty}\n\n"
+        f"CV Content:\n{cv_text}\n\n"
+        f"Job Description:\n{job_description}"
+    )
+    raw = _chat(CODING_CHALLENGE_SYSTEM, message, max_tokens=2500)
+    return {**_parse_json_response(raw), "_model": MODEL}
+
+
+# ─────────────────────────────────────────────
+# Code Solution Evaluation
+# ─────────────────────────────────────────────
+
+CODE_EVAL_SYSTEM = """
+You are a senior software engineer reviewing a candidate's solution to a coding challenge.
+Evaluate for correctness, time/space complexity, code quality, and edge case handling.
+Return ONLY a valid JSON object:
+{
+  "score": <integer 0-100>,
+  "verdict": "<Correct|Partially Correct|Incorrect>",
+  "time_complexity": "<O(?) with explanation>",
+  "space_complexity": "<O(?) with explanation>",
+  "feedback": "<2-3 sentence overall assessment>",
+  "strengths": ["<what was done well>"],
+  "issues": ["<specific issue found>"],
+  "optimal_approach": "<description of the optimal solution approach>",
+  "improved_code_hint": "<the key change or algorithm to make it optimal>"
+}
+"""
+
+
+def evaluate_code_solution(
+    problem_title: str,
+    problem_description: str,
+    code: str,
+    language: str,
+    execution_result: dict | None = None,
+) -> dict[str, Any]:
+    exec_ctx = ""
+    if execution_result:
+        exec_ctx = (
+            f"\n\nExecution results:\n"
+            f"- stdout: {execution_result.get('stdout', '')[:500]}\n"
+            f"- stderr: {execution_result.get('stderr', '')[:300]}\n"
+            f"- exit code: {execution_result.get('code', 'unknown')}"
+        )
+    message = (
+        f"Problem: {problem_title}\n\n"
+        f"Description:\n{problem_description}\n\n"
+        f"Candidate's {language} solution:\n```{language}\n{code}\n```{exec_ctx}"
+    )
+    raw = _chat(CODE_EVAL_SYSTEM, message, max_tokens=1000)
     return {**_parse_json_response(raw), "_model": MODEL}
 
 

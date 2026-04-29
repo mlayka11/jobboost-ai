@@ -356,6 +356,14 @@
     "needsPractice": "More practice needed — focus on the key improvements.",
     "newSession": "New session",
     "score": "Score",
-    "average": "Average"
+    "average": "Average",
+    "toSend": "to send",
+    "send": "Send",
+    "hideTip": "Hide tip",
+    "showTip": "Show tip",
+    "excellentAnswer": "Excellent answer!",
+    "goodAnswer": "Good answer",
+    "needsWork": "Needs work",
+    "questionsAnswered": "questions answered"
   }
 }

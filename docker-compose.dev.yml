@@ -20,6 +20,10 @@ services:
     ports:
       - "8001:8000"   # expose directly in dev so you can hit the API
 
+  db:
+    ports:
+      - "5432:5432"   # expose en dev pour alembic et backend local
+
   frontend:
     build:
       context: ./frontend

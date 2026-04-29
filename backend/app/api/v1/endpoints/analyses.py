@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.responses import Response
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from sqlalchemy.orm import Session
@@ -15,10 +16,15 @@ from app.schemas.analysis import (
     AnswerEvalRequest,
     CVAnalysisRequest,
     CVJobMatchRequest,
+    CodeEvalRequest,
+    CodingChallengeRequest,
     CoverLetterRequest,
     InterviewPrepRequest,
+    RunCodeRequest,
+    TopicInterviewRequest,
 )
 from app.services import ai_service
+from app.services.code_service import run_code
 from app.services.file_service import extract_text_from_file
 
 router = APIRouter()
@@ -158,6 +164,79 @@ def cv_job_match(
     )
 
 
+@router.post("/technical-interview", status_code=status.HTTP_201_CREATED)
+@limiter.limit(AI_RATE_LIMIT)
+def technical_interview_by_topic(
+    request: Request,
+    body: TopicInterviewRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    result = ai_service.prepare_topic_interview(body.topic, body.context, body.num_questions)
+    _check_parse_error(result)
+    analysis = Analysis(
+        user_id=current_user.id,
+        document_id=None,
+        analysis_type=AnalysisType.INTERVIEW_PREP,
+        job_description=body.context,
+        result={k: v for k, v in result.items() if k != "_model"},
+        model_used=result.get("_model", "unknown"),
+    )
+    db.add(analysis)
+    db.commit()
+    db.refresh(analysis)
+    return analysis
+
+
+@router.post("/coding-challenge", status_code=status.HTTP_201_CREATED)
+@limiter.limit(AI_RATE_LIMIT)
+def generate_coding_challenge(
+    request: Request,
+    body: CodingChallengeRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    doc = _get_owned_document(body.document_id, current_user.id, db)
+    cv_text = extract_text_from_file(doc.document_type, doc.stored_filename)
+    _require_text(cv_text, doc.filename)
+    result = ai_service.generate_coding_challenge(cv_text, body.job_description, body.difficulty)
+    _check_parse_error(result)
+    return _save_analysis(
+        db, current_user.id, doc.id, AnalysisType.INTERVIEW_PREP, result, body.job_description
+    )
+
+
+@router.post("/run-code")
+@limiter.limit("10/minute")
+def execute_code(
+    request: Request,
+    body: RunCodeRequest,
+    current_user: User = Depends(get_current_user),
+):
+    result = run_code(body.code, body.language, body.stdin)
+    return result
+
+
+@router.post("/evaluate-code")
+@limiter.limit(AI_RATE_LIMIT)
+def evaluate_code(
+    request: Request,
+    body: CodeEvalRequest,
+    current_user: User = Depends(get_current_user),
+):
+    result = ai_service.evaluate_code_solution(
+        body.problem_title,
+        body.problem_description,
+        body.code,
+        body.language,
+        body.execution_result,
+    )
+    _check_parse_error(result)
+    result = dict(result)
+    result.pop("_model", None)
+    return result
+
+
 @router.post("/evaluate-answer")
 @limiter.limit(AI_RATE_LIMIT)
 def evaluate_answer(
@@ -204,6 +283,74 @@ def count_analyses(
     if analysis_type is not None:
         q = q.filter(Analysis.analysis_type == analysis_type.value)
     return {"count": q.scalar() or 0}
+
+
+@router.get("/{analysis_id}/export/latex")
+def export_cover_letter_latex(
+    analysis_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    analysis = db.query(Analysis).filter(
+        Analysis.id == analysis_id,
+        Analysis.user_id == current_user.id,
+    ).first()
+    if not analysis:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis not found")
+    if analysis.analysis_type != AnalysisType.COVER_LETTER:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only cover letter analyses can be exported as LaTeX")
+
+    cover_letter: str = analysis.result.get("cover_letter", "")
+    if not cover_letter:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="No cover letter content found")
+
+    author = current_user.full_name or current_user.email
+    tex = _build_latex(cover_letter, author)
+    filename = f"cover_letter_{analysis_id}.tex"
+    return Response(
+        content=tex.encode("utf-8"),
+        media_type="application/x-latex",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+def _build_latex(cover_letter: str, author: str) -> str:
+    def escape(text: str) -> str:
+        replacements = {
+            "&": r"\&", "%": r"\%", "$": r"\$", "#": r"\#",
+            "_": r"\_", "{": r"\{", "}": r"\}", "~": r"\textasciitilde{}",
+            "^": r"\textasciicircum{}",
+        }
+        for char, repl in replacements.items():
+            text = text.replace(char, repl)
+        return text
+
+    body = escape(cover_letter)
+    # Preserve paragraph breaks
+    body = body.replace("\n\n", "\n\n\\medskip\n\n")
+
+    return rf"""\documentclass[12pt,a4paper]{{letter}}
+\usepackage[utf8]{{inputenc}}
+\usepackage[T1]{{fontenc}}
+\usepackage[margin=2.5cm]{{geometry}}
+\usepackage{{microtype}}
+\usepackage{{parskip}}
+
+\signature{{{escape(author)}}}
+
+\begin{{document}}
+
+\begin{{letter}}{{}}
+
+\opening{{}}
+
+{body}
+
+\closing{{Cordialement,}}
+
+\end{{letter}}
+\end{{document}}
+"""
 
 
 @router.get("/{analysis_id}", response_model=AnalysisOut)

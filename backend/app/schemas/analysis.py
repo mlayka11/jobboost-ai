@@ -77,6 +77,71 @@ class AnswerEvalRequest(BaseModel):
         return v
 
 
+class TopicInterviewRequest(BaseModel):
+    topic: str
+    context: str | None = None
+    num_questions: int = 10
+
+    @field_validator("topic")
+    @classmethod
+    def topic_not_empty(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("Topic cannot be empty")
+        if len(v) > 200:
+            raise ValueError("Topic must be under 200 characters")
+        return v
+
+    @field_validator("num_questions")
+    @classmethod
+    def valid_num(cls, v: int) -> int:
+        if not (1 <= v <= 20):
+            raise ValueError("num_questions must be between 1 and 20")
+        return v
+
+
+class CodingChallengeRequest(BaseModel):
+    document_id: UUID
+    job_description: str
+    difficulty: str = "medium"
+
+    @field_validator("difficulty")
+    @classmethod
+    def valid_difficulty(cls, v: str) -> str:
+        if v not in {"easy", "medium", "hard"}:
+            raise ValueError("difficulty must be easy, medium, or hard")
+        return v
+
+
+class CodeEvalRequest(BaseModel):
+    problem_title: str
+    problem_description: str
+    code: str
+    language: str
+    execution_result: dict | None = None
+
+    @field_validator("language")
+    @classmethod
+    def valid_language(cls, v: str) -> str:
+        allowed = {"python", "javascript", "java", "cpp"}
+        if v not in allowed:
+            raise ValueError(f"language must be one of: {', '.join(allowed)}")
+        return v
+
+
+class RunCodeRequest(BaseModel):
+    code: str
+    language: str
+    stdin: str = ""
+
+    @field_validator("language")
+    @classmethod
+    def valid_language(cls, v: str) -> str:
+        allowed = {"python", "javascript", "java", "cpp"}
+        if v not in allowed:
+            raise ValueError(f"language must be one of: {', '.join(allowed)}")
+        return v
+
+
 class AnalysisOut(BaseModel):
     id: UUID
     analysis_type: AnalysisType
