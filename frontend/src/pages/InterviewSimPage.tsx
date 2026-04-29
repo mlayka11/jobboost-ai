@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { documentsApi } from '../api/documents'
 import { analysesApi } from '../api/analyses'
 import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
@@ -187,6 +186,14 @@ const TOPIC_CHIPS = [
   'DevOps / CI-CD', 'Machine Learning', 'Algorithms & Data Structures',
 ]
 
+const CODING_TOPIC_CHIPS = [
+  'Arrays', 'Sliding Window', 'Two Pointers', 'Binary Search',
+  'Dynamic Programming', 'Recursion & Backtracking', 'Greedy',
+  'Linked Lists', 'Stacks & Queues', 'Trees & Binary Trees', 'Tries',
+  'Graphs / DFS', 'Graphs / BFS', 'Heaps & Priority Queues',
+  'Hash Maps & Sets', 'Sorting', 'Bit Manipulation', 'Math & Numbers',
+]
+
 interface SetupProps {
   onStartInterview: (questions: Question[]) => void
   onStartCoding: (problem: CodingProblem) => void
@@ -196,15 +203,11 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
   const [mode, setMode] = useState<Mode>('interview')
   const [topic, setTopic] = useState('')
   const [context, setContext] = useState('')
-  const [docId, setDocId] = useState('')
-  const [jobDesc, setJobDesc] = useState('')
   const [numQ, setNumQ] = useState(8)
+  const [codingTopic, setCodingTopic] = useState('')
   const [difficulty, setDifficulty] = useState('medium')
   const [outputLanguage, setOutputLanguage] = useState('en')
   const { t } = useTranslation()
-
-  const { data: documents = [] } = useQuery({ queryKey: ['documents'], queryFn: documentsApi.list })
-  const cvDocs = documents.filter((d) => d.document_type === 'cv')
 
   const interviewMut = useMutation({
     mutationFn: () => {
@@ -222,9 +225,8 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
 
   const codingMut = useMutation({
     mutationFn: () => {
-      if (!docId) throw new Error(t('interview.selectDocError'))
-      if (!jobDesc.trim()) throw new Error(t('interview.enterJobDesc'))
-      return analysesApi.generateCodingChallenge(docId, jobDesc, difficulty)
+      if (!codingTopic.trim()) throw new Error('Please select or enter a topic')
+      return analysesApi.generateCodingChallenge(codingTopic.trim(), difficulty)
     },
     onSuccess: (analysis) => {
       onStartCoding(analysis.result as unknown as CodingProblem)
@@ -328,18 +330,32 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
         {/* ── CODING mode ── */}
         {mode === 'coding' && (<>
           <div>
-            <label className="block text-sm font-medium text-white/60 mb-2">{t('interview.yourCv')}</label>
-            <select value={docId} onChange={(e) => setDocId(e.target.value)}
-              className="w-full rounded-xl bg-surface-2 border border-edge px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all">
-              <option value="">{t('interview.chooseDocument')}</option>
-              {cvDocs.map((d) => <option key={d.id} value={d.id}>{d.filename}</option>)}
-            </select>
+            <label className="block text-sm font-medium text-white/60 mb-2">
+              Topic / Algorithm
+            </label>
+            <input
+              type="text"
+              value={codingTopic}
+              onChange={(e) => setCodingTopic(e.target.value)}
+              placeholder="e.g. Arrays, Dynamic Programming, BFS…"
+              className="w-full rounded-xl bg-surface-2 border border-edge px-4 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
+            />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-white/60 mb-2">{t('interview.jobDescription')}</label>
-            <textarea rows={4} value={jobDesc} onChange={(e) => setJobDesc(e.target.value)}
-              placeholder={t('interview.jobDescPlaceholder')}
-              className="w-full rounded-xl bg-surface-2 border border-edge px-4 py-3 text-sm text-white placeholder-white/20 resize-none focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all" />
+          <div className="flex flex-wrap gap-1.5">
+            {CODING_TOPIC_CHIPS.map((chip) => (
+              <button
+                key={chip}
+                onClick={() => setCodingTopic(chip)}
+                className={clsx(
+                  'px-3 py-1 rounded-lg text-xs border transition-all',
+                  codingTopic === chip
+                    ? 'bg-brand-500/20 border-brand-500/40 text-brand-300'
+                    : 'border-edge text-white/40 hover:border-brand-500/30 hover:text-white/70',
+                )}
+              >
+                {chip}
+              </button>
+            ))}
           </div>
           <div>
             <label className="block text-sm font-medium text-white/60 mb-2">Difficulty</label>

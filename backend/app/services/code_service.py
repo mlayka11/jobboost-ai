@@ -1,53 +1,121 @@
 """
-Code execution via Piston API (https://emkc.org/api/v2/piston).
-Free, no API key required, supports Python, JS, Java, C++.
+Code execution via subprocess — no external API needed.
+Python uses the local interpreter; JS needs Node.js; C++ needs clang++/g++; Java needs JDK.
 """
 
-import httpx
 import logging
+import os
+import re
+import shutil
+import subprocess
+import tempfile
 
 logger = logging.getLogger(__name__)
 
-PISTON_URL = "https://emkc.org/api/v2/piston/execute"
-TIMEOUT = 15.0
+TIMEOUT = 10  # seconds per execution
 
-LANGUAGE_MAP = {
-    "python":     {"language": "python",     "version": "3.10.0"},
-    "javascript": {"language": "javascript", "version": "18.15.0"},
-    "java":       {"language": "java",       "version": "15.0.2"},
-    "cpp":        {"language": "c++",        "version": "10.2.0"},
+
+def _run(cmd: list[str], stdin: str, cwd: str | None = None) -> dict:
+    try:
+        result = subprocess.run(
+            cmd,
+            input=stdin,
+            capture_output=True,
+            text=True,
+            timeout=TIMEOUT,
+            cwd=cwd,
+        )
+        return {"stdout": result.stdout, "stderr": result.stderr, "code": result.returncode}
+    except subprocess.TimeoutExpired:
+        return {"stdout": "", "stderr": "Execution timed out (10s limit)", "code": 1}
+    except FileNotFoundError:
+        return {"stdout": "", "stderr": f"Runtime not found: {cmd[0]}", "code": 1}
+
+
+def _python(code: str, stdin: str) -> dict:
+    with tempfile.NamedTemporaryFile(suffix=".py", mode="w", delete=False) as f:
+        f.write(code)
+        name = f.name
+    try:
+        return _run(["python3", name], stdin)
+    finally:
+        os.unlink(name)
+
+
+def _javascript(code: str, stdin: str) -> dict:
+    node = shutil.which("node") or shutil.which("nodejs")
+    if not node:
+        return {"stdout": "", "stderr": "Node.js not found — install it to run JavaScript", "code": 1}
+    with tempfile.NamedTemporaryFile(suffix=".js", mode="w", delete=False) as f:
+        f.write(code)
+        name = f.name
+    try:
+        return _run([node, name], stdin)
+    finally:
+        os.unlink(name)
+
+
+def _java(code: str, stdin: str) -> dict:
+    javac = shutil.which("javac")
+    java = shutil.which("java")
+    if not javac or not java:
+        return {"stdout": "", "stderr": "JDK not found — install Java to run Java code", "code": 1}
+
+    match = re.search(r'public\s+class\s+(\w+)', code)
+    class_name = match.group(1) if match else "Main"
+
+    tmpdir = tempfile.mkdtemp()
+    try:
+        src = os.path.join(tmpdir, f"{class_name}.java")
+        with open(src, "w") as f:
+            f.write(code)
+
+        compile_res = _run([javac, src], "", cwd=tmpdir)
+        if compile_res["code"] != 0:
+            return {"stdout": "", "stderr": compile_res["stderr"], "code": compile_res["code"]}
+
+        return _run([java, "-cp", tmpdir, class_name], stdin)
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+
+
+def _cpp(code: str, stdin: str) -> dict:
+    compiler = shutil.which("g++") or shutil.which("clang++")
+    if not compiler:
+        return {"stdout": "", "stderr": "g++ / clang++ not found — install Xcode CLI tools to run C++", "code": 1}
+
+    tmpdir = tempfile.mkdtemp()
+    try:
+        src = os.path.join(tmpdir, "solution.cpp")
+        out = os.path.join(tmpdir, "solution")
+        with open(src, "w") as f:
+            f.write(code)
+
+        compile_res = _run([compiler, src, "-o", out, "-std=c++17", "-O2"], "", cwd=tmpdir)
+        if compile_res["code"] != 0:
+            return {"stdout": "", "stderr": compile_res["stderr"], "code": compile_res["code"]}
+
+        return _run([out], stdin)
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+
+
+_HANDLERS = {
+    "python": _python,
+    "javascript": _javascript,
+    "java": _java,
+    "cpp": _cpp,
 }
 
 
 def run_code(code: str, language: str, stdin: str = "") -> dict:
-    lang_cfg = LANGUAGE_MAP.get(language)
-    if not lang_cfg:
-        return {"stdout": "", "stderr": f"Unsupported language: {language}", "code": 1}
-
-    payload = {
-        "language": lang_cfg["language"],
-        "version": lang_cfg["version"],
-        "files": [{"content": code}],
-        "stdin": stdin,
-        "run_timeout": 10000,
-        "compile_timeout": 10000,
-    }
-
+    handler = _HANDLERS.get(language)
+    if not handler:
+        return {"stdout": "", "stderr": f"Unsupported language: {language}", "code": 1, "language": language}
     try:
-        with httpx.Client(timeout=TIMEOUT) as client:
-            resp = client.post(PISTON_URL, json=payload)
-            resp.raise_for_status()
-            data = resp.json()
-            run = data.get("run", {})
-            compile_info = data.get("compile") or {}
-            return {
-                "stdout": run.get("stdout", ""),
-                "stderr": (compile_info.get("stderr", "") + run.get("stderr", "")).strip(),
-                "code": run.get("code", 0),
-                "language": language,
-            }
-    except httpx.TimeoutException:
-        return {"stdout": "", "stderr": "Execution timed out (10s limit)", "code": 1}
+        result = handler(code, stdin)
+        result["language"] = language
+        return result
     except Exception as e:
         logger.error("Code execution error: %s", e)
-        return {"stdout": "", "stderr": f"Execution service unavailable: {e}", "code": 1}
+        return {"stdout": "", "stderr": f"Execution error: {e}", "code": 1, "language": language}

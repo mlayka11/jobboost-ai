@@ -245,11 +245,12 @@ Return ONLY a valid JSON object — no markdown, no extra text:
 """
 
 
-def generate_coding_challenge(cv_text: str, job_description: str, difficulty: str = "medium") -> dict[str, Any]:
+def generate_coding_challenge(topic: str, difficulty: str = "medium") -> dict[str, Any]:
     message = (
         f"Difficulty level: {difficulty}\n\n"
-        f"CV Content:\n{cv_text}\n\n"
-        f"Job Description:\n{job_description}"
+        f"Topic / Data Structure / Algorithm: {topic}\n\n"
+        f"Generate a focused problem testing the candidate's understanding of {topic}. "
+        f"The problem should be a realistic algorithmic challenge at the {difficulty} level."
     )
     raw = _chat(CODING_CHALLENGE_SYSTEM, message, max_tokens=2500)
     return {**_parse_json_response(raw), "_model": MODEL}

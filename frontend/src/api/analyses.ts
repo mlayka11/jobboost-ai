@@ -34,8 +34,8 @@ export const analysesApi = {
   technicalInterview: (topic: string, context: string | undefined, num_questions = 10, output_language = 'en') =>
     api.post<import('../types').Analysis>('/analyses/technical-interview', { topic, context, num_questions, output_language }).then((r) => r.data),
 
-  generateCodingChallenge: (document_id: string, job_description: string, difficulty = 'medium') =>
-    api.post('/analyses/coding-challenge', { document_id, job_description, difficulty }).then((r) => r.data),
+  generateCodingChallenge: (topic: string, difficulty = 'medium') =>
+    api.post('/analyses/coding-challenge', { topic, difficulty }).then((r) => r.data),
 
   runCode: (code: string, language: string, stdin = '') =>
     api.post<{ stdout: string; stderr: string; code: number; language: string }>(

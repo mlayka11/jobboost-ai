@@ -145,9 +145,17 @@ class TopicInterviewRequest(BaseModel):
 
 
 class CodingChallengeRequest(BaseModel):
-    document_id: UUID
-    job_description: str
+    topic: str
     difficulty: str = "medium"
+
+    @field_validator("topic")
+    @classmethod
+    def topic_not_empty(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("Topic cannot be empty")
+        if len(v) > 200:
+            raise ValueError("Topic must be under 200 characters")
+        return v
 
     @field_validator("difficulty")
     @classmethod

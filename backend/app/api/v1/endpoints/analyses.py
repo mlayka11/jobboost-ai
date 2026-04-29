@@ -196,14 +196,20 @@ def generate_coding_challenge(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    doc = _get_owned_document(body.document_id, current_user.id, db)
-    cv_text = extract_text_from_file(doc.document_type, doc.stored_filename)
-    _require_text(cv_text, doc.filename)
-    result = ai_service.generate_coding_challenge(cv_text, body.job_description, body.difficulty)
+    result = ai_service.generate_coding_challenge(body.topic, body.difficulty)
     _check_parse_error(result)
-    return _save_analysis(
-        db, current_user.id, doc.id, AnalysisType.INTERVIEW_PREP, result, body.job_description
+    analysis = Analysis(
+        user_id=current_user.id,
+        document_id=None,
+        analysis_type=AnalysisType.INTERVIEW_PREP,
+        job_description=body.topic,
+        result={k: v for k, v in result.items() if k != "_model"},
+        model_used=result.get("_model", "unknown"),
     )
+    db.add(analysis)
+    db.commit()
+    db.refresh(analysis)
+    return analysis
 
 
 @router.post("/run-code")
