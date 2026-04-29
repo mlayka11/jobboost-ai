@@ -213,6 +213,7 @@ Test files:
 | `tests/test_users.py` | Profile CRUD, stats, change password, delete account |
 | `tests/test_analyses.py` | List, count, filter, get by ID, ownership isolation, mocked AI calls |
 | `tests/test_documents.py` | List, upload (mocked file ops), delete, ownership isolation |
+| `tests/test_cv_builder.py` | Auth guards, optimize (success + AI error), export PDF/DOCX, saved CV CRUD, ownership isolation |
 
 ---
 
@@ -268,6 +269,10 @@ Full interactive docs at `/docs` (Swagger UI) or `/redoc`.
 |---|---|---|---|---|
 | `POST` | `/optimize` | 5/min | ✅ | Send raw CV data + target job; returns AI-enriched version |
 | `POST` | `/export` | — | ✅ | Generate and download a PDF or DOCX from CV data |
+| `GET` | `/saved` | — | ✅ | List all saved CVs for the current user |
+| `POST` | `/saved` | — | ✅ | Save a named CV |
+| `PUT` | `/saved/{id}` | — | ✅ | Update name or data of a saved CV |
+| `DELETE` | `/saved/{id}` | — | ✅ | Delete a saved CV |
 
 **`POST /optimize` body:**
 ```json
