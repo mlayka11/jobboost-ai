@@ -80,5 +80,5 @@ jobs:
     - name: Run Tests with Pytest
       run: |
         export PYTHONPATH=$(pwd)
-        python -c "from app.core.database import engine, Base; from app.models import user, document, analysis, application; Base.metadata.create_all(bind=engine)"
+        python -c "from app.core.database import engine, Base; from app.models import user, document, analysis, application, saved_cv; Base.metadata.create_all(bind=engine)"
         pytest
