@@ -23,6 +23,9 @@ logger = logging.getLogger(__name__)
 ALLOWED_MIME_TYPES = {
     "application/pdf": ".pdf",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
+    "text/x-tex": ".tex",
+    "application/x-tex": ".tex",
+    "text/plain": ".tex",
 }
 
 # Magic bytes for file type verification (defence against MIME spoofing)
@@ -69,16 +72,31 @@ def validate_and_save_file(
     if file_size == 0:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Empty file not allowed")
 
-    # 3. Detect MIME from magic bytes — this is the authoritative check
+    # 3. Detect MIME from magic bytes — this is the authoritative check for binary files
     actual_mime = _detect_mime_from_magic(content[:8])
-    if actual_mime is None or actual_mime not in ALLOWED_MIME_TYPES:
+    extension = None
+
+    if actual_mime and actual_mime in ALLOWED_MIME_TYPES:
+        extension = ALLOWED_MIME_TYPES[actual_mime]
+    else:
+        # Fallback for plain text files (.tex) without magic bytes
+        filename_lower = (file.filename or "").lower()
+        if filename_lower.endswith(".tex"):
+            try:
+                # Ensure it's valid text
+                content.decode("utf-8")
+                actual_mime = "text/x-tex"
+                extension = ".tex"
+            except UnicodeDecodeError:
+                pass
+
+    if not extension:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="File type not allowed. Accepted: PDF, DOCX",
+            detail="File type not allowed. Accepted: PDF, DOCX, TEX",
         )
 
     # 4. Build safe stored filename (never use user-supplied filename on disk)
-    extension = ALLOWED_MIME_TYPES[actual_mime]
     stored_filename = f"{uuid.uuid4()}{extension}"
 
     # 5. Resolve safe storage path (no path traversal possible)
@@ -115,8 +133,12 @@ def extract_text_from_file(document_type: DocumentType, stored_filename: str) ->
     try:
         if stored_filename.endswith(".pdf"):
             return _extract_pdf_text(file_path)
-        else:
+        elif stored_filename.endswith(".docx"):
             return _extract_docx_text(file_path)
+        elif stored_filename.endswith(".tex"):
+            return _extract_tex_text(file_path)
+        else:
+            raise ValueError("Unsupported extension")
     except Exception as e:
         logger.error("Text extraction failed for %s: %s", stored_filename, e)
         raise HTTPException(
@@ -138,6 +160,11 @@ def _extract_pdf_text(path: Path) -> str:
 def _extract_docx_text(path: Path) -> str:
     doc = docx.Document(str(path))
     text = "\n".join(para.text for para in doc.paragraphs)
+    return text[:MAX_TEXT_CHARS]
+
+
+def _extract_tex_text(path: Path) -> str:
+    text = path.read_text(encoding="utf-8", errors="ignore")
     return text[:MAX_TEXT_CHARS]
 
 

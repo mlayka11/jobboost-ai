@@ -167,7 +167,7 @@
         "cvResume": "CV / Résumé",
         "dropHere": "Déposez votre fichier ici, ou",
         "browse": "parcourir",
-        "fileLimits": "PDF ou DOCX · max 5 Mo",
+        "fileLimits": "PDF, DOCX ou TEX · max 5 Mo",
         "uploading": "Téléversement…",
         "uploadingHint": "Extraction du texte et sauvegarde sécurisée…",
         "uploaded": "Document téléversé",
