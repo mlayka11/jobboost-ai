@@ -6,7 +6,7 @@ import { useAuthStore } from '../store/authStore'
 import { LanguageSwitcher } from './LanguageSwitcher'
 import {
   Briefcase, FileText, History, LayoutDashboard,
-  LogOut, MessageSquare, User, Zap, Sparkles, X, Menu,
+  LogOut, MessageSquare, User, Zap, Sparkles, X, Menu, Users,
 } from 'lucide-react'
 import { clsx } from 'clsx'
 
@@ -16,7 +16,8 @@ const navItems = [
   { to: '/analyse',       labelKey: 'nav.aiTools',       icon: Zap,              accent: '#a78bfa' },
   { to: '/cv-builder',    labelKey: 'nav.cvBuilder',     icon: Sparkles,         accent: '#f472b6' },
   { to: '/interview-sim', labelKey: 'nav.mockInterview', icon: MessageSquare,    accent: '#34d399' },
-  { to: '/applications',  labelKey: 'nav.applications',  icon: Briefcase,        accent: '#fbbf24' },
+  { to: '/applications',       labelKey: 'nav.applications',     icon: Briefcase,     accent: '#fbbf24' },
+  { to: '/interview-reports',  labelKey: 'nav.interviewReports', icon: Users,         accent: '#60a5fa' },
   { to: '/history',       labelKey: 'nav.history',       icon: History,          accent: '#f87171' },
   { to: '/profile',       labelKey: 'nav.profile',       icon: User,             accent: '#818cf8' },
 ]

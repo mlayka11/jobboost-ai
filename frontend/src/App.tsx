@@ -20,8 +20,9 @@ import { AnalysePage }      from './pages/AnalysePage'
 import { HistoryPage }      from './pages/HistoryPage'
 import { ProfilePage }      from './pages/ProfilePage'
 import { ApplicationsPage } from './pages/ApplicationsPage'
-import { InterviewSimPage } from './pages/InterviewSimPage'
-import { CVBuilderPage }    from './pages/CVBuilderPage'
+import { InterviewSimPage }     from './pages/InterviewSimPage'
+import { CVBuilderPage }         from './pages/CVBuilderPage'
+import { InterviewReportsPage }  from './pages/InterviewReportsPage'
 import { NotFoundPage }     from './pages/NotFoundPage'
 
 const queryClient = new QueryClient({
@@ -57,7 +58,8 @@ function AppRoutes() {
               <Route path="/analyse"      element={<AnalysePage />} />
               <Route path="/applications" element={<ApplicationsPage />} />
               <Route path="/cv-builder"    element={<CVBuilderPage />} />
-              <Route path="/interview-sim"element={<InterviewSimPage />} />
+              <Route path="/interview-sim"       element={<InterviewSimPage />} />
+              <Route path="/interview-reports"   element={<InterviewReportsPage />} />
               <Route path="/history"      element={<HistoryPage />} />
               <Route path="/profile"      element={<ProfilePage />} />
             </Route>

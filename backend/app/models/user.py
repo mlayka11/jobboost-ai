@@ -33,3 +33,4 @@ class User(Base):
     analyses = relationship("Analysis", back_populates="user", cascade="all, delete-orphan")
     applications = relationship("Application", back_populates="user", cascade="all, delete-orphan")
     saved_cvs = relationship("SavedCV", back_populates="user", cascade="all, delete-orphan")
+    interview_reports = relationship("InterviewReport", back_populates="user", cascade="all, delete-orphan")
