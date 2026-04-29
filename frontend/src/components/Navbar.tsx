@@ -14,6 +14,7 @@ const navItems = [
   { to: '/dashboard',     labelKey: 'nav.dashboard',     icon: LayoutDashboard, accent: '#8b5cf6' },
   { to: '/documents',     labelKey: 'nav.documents',     icon: FileText,         accent: '#38bdf8' },
   { to: '/analyse',       labelKey: 'nav.aiTools',       icon: Zap,              accent: '#a78bfa' },
+  { to: '/cv-builder',    labelKey: 'nav.cvBuilder',     icon: Sparkles,         accent: '#f472b6' },
   { to: '/interview-sim', labelKey: 'nav.mockInterview', icon: MessageSquare,    accent: '#34d399' },
   { to: '/applications',  labelKey: 'nav.applications',  icon: Briefcase,        accent: '#fbbf24' },
   { to: '/history',       labelKey: 'nav.history',       icon: History,          accent: '#f87171' },

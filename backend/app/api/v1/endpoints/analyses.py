@@ -100,7 +100,7 @@ def analyze_cv(
     cv_text = extract_text_from_file(doc.document_type, doc.stored_filename)
     _require_text(cv_text, doc.filename)
 
-    result = ai_service.analyze_cv(cv_text, body.job_description)
+    result = ai_service.analyze_cv(cv_text, body.job_description, body.output_language)
     _check_parse_error(result)
     return _save_analysis(
         db, current_user.id, doc.id, AnalysisType.CV_ANALYSIS, result, body.job_description
@@ -119,7 +119,7 @@ def generate_cover_letter(
     cv_text = extract_text_from_file(doc.document_type, doc.stored_filename)
     _require_text(cv_text, doc.filename)
 
-    result = ai_service.generate_cover_letter(cv_text, body.job_description, body.tone)
+    result = ai_service.generate_cover_letter(cv_text, body.job_description, body.tone, body.output_language)
     _check_parse_error(result)
     return _save_analysis(
         db, current_user.id, doc.id, AnalysisType.COVER_LETTER, result, body.job_description
@@ -138,7 +138,7 @@ def interview_prep(
     cv_text = extract_text_from_file(doc.document_type, doc.stored_filename)
     _require_text(cv_text, doc.filename)
 
-    result = ai_service.prepare_interview(cv_text, body.job_description, body.num_questions)
+    result = ai_service.prepare_interview(cv_text, body.job_description, body.num_questions, body.output_language)
     _check_parse_error(result)
     return _save_analysis(
         db, current_user.id, doc.id, AnalysisType.INTERVIEW_PREP, result, body.job_description
@@ -157,7 +157,7 @@ def cv_job_match(
     cv_text = extract_text_from_file(doc.document_type, doc.stored_filename)
     _require_text(cv_text, doc.filename)
 
-    result = ai_service.match_cv_to_job(cv_text, body.job_description)
+    result = ai_service.match_cv_to_job(cv_text, body.job_description, body.output_language)
     _check_parse_error(result)
     return _save_analysis(
         db, current_user.id, doc.id, AnalysisType.CV_JOB_MATCH, result, body.job_description
@@ -172,7 +172,7 @@ def technical_interview_by_topic(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    result = ai_service.prepare_topic_interview(body.topic, body.context, body.num_questions)
+    result = ai_service.prepare_topic_interview(body.topic, body.context, body.num_questions, body.output_language)
     _check_parse_error(result)
     analysis = Analysis(
         user_id=current_user.id,
@@ -251,7 +251,7 @@ def evaluate_answer(
         doc = _get_owned_document(body.document_id, current_user.id, db)
         context = extract_text_from_file(doc.document_type, doc.stored_filename)
 
-    result = ai_service.evaluate_interview_answer(body.question, body.answer, context)
+    result = ai_service.evaluate_interview_answer(body.question, body.answer, context, body.output_language)
     _check_parse_error(result)
     result = dict(result)
     result.pop("_model", None)

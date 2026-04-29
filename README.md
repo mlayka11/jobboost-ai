@@ -8,11 +8,13 @@ An AI-powered job application assistant platform built as part of the SMART/AGIR
 
 | Feature | Description |
 |---|---|
+| **CV Builder** | 5-step wizard to build a professional CV from scratch — AI-optimised, exportable as PDF or DOCX |
 | **CV Analysis** | Score 0–100 with strengths, weaknesses, keyword gaps, and action items |
 | **Cover Letter Generator** | Tailored cover letter from your CV + job description in seconds |
 | **Job Match Score** | ATS-style compatibility score between your CV and a job posting |
 | **Interview Preparation** | Personalised questions with tips and answer structure hints |
 | **Mock Interview** | Live Q&A with AI-evaluated answers and per-question coaching |
+| **Multi-language Output** | All AI results available in 7 languages (EN, FR, ES, DE, AR, PT, IT) |
 | **Document Manager** | Upload and manage CVs and cover letters (PDF or DOCX, max 5 MB) |
 | **Application Tracker** | Pipeline: Saved → Applied → Phone Screen → Interview → Offer |
 | **Analysis History** | Paginated, filterable history of every past AI result |
@@ -34,6 +36,7 @@ An AI-powered job application assistant platform built as part of the SMART/AGIR
 | Auth | JWT (30-min access + 7-day silent refresh) · bcrypt |
 | AI | Mistral AI (`mistral-small-latest`) |
 | State | Zustand (auth) · TanStack Query (server cache) |
+| PDF / DOCX | reportlab · python-docx |
 | Rate limiting | SlowAPI — 5/min AI · 10/min uploads · 200/min global |
 | Email | SMTP (configurable) — falls back to dev-mode URL logging |
 | Containerisation | Docker · Docker Compose |
@@ -56,6 +59,7 @@ Browser
        Axios + JWT          │  /api/v1/documents           │
        interceptor          │  /api/v1/analyses            │
        (silent refresh)     │  /api/v1/applications        │
+                            │  /api/v1/cv-builder          │
                             └──────────┬───────────────────┘
                                        │
                     ┌──────────────────┼──────────────────┐
@@ -72,23 +76,23 @@ Browser
 PLD-SMART/
 ├── backend/
 │   ├── app/
-│   │   ├── api/v1/endpoints/     # auth, users, documents, analyses, applications
+│   │   ├── api/v1/endpoints/     # auth, users, documents, analyses, applications, cv_builder
 │   │   ├── core/                 # config, database, security
 │   │   ├── models/               # SQLAlchemy ORM (User, Document, Analysis, Application)
 │   │   ├── schemas/              # Pydantic request / response schemas
-│   │   └── services/             # ai_service, file_service, email_service
+│   │   └── services/             # ai_service, cv_service, file_service, email_service
 │   ├── alembic/versions/         # DB migrations
 │   ├── tests/                    # pytest suite (auth, users, analyses, documents)
 │   └── requirements.txt
 ├── frontend/
 │   └── src/
-│       ├── api/                  # Axios clients
-│       ├── components/           # Layout, Navbar, ErrorBoundary, UI primitives
+│       ├── api/                  # Axios clients (analyses, cvBuilder, documents, …)
+│       ├── components/           # Layout, Navbar, ErrorBoundary, OutputLanguageSelect, UI primitives
 │       ├── locales/              # en.json, fr.json
-│       ├── pages/                # All page components
+│       ├── pages/                # All page components (CVBuilderPage, DashboardPage, …)
 │       └── store/                # Zustand auth store
-├── docker-compose.yml            # Production
-├── docker-compose.dev.yml        # Development (hot reload)
+├── docker-compose.yml            # Base compose file
+├── docker-compose.dev.yml        # Development overrides (hot reload)
 ├── docker-compose.prod.yml       # Production overrides
 └── .env.example
 ```
@@ -257,6 +261,33 @@ Full interactive docs at `/docs` (Swagger UI) or `/redoc`.
 | `GET` | `/` | — | List analyses (paginated, filterable) |
 | `GET` | `/count` | — | Count analyses (filterable) |
 | `GET` | `/{id}` | — | Get single analysis |
+
+### CV Builder — `/api/v1/cv-builder`
+
+| Method | Path | Rate limit | Auth | Description |
+|---|---|---|---|---|
+| `POST` | `/optimize` | 5/min | ✅ | Send raw CV data + target job; returns AI-enriched version |
+| `POST` | `/export` | — | ✅ | Generate and download a PDF or DOCX from CV data |
+
+**`POST /optimize` body:**
+```json
+{
+  "data": { /* CVBuilderData object */ },
+  "target_job": "Senior Frontend Engineer",
+  "output_language": "en"
+}
+```
+
+**`POST /export` body:**
+```json
+{
+  "data": { /* CVBuilderData object */ },
+  "output_format": "pdf",
+  "template": "modern"
+}
+```
+
+`output_format`: `"pdf"` or `"docx"` — `template`: `"modern"`, `"classic"`, or `"minimal"`
 
 ### Applications — `/api/v1/applications`
 

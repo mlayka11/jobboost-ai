@@ -7,7 +7,7 @@ import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { SkeletonRow } from '../components/ui/Skeleton'
 import type { DocumentType } from '../types'
-import { FileText, Loader2, Trash2, Upload, FolderOpen, Zap } from 'lucide-react'
+import { FileText, Loader2, Trash2, Upload, FolderOpen, Zap, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 const ACCEPTED = '.pdf,.docx,.tex'
@@ -25,6 +25,7 @@ export function DocumentsPage() {
   const [docType, setDocType] = useState<DocumentType>('cv')
   const [dragOver, setDragOver] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
   const { t, i18n } = useTranslation()
 
   const { data: documents, isLoading } = useQuery({
@@ -80,11 +81,10 @@ export function DocumentsPage() {
     if (file) handleFile(file)
   }
 
-  const handleDelete = (id: string, filename: string) => {
-    if (confirm(t('documents.deleteConfirm', { name: filename }))) {
-      setDeletingId(id)
-      deleteMut.mutate(id)
-    }
+  const handleDelete = (id: string) => {
+    setDeletingId(id)
+    setConfirmDeleteId(null)
+    deleteMut.mutate(id)
   }
 
   const dateFmt = (iso: string) =>
@@ -222,23 +222,38 @@ export function DocumentsPage() {
                   <Badge variant={doc.document_type === 'cv' ? 'purple' : 'blue'}>
                     {doc.document_type === 'cv' ? t('common.cv') : t('common.coverLetter')}
                   </Badge>
-                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Link to={`/analyse`}>
-                      <button className="p-1.5 rounded-lg text-white/30 hover:text-brand-400 hover:bg-brand-500/5 transition-all" title={t('documents.analyzeNow')}>
-                        <Zap className="h-3.5 w-3.5" />
-                      </button>
-                    </Link>
-                    <button
-                      onClick={() => handleDelete(doc.id, doc.filename)}
-                      disabled={deletingId === doc.id}
-                      className="p-1.5 rounded-lg text-white/30 hover:text-red-400 hover:bg-red-500/5 transition-all disabled:opacity-40"
-                    >
-                      {deletingId === doc.id ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Trash2 className="h-3.5 w-3.5" />
-                      )}
-                    </button>
+                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    {confirmDeleteId === doc.id ? (
+                      <>
+                        <button
+                          onClick={() => handleDelete(doc.id)}
+                          disabled={deletingId === doc.id}
+                          className="px-2.5 py-1 rounded-lg text-xs font-medium text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 transition-all disabled:opacity-50"
+                        >
+                          {deletingId === doc.id ? <Loader2 className="h-3 w-3 animate-spin" /> : t('common.delete')}
+                        </button>
+                        <button
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="p-1.5 rounded-lg text-white/30 hover:text-white hover:bg-surface-3 transition-all"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <Link to="/analyse">
+                          <button className="p-1.5 rounded-lg text-white/30 hover:text-brand-400 hover:bg-brand-500/5 transition-all" title={t('documents.analyzeNow')}>
+                            <Zap className="h-3.5 w-3.5" />
+                          </button>
+                        </Link>
+                        <button
+                          onClick={() => setConfirmDeleteId(doc.id)}
+                          className="p-1.5 rounded-lg text-white/30 hover:text-red-400 hover:bg-red-500/5 transition-all"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               ))}

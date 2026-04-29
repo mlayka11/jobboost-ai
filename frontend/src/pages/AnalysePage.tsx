@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -9,8 +9,9 @@ import { analysesApi } from '../api/analyses'
 import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
 import { ScoreRing } from '../components/ui/ScoreRing'
-import { FileSearch, FileEdit, MessageSquare, Target, Zap, Copy, Check, Upload, Printer, FileCode } from 'lucide-react'
+import { FileSearch, FileEdit, MessageSquare, Target, Zap, Copy, Check, Upload, Printer, FileCode, ChevronDown } from 'lucide-react'
 import type { Analysis, CVAnalysisResult, CoverLetterResult, InterviewPrepResult, CVMatchResult } from '../types'
+import { OutputLanguageSelect } from '../components/ui/OutputLanguageSelect'
 import toast from 'react-hot-toast'
 import { clsx } from 'clsx'
 import type { AxiosError } from 'axios'
@@ -58,14 +59,17 @@ function Select({ value, onChange, children }: {
   value: string; onChange: (v: string) => void; children: React.ReactNode
 }) {
   return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="w-full rounded-xl bg-surface-2 border border-edge px-4 py-2.5 text-sm text-white
-                 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500/50 transition-all"
-    >
-      {children}
-    </select>
+    <div className="relative">
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full appearance-none rounded-xl bg-surface-2 border border-edge px-4 py-2.5 pr-10 text-sm text-white
+                   focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500/50 transition-all cursor-pointer"
+      >
+        {children}
+      </select>
+      <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/30 pointer-events-none" />
+    </div>
   )
 }
 
@@ -309,11 +313,13 @@ function AnalysisResult({ analysis }: { analysis: Analysis }) {
 export function AnalysePage() {
   const qc = useQueryClient()
   const { t } = useTranslation()
+  const resultRef = useRef<HTMLDivElement>(null)
   const [activeTool, setActiveTool] = useState<Tool>('cv_analysis')
   const [docId, setDocId] = useState('')
   const [jobDesc, setJobDesc] = useState('')
   const [tone, setTone] = useState('professional')
   const [numQuestions, setNumQuestions] = useState(10)
+  const [outputLanguage, setOutputLanguage] = useState('en')
   const [result, setResult] = useState<Analysis | null>(null)
 
   const TOOLS: {
@@ -323,11 +329,12 @@ export function AnalysePage() {
     icon: React.ElementType
     color: string
     bg: string
+    accent: string
   }[] = [
-      { id: 'cv_analysis', label: t('analyse.cvAnalysis'), icon: FileSearch, desc: t('analyse.cvAnalysisDesc'), color: 'text-brand-400', bg: 'bg-brand-500/10' },
-      { id: 'cover_letter', label: t('analyse.coverLetter'), icon: FileEdit, desc: t('analyse.coverLetterDesc'), color: 'text-sky-400', bg: 'bg-sky-500/10' },
-      { id: 'interview_prep', label: t('analyse.interviewPrep'), icon: MessageSquare, desc: t('analyse.interviewPrepDesc'), color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
-      { id: 'cv_job_match', label: t('analyse.jobMatch'), icon: Target, desc: t('analyse.jobMatchDesc'), color: 'text-amber-400', bg: 'bg-amber-500/10' },
+      { id: 'cv_analysis',   label: t('analyse.cvAnalysis'),   icon: FileSearch,    desc: t('analyse.cvAnalysisDesc'),   color: 'text-brand-400',   bg: 'bg-brand-500/10',   accent: '#8b5cf6' },
+      { id: 'cover_letter',  label: t('analyse.coverLetter'),  icon: FileEdit,      desc: t('analyse.coverLetterDesc'),  color: 'text-sky-400',     bg: 'bg-sky-500/10',     accent: '#38bdf8' },
+      { id: 'interview_prep',label: t('analyse.interviewPrep'),icon: MessageSquare, desc: t('analyse.interviewPrepDesc'),color: 'text-emerald-400', bg: 'bg-emerald-500/10', accent: '#34d399' },
+      { id: 'cv_job_match',  label: t('analyse.jobMatch'),     icon: Target,        desc: t('analyse.jobMatchDesc'),     color: 'text-amber-400',   bg: 'bg-amber-500/10',   accent: '#fbbf24' },
     ]
 
   const { data: documents, isLoading: docsLoading } = useQuery({ queryKey: ['documents'], queryFn: documentsApi.list })
@@ -337,10 +344,10 @@ export function AnalysePage() {
     mutationFn: async () => {
       if (!docId) throw new Error(t('analyse.selectDocError'))
       switch (activeTool) {
-        case 'cv_analysis': return analysesApi.analyzeCV(docId, jobDesc || undefined)
-        case 'cover_letter': return analysesApi.generateCoverLetter(docId, jobDesc, tone)
-        case 'interview_prep': return analysesApi.interviewPrep(docId, jobDesc, numQuestions)
-        case 'cv_job_match': return analysesApi.cvJobMatch(docId, jobDesc)
+        case 'cv_analysis': return analysesApi.analyzeCV(docId, jobDesc || undefined, outputLanguage)
+        case 'cover_letter': return analysesApi.generateCoverLetter(docId, jobDesc, tone, outputLanguage)
+        case 'interview_prep': return analysesApi.interviewPrep(docId, jobDesc, numQuestions, outputLanguage)
+        case 'cv_job_match': return analysesApi.cvJobMatch(docId, jobDesc, outputLanguage)
       }
     },
     onSuccess: (data) => {
@@ -348,6 +355,7 @@ export function AnalysePage() {
       qc.invalidateQueries({ queryKey: ['analyses'] })
       toast.success(t('analyse.analysisComplete'))
       fireConfetti()
+      setTimeout(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150)
     },
     onError: (err: AxiosError<{ detail?: string }> & { message?: string }) => {
       const detail = err.response?.data?.detail ?? err.message ?? t('analyse.analysisFailed')
@@ -384,26 +392,35 @@ export function AnalysePage() {
       {(docsLoading || hasDocuments) && (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-stretch">
-            {TOOLS.map(({ id, label, desc, icon: Icon, color, bg }) => (
-              <button
-                key={id}
-                onClick={() => { setActiveTool(id); setResult(null) }}
-                className={clsx(
-                  'text-left p-4 rounded-2xl border transition-all duration-150 flex flex-col',
-                  activeTool === id
-                    ? 'border-brand-500/40 bg-brand-500/5 ring-1 ring-brand-500/20'
-                    : 'border-edge bg-surface-1 hover:border-brand-500/20 hover:bg-surface-2',
-                )}
-              >
-                <div className={`inline-flex items-center justify-center w-8 h-8 rounded-xl ${bg} mb-3`}>
-                  <Icon className={`h-4 w-4 ${color}`} />
-                </div>
-                <p className={`text-sm font-semibold mb-1 ${activeTool === id ? 'text-white' : 'text-white/80'}`}>
-                  {label}
-                </p>
-                <p className="text-xs text-white/30 leading-snug flex-1">{desc}</p>
-              </button>
-            ))}
+            {TOOLS.map(({ id, label, desc, icon: Icon, color, bg, accent }) => {
+              const isActive = activeTool === id
+              return (
+                <button
+                  key={id}
+                  onClick={() => { setActiveTool(id); setResult(null) }}
+                  className={clsx(
+                    'text-left p-4 rounded-2xl border transition-all duration-200 flex flex-col',
+                    isActive ? 'ring-1' : 'border-edge bg-surface-1 hover:bg-surface-2',
+                  )}
+                  style={isActive ? {
+                    borderColor: `${accent}55`,
+                    background: `${accent}0d`,
+                    boxShadow: `0 0 0 1px ${accent}28`,
+                  } : {}}
+                >
+                  <div
+                    className={clsx('inline-flex items-center justify-center w-8 h-8 rounded-xl mb-3', !isActive && bg)}
+                    style={isActive ? { background: `${accent}22` } : {}}
+                  >
+                    <Icon className={`h-4 w-4 ${color}`} />
+                  </div>
+                  <p className={`text-sm font-semibold mb-1 ${isActive ? 'text-white' : 'text-white/80'}`}>
+                    {label}
+                  </p>
+                  <p className="text-xs text-white/30 leading-snug flex-1">{desc}</p>
+                </button>
+              )
+            })}
           </div>
 
           {/* Form */}
@@ -453,7 +470,10 @@ export function AnalysePage() {
                   max={20}
                   value={numQuestions}
                   onChange={(e) => setNumQuestions(Number(e.target.value))}
-                  className="w-full mt-1"
+                  className="w-full mt-2"
+                  style={{
+                    background: `linear-gradient(to right, #8b5cf6 0%, #8b5cf6 ${Math.round(((numQuestions - 3) / 17) * 100)}%, rgba(255,255,255,0.08) ${Math.round(((numQuestions - 3) / 17) * 100)}%, rgba(255,255,255,0.08) 100%)`,
+                  }}
                 />
                 <div className="flex justify-between text-xs text-white/30 mt-1">
                   <span>{t('analyse.quick', { count: 3 })}</span>
@@ -461,6 +481,12 @@ export function AnalysePage() {
                 </div>
               </div>
             )}
+
+            <OutputLanguageSelect
+              value={outputLanguage}
+              onChange={setOutputLanguage}
+              label={t('analyse.outputLanguage')}
+            />
 
             <Button
               onClick={() => mutation.mutate()}
@@ -475,19 +501,21 @@ export function AnalysePage() {
         </>
       )}
 
-      <AnimatePresence mode="wait">
-        {result && (
-          <motion.div
-            key={result.id}
-            initial={{ opacity: 0, y: 24, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.4, ease: [0.34, 1.56, 0.64, 1] }}
-          >
-            <AnalysisResult analysis={result} />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <div ref={resultRef}>
+        <AnimatePresence mode="wait">
+          {result && (
+            <motion.div
+              key={result.id}
+              initial={{ opacity: 0, y: 24, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.4, ease: [0.34, 1.56, 0.64, 1] }}
+            >
+              <AnalysisResult analysis={result} />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   )
 }

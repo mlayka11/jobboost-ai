@@ -7,6 +7,7 @@ import { SkeletonRow } from '../components/ui/Skeleton'
 import { ScoreRing } from '../components/ui/ScoreRing'
 import { Clock, ChevronDown, ChevronUp, Copy, Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { clsx } from 'clsx'
+import { motion, AnimatePresence } from 'framer-motion'
 import type { AnalysisType, CVAnalysisResult, CoverLetterResult, InterviewPrepResult, CVMatchResult } from '../types'
 
 const PAGE_SIZE = 10
@@ -221,11 +222,21 @@ function ExpandableAnalysis({ analysis }: { analysis: Awaited<ReturnType<typeof 
           : <ChevronDown className="h-4 w-4 text-white/25 flex-shrink-0 ml-1" />
         }
       </button>
-      {open && (
-        <div className="border-t border-edge px-5 py-4 bg-surface-0 animate-fade-in">
-          <ResultDetail type={analysis.analysis_type} result={analysis.result} />
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2, ease: 'easeInOut' }}
+            className="overflow-hidden"
+          >
+            <div className="border-t border-edge px-5 py-4 bg-surface-0">
+              <ResultDetail type={analysis.analysis_type} result={analysis.result} />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

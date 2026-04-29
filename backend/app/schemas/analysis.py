@@ -2,11 +2,21 @@ from uuid import UUID
 from datetime import datetime
 from pydantic import BaseModel, field_validator
 from app.models.analysis import AnalysisType
+from typing import Any
+
+SUPPORTED_OUTPUT_LANGUAGES = {"en", "fr", "es", "de", "ar", "pt", "it"}
+
+
+def _validate_output_language(v: str) -> str:
+    if v not in SUPPORTED_OUTPUT_LANGUAGES:
+        raise ValueError(f"output_language must be one of: {', '.join(sorted(SUPPORTED_OUTPUT_LANGUAGES))}")
+    return v
 
 
 class CVAnalysisRequest(BaseModel):
     document_id: UUID
     job_description: str | None = None
+    output_language: str = "en"
 
     @field_validator("job_description")
     @classmethod
@@ -15,11 +25,17 @@ class CVAnalysisRequest(BaseModel):
             raise ValueError("Job description must be under 5000 characters")
         return v
 
+    @field_validator("output_language")
+    @classmethod
+    def valid_lang(cls, v: str) -> str:
+        return _validate_output_language(v)
+
 
 class CoverLetterRequest(BaseModel):
     document_id: UUID
     job_description: str
-    tone: str = "professional"  # professional | enthusiastic | concise
+    tone: str = "professional"
+    output_language: str = "en"
 
     @field_validator("job_description")
     @classmethod
@@ -38,11 +54,17 @@ class CoverLetterRequest(BaseModel):
             raise ValueError(f"Tone must be one of: {', '.join(allowed)}")
         return v
 
+    @field_validator("output_language")
+    @classmethod
+    def valid_lang(cls, v: str) -> str:
+        return _validate_output_language(v)
+
 
 class InterviewPrepRequest(BaseModel):
     document_id: UUID
     job_description: str
     num_questions: int = 10
+    output_language: str = "en"
 
     @field_validator("num_questions")
     @classmethod
@@ -51,10 +73,16 @@ class InterviewPrepRequest(BaseModel):
             raise ValueError("num_questions must be between 1 and 20")
         return v
 
+    @field_validator("output_language")
+    @classmethod
+    def valid_lang(cls, v: str) -> str:
+        return _validate_output_language(v)
+
 
 class CVJobMatchRequest(BaseModel):
     document_id: UUID
     job_description: str
+    output_language: str = "en"
 
     @field_validator("job_description")
     @classmethod
@@ -63,11 +91,17 @@ class CVJobMatchRequest(BaseModel):
             raise ValueError("Job description is required")
         return v
 
+    @field_validator("output_language")
+    @classmethod
+    def valid_lang(cls, v: str) -> str:
+        return _validate_output_language(v)
+
 
 class AnswerEvalRequest(BaseModel):
     question: str
     answer: str
     document_id: UUID | None = None
+    output_language: str = "en"
 
     @field_validator("question", "answer")
     @classmethod
@@ -76,11 +110,17 @@ class AnswerEvalRequest(BaseModel):
             raise ValueError("Field cannot be empty")
         return v
 
+    @field_validator("output_language")
+    @classmethod
+    def valid_lang(cls, v: str) -> str:
+        return _validate_output_language(v)
+
 
 class TopicInterviewRequest(BaseModel):
     topic: str
     context: str | None = None
     num_questions: int = 10
+    output_language: str = "en"
 
     @field_validator("topic")
     @classmethod
@@ -97,6 +137,11 @@ class TopicInterviewRequest(BaseModel):
         if not (1 <= v <= 20):
             raise ValueError("num_questions must be between 1 and 20")
         return v
+
+    @field_validator("output_language")
+    @classmethod
+    def valid_lang(cls, v: str) -> str:
+        return _validate_output_language(v)
 
 
 class CodingChallengeRequest(BaseModel):
@@ -149,5 +194,123 @@ class AnalysisOut(BaseModel):
     result: dict
     model_used: str
     created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+# ── CV Builder ─────────────────────────────────────────────────────────────────
+
+class CVExperience(BaseModel):
+    company: str
+    position: str
+    start_date: str
+    end_date: str | None = None
+    location: str | None = None
+    description: str = ""
+    bullets: list[str] = []
+
+
+class CVEducation(BaseModel):
+    institution: str
+    degree: str
+    field: str | None = None
+    start_date: str
+    end_date: str | None = None
+    gpa: str | None = None
+    location: str | None = None
+
+
+class CVProject(BaseModel):
+    name: str
+    description: str
+    technologies: list[str] = []
+    url: str | None = None
+
+
+class CVCertification(BaseModel):
+    name: str
+    issuer: str
+    date: str | None = None
+
+
+class CVLanguageItem(BaseModel):
+    language: str
+    level: str = ""
+
+
+class CVBuilderData(BaseModel):
+    full_name: str
+    email: str
+    phone: str | None = None
+    location: str | None = None
+    linkedin: str | None = None
+    github: str | None = None
+    website: str | None = None
+    summary: str | None = None
+    experience: list[CVExperience] = []
+    education: list[CVEducation] = []
+    skills: list[str] = []
+    languages: list[CVLanguageItem] = []
+    projects: list[CVProject] = []
+    certifications: list[CVCertification] = []
+
+
+class CVOptimizeRequest(BaseModel):
+    data: CVBuilderData
+    target_job: str | None = None
+    output_language: str = "en"
+
+    @field_validator("output_language")
+    @classmethod
+    def valid_lang(cls, v: str) -> str:
+        return _validate_output_language(v)
+
+
+class CVExportRequest(BaseModel):
+    data: CVBuilderData
+    template: str = "modern"
+    output_format: str = "docx"
+
+    @field_validator("template")
+    @classmethod
+    def valid_template(cls, v: str) -> str:
+        if v not in {"modern", "classic", "minimal"}:
+            raise ValueError("template must be modern, classic, or minimal")
+        return v
+
+    @field_validator("output_format")
+    @classmethod
+    def valid_format(cls, v: str) -> str:
+        if v not in {"docx", "pdf"}:
+            raise ValueError("output_format must be docx or pdf")
+        return v
+
+
+class SavedCVCreate(BaseModel):
+    name: str = "Untitled CV"
+    data: CVBuilderData
+
+    @field_validator("name")
+    @classmethod
+    def name_not_empty(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Name cannot be empty")
+        if len(v) > 200:
+            raise ValueError("Name must be under 200 characters")
+        return v
+
+
+class SavedCVUpdate(BaseModel):
+    name: str | None = None
+    data: CVBuilderData | None = None
+
+
+class SavedCVOut(BaseModel):
+    id: UUID
+    name: str
+    data: dict[str, Any]
+    created_at: datetime
+    updated_at: datetime
 
     model_config = {"from_attributes": True}

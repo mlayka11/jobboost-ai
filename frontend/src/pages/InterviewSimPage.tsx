@@ -12,6 +12,7 @@ import type { InterviewPrepResult, AnswerEvalResult } from '../types'
 import toast from 'react-hot-toast'
 import { RotateCcw, Trophy, Send, Bot, User, Lightbulb, Code2, MessageSquare } from 'lucide-react'
 import { clsx } from 'clsx'
+import { OutputLanguageSelect } from '../components/ui/OutputLanguageSelect'
 
 type Mode = 'interview' | 'coding'
 
@@ -199,6 +200,7 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
   const [jobDesc, setJobDesc] = useState('')
   const [numQ, setNumQ] = useState(8)
   const [difficulty, setDifficulty] = useState('medium')
+  const [outputLanguage, setOutputLanguage] = useState('en')
   const { t } = useTranslation()
 
   const { data: documents = [] } = useQuery({ queryKey: ['documents'], queryFn: documentsApi.list })
@@ -207,7 +209,7 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
   const interviewMut = useMutation({
     mutationFn: () => {
       if (!topic.trim()) throw new Error('Please enter a topic, language, or position')
-      return analysesApi.technicalInterview(topic.trim(), context.trim() || undefined, numQ)
+      return analysesApi.technicalInterview(topic.trim(), context.trim() || undefined, numQ, outputLanguage)
     },
     onSuccess: (analysis) => {
       const result = analysis.result as unknown as InterviewPrepResult
@@ -358,6 +360,14 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
             </div>
           </div>
         </>)}
+
+        {mode === 'interview' && (
+          <OutputLanguageSelect
+            value={outputLanguage}
+            onChange={setOutputLanguage}
+            label="Questions language"
+          />
+        )}
 
         <Button
           onClick={() => mode === 'interview' ? interviewMut.mutate() : codingMut.mutate()}

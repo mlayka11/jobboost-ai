@@ -6,7 +6,7 @@ import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
 import type { Application, ApplicationStatus } from '../types'
 import toast from 'react-hot-toast'
-import { Building2, ExternalLink, Plus, Trash2, X, Pencil, Briefcase } from 'lucide-react'
+import { Building2, ExternalLink, Plus, Trash2, X, Pencil, Briefcase, ChevronDown } from 'lucide-react'
 import { SkeletonRow } from '../components/ui/Skeleton'
 
 // ── Status config ──────────────────────────────────────────────────────────────
@@ -78,14 +78,17 @@ function RawSelect({
   value: string; onChange: (v: string) => void; children: React.ReactNode
 }) {
   return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="w-full rounded-xl bg-surface-0 border border-edge px-3 py-2.5 text-sm text-white
-                 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500/50 transition-all"
-    >
-      {children}
-    </select>
+    <div className="relative">
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full appearance-none rounded-xl bg-surface-0 border border-edge px-3 py-2.5 pr-9 text-sm text-white
+                   focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500/50 transition-all cursor-pointer"
+      >
+        {children}
+      </select>
+      <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/30 pointer-events-none" />
+    </div>
   )
 }
 
@@ -212,7 +215,8 @@ function ApplicationRow({
   onEdit: () => void
   onDelete: () => void
 }) {
-  const { i18n } = useTranslation()
+  const { i18n, t } = useTranslation()
+  const [confirming, setConfirming] = useState(false)
   const statusLabels = useStatusLabels()
   const label = statusLabels[app.status]
   const variant = STATUS_VARIANT[app.status]
@@ -254,19 +258,38 @@ function ApplicationRow({
         {fmt(app.applied_at ?? app.created_at)}
       </span>
 
-      <div className="flex gap-1">
-        <button
-          onClick={onEdit}
-          className="p-1.5 rounded-lg text-white/30 hover:text-white hover:bg-surface-3 transition-all"
-        >
-          <Pencil className="h-3.5 w-3.5" />
-        </button>
-        <button
-          onClick={onDelete}
-          className="p-1.5 rounded-lg text-white/30 hover:text-red-400 hover:bg-red-500/5 transition-all"
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </button>
+      <div className="flex items-center gap-1 flex-shrink-0">
+        {confirming ? (
+          <>
+            <button
+              onClick={() => { onDelete(); setConfirming(false) }}
+              className="px-2.5 py-1 rounded-lg text-xs font-medium text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 transition-all"
+            >
+              {t('common.delete')}
+            </button>
+            <button
+              onClick={() => setConfirming(false)}
+              className="p-1.5 rounded-lg text-white/30 hover:text-white hover:bg-surface-3 transition-all"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              onClick={onEdit}
+              className="p-1.5 rounded-lg text-white/30 hover:text-white hover:bg-surface-3 transition-all"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+            </button>
+            <button
+              onClick={() => setConfirming(true)}
+              className="p-1.5 rounded-lg text-white/30 hover:text-red-400 hover:bg-red-500/5 transition-all"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </>
+        )}
       </div>
     </div>
   )
@@ -291,12 +314,6 @@ export function ApplicationsPage() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['applications'] }); toast.success(t('applications.removed')) },
     onError: () => toast.error(t('applications.deleteFailed')),
   })
-
-  const handleDelete = (app: Application) => {
-    if (window.confirm(t('applications.removeConfirm', { title: app.job_title, company: app.company_name }))) {
-      deleteMut.mutate(app.id)
-    }
-  }
 
   const counts = STATUS_ORDER.reduce<Record<string, number>>((acc, s) => {
     acc[s] = applications.filter((a) => a.status === s).length
@@ -368,7 +385,7 @@ export function ApplicationsPage() {
                 key={app.id}
                 app={app}
                 onEdit={() => setModal(app)}
-                onDelete={() => handleDelete(app)}
+                onDelete={() => deleteMut.mutate(app.id)}
               />
             ))}
           </div>

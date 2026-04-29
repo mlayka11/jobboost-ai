@@ -30,6 +30,43 @@
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: #2d2560; border-radius: 99px; }
   ::-webkit-scrollbar-thumb:hover { background: #4c3d8a; }
+
+  /* Range inputs */
+  input[type='range'] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    border-radius: 99px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #8b5cf6;
+    cursor: pointer;
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+    transition: box-shadow 0.15s ease;
+  }
+  input[type='range']::-webkit-slider-thumb:hover {
+    box-shadow: 0 0 0 6px rgba(139, 92, 246, 0.25);
+  }
+  input[type='range']::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #8b5cf6;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+  }
+  input[type='range']::-moz-range-track {
+    background: rgba(255, 255, 255, 0.08);
+    height: 4px;
+    border-radius: 99px;
+  }
 }
 
 /* ── Utilities ────────────────────────────────────────────────────────────── */

@@ -11,7 +11,7 @@ import { SkeletonCard, SkeletonRow } from '../components/ui/Skeleton'
 import { CountUp } from '../components/ui/CountUp'
 import {
   Briefcase, FileText, History, MessageSquare,
-  Upload, Zap, ArrowRight, Star, TrendingUp,
+  Upload, Zap, ArrowRight, Star, TrendingUp, Sparkles,
 } from 'lucide-react'
 
 function useGreeting() {
@@ -78,10 +78,11 @@ export function DashboardPage() {
   ]
 
   const actions = [
-    { to: '/documents',     icon: Upload,        accent: '#8b5cf6', title: t('dashboard.uploadDocument'), desc: t('dashboard.uploadDesc'),         btn: t('dashboard.upload'),   variant: 'primary'  as const },
-    { to: '/analyse',       icon: Zap,           accent: '#38bdf8', title: t('dashboard.aiAnalysis'),     desc: t('dashboard.aiAnalysisDesc'),     btn: t('dashboard.analyze'),  variant: 'outline'  as const },
-    { to: '/interview-sim', icon: MessageSquare, accent: '#34d399', title: t('dashboard.mockInterview'),  desc: t('dashboard.mockInterviewDesc'),  btn: t('dashboard.practice'), variant: 'outline'  as const },
-    { to: '/applications',  icon: Briefcase,     accent: '#fbbf24', title: t('dashboard.applications'),   desc: t('dashboard.applicationsDesc'),   btn: t('common.viewAll'),     variant: 'outline'  as const },
+    { to: '/documents',     icon: Upload,        accent: '#8b5cf6', title: t('dashboard.uploadDocument'), desc: t('dashboard.uploadDesc'),         btn: t('dashboard.upload'),       variant: 'primary'  as const },
+    { to: '/cv-builder',    icon: Sparkles,      accent: '#f472b6', title: t('dashboard.cvBuilder'),      desc: t('dashboard.cvBuilderDesc'),      btn: t('dashboard.build'),        variant: 'outline'  as const },
+    { to: '/analyse',       icon: Zap,           accent: '#38bdf8', title: t('dashboard.aiAnalysis'),     desc: t('dashboard.aiAnalysisDesc'),     btn: t('dashboard.analyze'),      variant: 'outline'  as const },
+    { to: '/interview-sim', icon: MessageSquare, accent: '#34d399', title: t('dashboard.mockInterview'),  desc: t('dashboard.mockInterviewDesc'),  btn: t('dashboard.practice'),     variant: 'outline'  as const },
+    { to: '/applications',  icon: Briefcase,     accent: '#fbbf24', title: t('dashboard.applications'),   desc: t('dashboard.applicationsDesc'),   btn: t('common.viewAll'),         variant: 'outline'  as const },
   ]
 
   const barColors: Record<string, string> = {
@@ -131,6 +132,45 @@ export function DashboardPage() {
           )
         }
       </div>
+
+      {/* Onboarding banner — only for brand-new users */}
+      {!statsLoading && !stats?.total_documents && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.15 }}
+          className="rounded-2xl border border-brand-500/20 p-6"
+          style={{ background: 'linear-gradient(135deg, #0f0d24 0%, #0d0b1e 100%)' }}
+        >
+          <div className="flex items-start gap-4 mb-5">
+            <div className="w-10 h-10 rounded-xl bg-brand-500/15 flex items-center justify-center flex-shrink-0">
+              <Sparkles className="h-5 w-5 text-brand-400" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-white">Welcome to JobBoost AI! 🎉</p>
+              <p className="text-xs text-white/40 mt-0.5">Get started in three quick steps</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {([
+              { step: '1', title: t('dashboard.uploadDocument'), desc: t('dashboard.uploadDesc'), to: '/documents', accent: '#8b5cf6' },
+              { step: '2', title: t('dashboard.aiAnalysis'),     desc: t('dashboard.aiAnalysisDesc'), to: '/analyse', accent: '#38bdf8' },
+              { step: '3', title: t('dashboard.mockInterview'),  desc: t('dashboard.mockInterviewDesc'), to: '/interview-sim', accent: '#34d399' },
+            ] as const).map(({ step, title, desc, to, accent }) => (
+              <Link key={step} to={to}
+                className="group flex items-start gap-3 p-4 rounded-xl border border-white/[0.06] hover:border-white/[0.12] transition-all"
+                style={{ background: '#0d0b1e' }}>
+                <span className="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-black text-white"
+                  style={{ background: `${accent}28`, border: `1px solid ${accent}40`, color: accent }}>
+                  {step}
+                </span>
+                <div>
+                  <p className="text-xs font-bold text-white group-hover:text-white transition-colors">{title}</p>
+                  <p className="text-xs text-white/30 mt-0.5 leading-snug">{desc}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </motion.div>
+      )}
 
       {/* Breakdown + Pipeline */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -229,7 +269,7 @@ export function DashboardPage() {
       <div>
         <h2 className="text-xs font-bold text-white/35 uppercase tracking-widest mb-4">{t('dashboard.quickActions')}</h2>
         <motion.div variants={stagger} initial="hidden" animate="show"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {actions.map(({ to, icon: Icon, accent, title, desc, btn, variant }) => (
             <motion.div key={to} variants={fadeUp}
               className="group relative flex flex-col gap-4 p-5 rounded-2xl border border-white/[0.07] hover:border-white/[0.12] transition-all duration-300 overflow-hidden"

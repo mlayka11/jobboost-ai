@@ -99,6 +99,71 @@ export interface Application {
   updated_at: string
 }
 
+// ── CV Builder ────────────────────────────────────────────────────────────────
+
+export interface CVExperience {
+  company: string
+  position: string
+  start_date: string
+  end_date?: string
+  location?: string
+  description: string
+  bullets: string[]
+}
+
+export interface CVEducation {
+  institution: string
+  degree: string
+  field?: string
+  start_date: string
+  end_date?: string
+  gpa?: string
+  location?: string
+}
+
+export interface CVProject {
+  name: string
+  description: string
+  technologies: string[]
+  url?: string
+}
+
+export interface CVCertification {
+  name: string
+  issuer: string
+  date?: string
+}
+
+export interface CVLanguageItem {
+  language: string
+  level: string
+}
+
+export interface CVBuilderData {
+  full_name: string
+  email: string
+  phone?: string
+  location?: string
+  linkedin?: string
+  github?: string
+  website?: string
+  summary?: string
+  experience: CVExperience[]
+  education: CVEducation[]
+  skills: string[]
+  languages: CVLanguageItem[]
+  projects: CVProject[]
+  certifications: CVCertification[]
+}
+
+export interface SavedCV {
+  id: string
+  name: string
+  data: CVBuilderData
+  created_at: string
+  updated_at: string
+}
+
 export interface AnswerEvalResult {
   score: number
   feedback: string

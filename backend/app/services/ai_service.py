@@ -17,6 +17,23 @@ logger = logging.getLogger(__name__)
 
 MODEL = "mistral-small-latest"  # free on Mistral AI
 
+LANGUAGE_NAMES = {
+    "en": "English", "fr": "French", "es": "Spanish",
+    "de": "German", "ar": "Arabic", "pt": "Portuguese", "it": "Italian",
+}
+
+
+def _lang_instruction(code: str) -> str:
+    """Returns language instruction to append to user message. Empty for English."""
+    if code == "en":
+        return ""
+    name = LANGUAGE_NAMES.get(code, "English")
+    return (
+        f"\n\nCRITICAL: Write ALL user-facing text values in {name} "
+        f"(summaries, feedback, cover letter body, questions, tips, labels, bullets, etc.). "
+        f"JSON keys must stay in English. Only string values shown to users should be in {name}."
+    )
+
 
 def _get_client() -> Mistral:
     return Mistral(api_key=settings.MISTRAL_API_KEY)
@@ -97,9 +114,9 @@ with the following structure (no extra text, no markdown outside the JSON):
 """
 
 
-def analyze_cv(cv_text: str, job_description: str | None = None) -> dict[str, Any]:
+def analyze_cv(cv_text: str, job_description: str | None = None, output_language: str = "en") -> dict[str, Any]:
     context = f"\n\nJob Description (for context):\n{job_description}" if job_description else ""
-    message = f"CV Content:\n{cv_text}{context}"
+    message = f"CV Content:\n{cv_text}{context}{_lang_instruction(output_language)}"
     raw = _chat(CV_ANALYSIS_SYSTEM, message, max_tokens=1500)
     return {**_parse_json_response(raw), "_model": MODEL}
 
@@ -120,11 +137,12 @@ Return ONLY a valid JSON object with this structure:
 """
 
 
-def generate_cover_letter(cv_text: str, job_description: str, tone: str = "professional") -> dict[str, Any]:
+def generate_cover_letter(cv_text: str, job_description: str, tone: str = "professional", output_language: str = "en") -> dict[str, Any]:
     message = (
         f"Tone requested: {tone}\n\n"
         f"CV Content:\n{cv_text}\n\n"
         f"Job Description:\n{job_description}"
+        f"{_lang_instruction(output_language)}"
     )
     raw = _chat(COVER_LETTER_SYSTEM, message, max_tokens=2000)
     return {**_parse_json_response(raw), "_model": MODEL}
@@ -155,11 +173,12 @@ Return ONLY a valid JSON object with this structure:
 """
 
 
-def prepare_interview(cv_text: str, job_description: str, num_questions: int = 10) -> dict[str, Any]:
+def prepare_interview(cv_text: str, job_description: str, num_questions: int = 10, output_language: str = "en") -> dict[str, Any]:
     message = (
         f"Generate exactly {num_questions} interview questions, at least 70% technical.\n\n"
         f"CV Content:\n{cv_text}\n\n"
         f"Job Description:\n{job_description}"
+        f"{_lang_instruction(output_language)}"
     )
     raw = _chat(INTERVIEW_PREP_SYSTEM, message, max_tokens=3000)
     return {**_parse_json_response(raw), "_model": MODEL}
@@ -187,9 +206,9 @@ Return ONLY valid JSON:
 """
 
 
-def prepare_topic_interview(topic: str, context: str | None, num_questions: int = 10) -> dict[str, Any]:
+def prepare_topic_interview(topic: str, context: str | None, num_questions: int = 10, output_language: str = "en") -> dict[str, Any]:
     ctx = f"\n\nAdditional context (job description / level):\n{context}" if context else ""
-    message = f"Topic / Technology / Position: {topic}\nGenerate exactly {num_questions} questions.{ctx}"
+    message = f"Topic / Technology / Position: {topic}\nGenerate exactly {num_questions} questions.{ctx}{_lang_instruction(output_language)}"
     raw = _chat(TOPIC_INTERVIEW_SYSTEM, message, max_tokens=3000)
     return {**_parse_json_response(raw), "_model": MODEL}
 
@@ -301,8 +320,8 @@ Return ONLY a valid JSON object with this structure:
 """
 
 
-def match_cv_to_job(cv_text: str, job_description: str) -> dict[str, Any]:
-    message = f"CV Content:\n{cv_text}\n\nJob Description:\n{job_description}"
+def match_cv_to_job(cv_text: str, job_description: str, output_language: str = "en") -> dict[str, Any]:
+    message = f"CV Content:\n{cv_text}\n\nJob Description:\n{job_description}{_lang_instruction(output_language)}"
     raw = _chat(CV_MATCH_SYSTEM, message, max_tokens=1500)
     return {**_parse_json_response(raw), "_model": MODEL}
 
@@ -324,8 +343,64 @@ Be constructive and specific. Return ONLY a valid JSON object with this structur
 """
 
 
-def evaluate_interview_answer(question: str, answer: str, context: str = "") -> dict[str, Any]:
+def evaluate_interview_answer(question: str, answer: str, context: str = "", output_language: str = "en") -> dict[str, Any]:
     ctx = f"\n\nContext (from CV / job description):\n{context}" if context else ""
-    message = f"Interview Question: {question}\n\nCandidate's Answer: {answer}{ctx}"
+    message = f"Interview Question: {question}\n\nCandidate's Answer: {answer}{ctx}{_lang_instruction(output_language)}"
     raw = _chat(ANSWER_EVAL_SYSTEM, message, max_tokens=800)
+    return {**_parse_json_response(raw), "_model": MODEL}
+
+
+# ─────────────────────────────────────────────
+# CV Builder — AI Optimization
+# ─────────────────────────────────────────────
+
+CV_OPTIMIZE_SYSTEM = """
+You are an expert CV writer and career coach. Optimize the raw CV data provided by the user.
+
+Rules:
+- For each experience entry: rewrite the "description" into 3-5 bullet points starting with strong
+  action verbs (e.g., "Developed", "Led", "Reduced", "Increased", "Designed", "Implemented").
+  Store these as a "bullets" array. Only enhance phrasing — never invent facts.
+- For the summary: write a compelling 2-3 sentence professional pitch tailored to the target job.
+- Skills: keep as-is but remove duplicates and fix capitalization.
+- All other fields (education, certifications, projects): keep factually unchanged, only fix phrasing.
+
+Return ONLY a valid JSON object with this exact structure — no markdown, no extra text:
+{
+  "full_name": "<string>",
+  "email": "<string>",
+  "phone": "<string or null>",
+  "location": "<string or null>",
+  "linkedin": "<string or null>",
+  "github": "<string or null>",
+  "website": "<string or null>",
+  "summary": "<optimized 2-3 sentence summary>",
+  "experience": [
+    {
+      "company": "<string>",
+      "position": "<string>",
+      "start_date": "<string>",
+      "end_date": "<string or null>",
+      "location": "<string or null>",
+      "description": "<original description>",
+      "bullets": ["<bullet 1>", "<bullet 2>", "<bullet 3>"]
+    }
+  ],
+  "education": [ { "institution": "<string>", "degree": "<string>", "field": "<string or null>", "start_date": "<string>", "end_date": "<string or null>", "gpa": "<string or null>", "location": "<string or null>" } ],
+  "skills": ["<skill>"],
+  "languages": [ { "language": "<string>", "level": "<string>" } ],
+  "projects": [ { "name": "<string>", "description": "<string>", "technologies": ["<string>"], "url": "<string or null>" } ],
+  "certifications": [ { "name": "<string>", "issuer": "<string>", "date": "<string or null>" } ]
+}
+"""
+
+
+def optimize_cv_data(data: dict, target_job: str | None = None, output_language: str = "en") -> dict[str, Any]:
+    job_ctx = f"\n\nTarget job/role for tailoring: {target_job}" if target_job else ""
+    message = (
+        f"Raw CV data:\n{json.dumps(data, ensure_ascii=False)}"
+        f"{job_ctx}"
+        f"{_lang_instruction(output_language)}"
+    )
+    raw = _chat(CV_OPTIMIZE_SYSTEM, message, max_tokens=3500)
     return {**_parse_json_response(raw), "_model": MODEL}

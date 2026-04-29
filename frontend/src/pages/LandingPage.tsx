@@ -6,8 +6,8 @@ import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import type { MouseEvent } from 'react'
 import {
   Sparkles, FileSearch, FileEdit, MessageSquare, Target,
-  Briefcase, BarChart3, ArrowRight, CheckCircle2, ChevronRight,
-  Zap, Star, TrendingUp,
+  Briefcase, ArrowRight, CheckCircle2, ChevronRight,
+  Zap, Star, TrendingUp, Globe, FileText,
 } from 'lucide-react'
 
 // ── Animation variants ────────────────────────────────────────────────────────
@@ -262,7 +262,7 @@ function Hero() {
 
             {/* Floating chips */}
             {[
-              { label: 'Cover Letter', sub: 'Generated in 2s', icon: FileEdit, color: '#38bdf8', pos: '-top-6 -left-8' },
+              { label: 'CV Builder', sub: 'Built from scratch', icon: Sparkles, color: '#f472b6', pos: '-top-6 -left-8' },
               { label: 'Interview Ready', sub: '12 questions', icon: MessageSquare, color: '#34d399', pos: '-bottom-6 -right-8' },
             ].map(({ label, sub, icon: Icon, color, pos }) => (
               <motion.div key={label}
@@ -291,6 +291,32 @@ function Hero() {
   )
 }
 
+// ── Stats strip ───────────────────────────────────────────────────────────────
+function StatsStrip() {
+  const { t } = useTranslation()
+  const items = [
+    { value: '7',    label: t('landing.statToolsCount') },
+    { value: '3',    label: t('landing.statTemplates') },
+    { value: '7',    label: t('landing.statLangs') },
+    { value: '100%', label: t('landing.statFree') },
+    { value: '<30s', label: t('landing.statSpeed') },
+  ]
+  return (
+    <section className="py-12 border-y border-white/[0.05]">
+      <div className="max-w-5xl mx-auto px-6">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-8 text-center">
+          {items.map(({ value, label }) => (
+            <div key={label}>
+              <p className="text-3xl font-black text-white tracking-tight">{value}</p>
+              <p className="text-xs text-white/35 mt-1.5 font-medium uppercase tracking-wider">{label}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
 // ── Features ──────────────────────────────────────────────────────────────────
 function Features() {
   const { t } = useTranslation()
@@ -298,12 +324,13 @@ function Features() {
   const inView = useInView(ref, { once: true, margin: '-80px' })
 
   const features = [
+    { icon: FileText,      titleKey: 'landing.feat_cvBuilder',     descKey: 'landing.feat_cvBuilderDesc',     accent: '#f472b6', border: 'hover:border-pink-500/30', featured: true },
     { icon: FileSearch,    titleKey: 'landing.feat_cvAnalysis',    descKey: 'landing.feat_cvAnalysisDesc',    accent: '#8b5cf6', border: 'hover:border-violet-500/30' },
     { icon: FileEdit,      titleKey: 'landing.feat_coverLetter',   descKey: 'landing.feat_coverLetterDesc',   accent: '#38bdf8', border: 'hover:border-sky-500/30' },
     { icon: MessageSquare, titleKey: 'landing.feat_mockInterview', descKey: 'landing.feat_mockInterviewDesc', accent: '#34d399', border: 'hover:border-emerald-500/30' },
     { icon: Target,        titleKey: 'landing.feat_jobMatch',      descKey: 'landing.feat_jobMatchDesc',      accent: '#fbbf24', border: 'hover:border-amber-500/30' },
     { icon: Briefcase,     titleKey: 'landing.feat_appTracker',    descKey: 'landing.feat_appTrackerDesc',    accent: '#f87171', border: 'hover:border-red-500/30' },
-    { icon: BarChart3,     titleKey: 'landing.feat_history',       descKey: 'landing.feat_historyDesc',       accent: '#a78bfa', border: 'hover:border-purple-500/30' },
+    { icon: Globe,         titleKey: 'landing.feat_multilang',     descKey: 'landing.feat_multilangDesc',     accent: '#a78bfa', border: 'hover:border-purple-500/30' },
   ]
 
   return (
@@ -324,13 +351,22 @@ function Features() {
           variants={stagger} initial="hidden" animate={inView ? 'show' : 'hidden'}
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
         >
-          {features.map(({ icon: Icon, titleKey, descKey, accent, border }) => (
-            <motion.div key={titleKey} variants={fadeUp} transition={{ duration: 0.5 }}>
-              <TiltCard className={`group h-full p-6 rounded-2xl border border-white/[0.07] ${border} transition-all duration-300 cursor-default flex flex-col`}
-                style={{ background: '#0d0b1e' }}>
-                <div className="w-11 h-11 rounded-xl mb-5 flex items-center justify-center transition-transform duration-300 group-hover:scale-110"
-                  style={{ background: `${accent}18` }}>
-                  <Icon className="h-5 w-5" style={{ color: accent }} />
+          {features.map(({ icon: Icon, titleKey, descKey, accent, border, featured }) => (
+            <motion.div key={titleKey} variants={fadeUp} transition={{ duration: 0.5 }}
+              className={featured ? 'sm:col-span-2 lg:col-span-1' : ''}>
+              <TiltCard className={`group h-full p-6 rounded-2xl border ${featured ? 'border-pink-500/20' : 'border-white/[0.07]'} ${border} transition-all duration-300 cursor-default flex flex-col`}
+                style={{ background: featured ? 'linear-gradient(135deg, #1a0d1e 0%, #0d0b1e 100%)' : '#0d0b1e' }}>
+                <div className="flex items-start justify-between mb-5">
+                  <div className="w-11 h-11 rounded-xl flex items-center justify-center transition-transform duration-300 group-hover:scale-110"
+                    style={{ background: `${accent}18` }}>
+                    <Icon className="h-5 w-5" style={{ color: accent }} />
+                  </div>
+                  {featured && (
+                    <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider"
+                      style={{ background: `${accent}18`, color: accent, border: `1px solid ${accent}30` }}>
+                      New
+                    </span>
+                  )}
                 </div>
                 <h3 className="text-sm font-bold text-white mb-2">{t(titleKey)}</h3>
                 <p className="text-sm text-white/45 leading-relaxed flex-1">{t(descKey)}</p>
@@ -401,7 +437,7 @@ function CTA() {
   const { t } = useTranslation()
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, margin: '-80px' })
-  const perks = [t('landing.perk1'), t('landing.perk2'), t('landing.perk3'), t('landing.perk4'), t('landing.perk5')]
+  const perks = [t('landing.perk1'), t('landing.perk2'), t('landing.perk3'), t('landing.perk4'), t('landing.perk5'), t('landing.perk6')]
 
   return (
     <section className="py-28">
@@ -461,18 +497,54 @@ function CTA() {
 function Footer() {
   const { t } = useTranslation()
   return (
-    <footer className="border-t border-white/[0.06] py-10">
-      <div className="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-lg bg-gradient-brand flex items-center justify-center">
-            <Sparkles className="h-3 w-3 text-white" />
+    <footer className="border-t border-white/[0.06] py-12">
+      <div className="max-w-6xl mx-auto px-6">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 mb-10">
+          <div className="col-span-2 sm:col-span-1">
+            <div className="flex items-center gap-2 mb-3">
+              <div className="w-7 h-7 rounded-lg bg-gradient-brand flex items-center justify-center">
+                <Sparkles className="h-3.5 w-3.5 text-white" />
+              </div>
+              <span className="font-bold text-white">JobBoost AI</span>
+            </div>
+            <p className="text-xs text-white/30 leading-relaxed max-w-[180px]">
+              AI-powered career tools to land your next role faster.
+            </p>
           </div>
-          <span className="text-sm font-bold text-white/60">JobBoost AI</span>
+          <div>
+            <p className="text-xs font-bold text-white/50 uppercase tracking-widest mb-3">Tools</p>
+            <div className="space-y-2">
+              {[
+                { label: 'CV Builder',      to: '/register' },
+                { label: 'AI Analysis',     to: '/register' },
+                { label: 'Cover Letter',    to: '/register' },
+                { label: 'Mock Interview',  to: '/register' },
+              ].map(({ label, to }) => (
+                <Link key={label} to={to} className="block text-xs text-white/30 hover:text-white/60 transition-colors">{label}</Link>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="text-xs font-bold text-white/50 uppercase tracking-widest mb-3">Account</p>
+            <div className="space-y-2">
+              <Link to="/login"    className="block text-xs text-white/30 hover:text-white/60 transition-colors">{t('common.signIn')}</Link>
+              <Link to="/register" className="block text-xs text-white/30 hover:text-white/60 transition-colors">{t('common.getStarted')}</Link>
+            </div>
+          </div>
+          <div>
+            <p className="text-xs font-bold text-white/50 uppercase tracking-widest mb-3">Project</p>
+            <div className="space-y-2">
+              <a href="#features"      className="block text-xs text-white/30 hover:text-white/60 transition-colors">{t('landing.features')}</a>
+              <a href="#how-it-works"  className="block text-xs text-white/30 hover:text-white/60 transition-colors">{t('landing.howItWorks')}</a>
+            </div>
+          </div>
         </div>
-        <p className="text-xs text-white/20">{t('landing.footerCopy', { year: new Date().getFullYear() })}</p>
-        <div className="flex gap-5 text-xs text-white/25">
-          <Link to="/login"    className="hover:text-white/60 transition-colors">{t('common.signIn')}</Link>
-          <Link to="/register" className="hover:text-white/60 transition-colors">{t('common.getStarted')}</Link>
+        <div className="pt-6 border-t border-white/[0.05] flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p className="text-xs text-white/20">{t('landing.footerCopy', { year: new Date().getFullYear() })}</p>
+          <div className="flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="text-xs text-white/25">All systems operational</span>
+          </div>
         </div>
       </div>
     </footer>
@@ -485,6 +557,7 @@ export function LandingPage() {
     <div className="min-h-screen text-white">
       <Nav />
       <Hero />
+      <StatsStrip />
       <Features />
       <HowItWorks />
       <CTA />
