@@ -3,7 +3,9 @@ FROM node:20-alpine
 WORKDIR /app
 
 COPY package.json package-lock.json* ./
-RUN npm install
+# Install into /node_modules (outside /app) so the source bind-mount
+# cannot shadow the installed packages across rebuilds.
+RUN npm install && mv /app/node_modules /node_modules
 
 COPY . .
 

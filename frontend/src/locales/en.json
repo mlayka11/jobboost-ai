@@ -140,7 +140,11 @@
     "confirmPasswordPlaceholder": "Re-enter your password",
     "passwordMismatch": "Passwords do not match",
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "pwLength": "8+ chars",
+    "pwUpper": "Uppercase",
+    "pwDigit": "Number",
+    "pwInvalid": "Password must be at least 8 characters with one uppercase letter and one digit"
   },
   "dashboard": {
     "goodMorning": "Good morning",
@@ -178,7 +182,9 @@
     "cvAnalysis": "CV Analysis",
     "coverLetter": "Cover Letter",
     "interviewPrep": "Interview Prep",
-    "jobMatch": "Job Match"
+    "jobMatch": "Job Match",
+    "onboardingTitle": "Welcome to JobBoost AI! 🎉",
+    "onboardingSteps": "Get started in three quick steps"
   },
   "documents": {
     "title": "Documents",
@@ -423,7 +429,9 @@
     "applicationAdded": "Application added!",
     "saveFailed": "Failed to save",
     "updated": "Updated!",
-    "updateFailed": "Failed to update"
+    "updateFailed": "Failed to update",
+    "moveCardFailed": "Failed to move card",
+    "loadMore": "Load {{count}} more"
   },
   "interview": {
     "title": "Mock Interview",
@@ -467,6 +475,27 @@
     "excellentAnswer": "Excellent answer!",
     "goodAnswer": "Good answer",
     "needsWork": "Needs work",
-    "questionsAnswered": "questions answered"
+    "questionsAnswered": "questions answered",
+    "modeInterviewLabel": "Technical Interview",
+    "modeInterviewDesc": "Choose a language or role — AI generates focused questions",
+    "modeCodingLabel": "Coding Challenge",
+    "modeCodingDesc": "LeetCode-style problem with live code execution",
+    "topicLabel": "Language / Framework / Position",
+    "topicPlaceholder": "e.g. Python, React, System Design, Backend Engineer…",
+    "contextLabel": "Context",
+    "contextOptional": "(optional — level, company, focus area…)",
+    "contextPlaceholder": "e.g. Senior level, Google interview, focus on concurrency…",
+    "codingTopicLabel": "Topic / Algorithm",
+    "codingTopicPlaceholder": "e.g. Arrays, Dynamic Programming, BFS…",
+    "difficultyLabel": "Difficulty",
+    "difficultyEasy": "Easy",
+    "difficultyMedium": "Medium",
+    "difficultyHard": "Hard",
+    "questionsLanguageLabel": "Questions language",
+    "generateChallenge": "Generate Coding Challenge",
+    "generatingChallenge": "Generating challenge…",
+    "topicRequired": "Please enter a topic, language, or position",
+    "codingTopicRequired": "Please select or enter a topic",
+    "generateFailed": "Failed to generate challenge"
   }
 }

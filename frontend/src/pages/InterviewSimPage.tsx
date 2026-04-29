@@ -211,7 +211,7 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
 
   const interviewMut = useMutation({
     mutationFn: () => {
-      if (!topic.trim()) throw new Error('Please enter a topic, language, or position')
+      if (!topic.trim()) throw new Error(t('interview.topicRequired'))
       return analysesApi.technicalInterview(topic.trim(), context.trim() || undefined, numQ, outputLanguage)
     },
     onSuccess: (analysis) => {
@@ -225,14 +225,14 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
 
   const codingMut = useMutation({
     mutationFn: () => {
-      if (!codingTopic.trim()) throw new Error('Please select or enter a topic')
+      if (!codingTopic.trim()) throw new Error(t('interview.codingTopicRequired'))
       return analysesApi.generateCodingChallenge(codingTopic.trim(), difficulty)
     },
     onSuccess: (analysis) => {
       onStartCoding(analysis.result as unknown as CodingProblem)
     },
     onError: (e: { message?: string; response?: { data?: { detail?: string } } }) => {
-      toast.error(e.response?.data?.detail ?? e.message ?? 'Failed to generate challenge')
+      toast.error(e.response?.data?.detail ?? e.message ?? t('interview.generateFailed'))
     },
   })
 
@@ -248,8 +248,8 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
       {/* Mode selector */}
       <div className="grid grid-cols-2 gap-3">
         {([
-          { id: 'interview' as Mode, icon: MessageSquare, label: 'Technical Interview', desc: 'Choose a language or role — AI generates focused questions' },
-          { id: 'coding'   as Mode, icon: Code2,         label: 'Coding Challenge',    desc: 'LeetCode-style problem with live code execution' },
+          { id: 'interview' as Mode, icon: MessageSquare, label: t('interview.modeInterviewLabel'), desc: t('interview.modeInterviewDesc') },
+          { id: 'coding'   as Mode, icon: Code2,         label: t('interview.modeCodingLabel'),    desc: t('interview.modeCodingDesc') },
         ] as const).map(({ id, icon: Icon, label, desc }) => (
           <button key={id} onClick={() => setMode(id)}
             className={clsx(
@@ -270,13 +270,13 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
           {/* Topic input */}
           <div>
             <label className="block text-sm font-medium text-white/60 mb-2">
-              Language / Framework / Position
+              {t('interview.topicLabel')}
             </label>
             <input
               type="text"
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
-              placeholder="e.g. Python, React, System Design, Backend Engineer…"
+              placeholder={t('interview.topicPlaceholder')}
               className="w-full rounded-xl bg-surface-2 border border-edge px-4 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
             />
           </div>
@@ -302,13 +302,13 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
           {/* Optional context */}
           <div>
             <label className="block text-sm font-medium text-white/60 mb-2">
-              Context <span className="text-white/30 font-normal">(optional — level, company, focus area…)</span>
+              {t('interview.contextLabel')} <span className="text-white/30 font-normal">{t('interview.contextOptional')}</span>
             </label>
             <textarea
               rows={2}
               value={context}
               onChange={(e) => setContext(e.target.value)}
-              placeholder="e.g. Senior level, Google interview, focus on concurrency…"
+              placeholder={t('interview.contextPlaceholder')}
               className="w-full rounded-xl bg-surface-2 border border-edge px-4 py-3 text-sm text-white placeholder-white/20 resize-none focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
             />
           </div>
@@ -331,13 +331,13 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
         {mode === 'coding' && (<>
           <div>
             <label className="block text-sm font-medium text-white/60 mb-2">
-              Topic / Algorithm
+              {t('interview.codingTopicLabel')}
             </label>
             <input
               type="text"
               value={codingTopic}
               onChange={(e) => setCodingTopic(e.target.value)}
-              placeholder="e.g. Arrays, Dynamic Programming, BFS…"
+              placeholder={t('interview.codingTopicPlaceholder')}
               className="w-full rounded-xl bg-surface-2 border border-edge px-4 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
             />
           </div>
@@ -358,19 +358,19 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
             ))}
           </div>
           <div>
-            <label className="block text-sm font-medium text-white/60 mb-2">Difficulty</label>
+            <label className="block text-sm font-medium text-white/60 mb-2">{t('interview.difficultyLabel')}</label>
             <div className="flex gap-2">
               {(['easy', 'medium', 'hard'] as const).map((d) => (
                 <button key={d} onClick={() => setDifficulty(d)}
                   className={clsx(
-                    'flex-1 py-2 rounded-xl text-sm font-medium border transition-all capitalize',
+                    'flex-1 py-2 rounded-xl text-sm font-medium border transition-all',
                     difficulty === d
                       ? d === 'easy'   ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
                       : d === 'medium' ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
                                        : 'bg-red-500/15 border-red-500/30 text-red-300'
                       : 'border-edge text-white/30 hover:text-white/60',
                   )}>
-                  {d}
+                  {t(`interview.difficulty${d.charAt(0).toUpperCase()}${d.slice(1)}`)}
                 </button>
               ))}
             </div>
@@ -381,7 +381,7 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
           <OutputLanguageSelect
             value={outputLanguage}
             onChange={setOutputLanguage}
-            label="Questions language"
+            label={t('interview.questionsLanguageLabel')}
           />
         )}
 
@@ -390,8 +390,8 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
           loading={isPending} size="lg" className="w-full"
         >
           {isPending
-            ? mode === 'interview' ? t('interview.generatingQuestions') : 'Generating challenge…'
-            : mode === 'interview' ? t('interview.startInterview') : 'Generate Coding Challenge'
+            ? mode === 'interview' ? t('interview.generatingQuestions') : t('interview.generatingChallenge')
+            : mode === 'interview' ? t('interview.startInterview') : t('interview.generateChallenge')
           }
         </Button>
       </div>

@@ -18,7 +18,7 @@ class User(Base):
     job_title = Column(String(255), nullable=True)
     bio = Column(Text, nullable=True)
     is_active = Column(Boolean, default=True, nullable=False)
-    is_verified = Column(Boolean, default=False, nullable=False)
+    refresh_token_hash = Column(String(64), nullable=True)
     reset_token = Column(String(255), nullable=True, unique=True, index=True)
     reset_token_expiry = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)

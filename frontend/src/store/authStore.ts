@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { authApi } from '../api/auth'
-import { tokenStore } from '../api/client'
+import { api, tokenStore } from '../api/client'
 import type { User } from '../types'
 
 interface AuthState {
@@ -20,16 +20,15 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   login: async (email, password) => {
     const tokens = await authApi.login(email, password)
-    tokenStore.set(tokens.access_token, tokens.refresh_token)
+    tokenStore.setAccess(tokens.access_token)
     const user = await authApi.me()
     set({ user, isAuthenticated: true })
   },
 
   register: async (email, password, fullName) => {
     await authApi.register(email, password, fullName)
-    // auto-login after registration
     const tokens = await authApi.login(email, password)
-    tokenStore.set(tokens.access_token, tokens.refresh_token)
+    tokenStore.setAccess(tokens.access_token)
     const user = await authApi.me()
     set({ user, isAuthenticated: true })
   },
@@ -37,15 +36,18 @@ export const useAuthStore = create<AuthState>((set) => ({
   logout: () => {
     tokenStore.clear()
     set({ user: null, isAuthenticated: false })
+    // Fire-and-forget: clears httpOnly cookie + invalidates server-side token hash
+    void api.post('/auth/logout').catch(() => {})
   },
 
   loadUser: async () => {
-    const token = tokenStore.getAccess()
-    if (!token) {
-      set({ isLoading: false })
-      return
-    }
     try {
+      // No access token in memory (page refresh) — attempt silent session recovery
+      // via the httpOnly refresh cookie the browser sends automatically
+      if (!tokenStore.getAccess()) {
+        const { data } = await api.post<{ access_token: string }>('/auth/refresh')
+        tokenStore.setAccess(data.access_token)
+      }
       const user = await authApi.me()
       set({ user, isAuthenticated: true, isLoading: false })
     } catch {

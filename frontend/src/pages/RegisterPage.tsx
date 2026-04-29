@@ -38,7 +38,7 @@ export function RegisterPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!passwordValid) {
-      toast.error('Password must be at least 8 characters with one uppercase letter and one digit')
+      toast.error(t('register.pwInvalid'))
       return
     }
     if (password !== confirmPassword) {
@@ -158,9 +158,9 @@ export function RegisterPage() {
               {password.length > 0 && (
                 <div className="flex gap-3 flex-wrap mt-1">
                   {[
-                    { ok: pwRules.length, label: '8+ chars' },
-                    { ok: pwRules.upper, label: 'Uppercase' },
-                    { ok: pwRules.digit, label: 'Number' },
+                    { ok: pwRules.length, label: t('register.pwLength') },
+                    { ok: pwRules.upper, label: t('register.pwUpper') },
+                    { ok: pwRules.digit, label: t('register.pwDigit') },
                   ].map(({ ok, label }) => (
                     <span key={label} className={`flex items-center gap-1 text-xs transition-colors ${ok ? 'text-green-400' : 'text-white/30'}`}>
                       <span className={`w-1.5 h-1.5 rounded-full ${ok ? 'bg-green-400' : 'bg-white/20'}`} />

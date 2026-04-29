@@ -17,6 +17,18 @@ logger = logging.getLogger(__name__)
 
 MODEL = "mistral-small-latest"  # free on Mistral AI
 
+# Max chars for user-supplied free-text fields sent to the LLM
+_MAX_CV_CHARS = 15_000
+_MAX_TEXT_CHARS = 5_000
+_MAX_SHORT_CHARS = 500
+
+
+def _sanitize(text: str, max_chars: int = _MAX_TEXT_CHARS) -> str:
+    """Strip null bytes and cap length. Keeps a clear boundary so injection attempts
+    stay inside the labelled section of the prompt and cannot override the system role."""
+    return text.replace("\x00", "").strip()[:max_chars]
+
+
 LANGUAGE_NAMES = {
     "en": "English", "fr": "French", "es": "Spanish",
     "de": "German", "ar": "Arabic", "pt": "Portuguese", "it": "Italian",
@@ -115,7 +127,9 @@ with the following structure (no extra text, no markdown outside the JSON):
 
 
 def analyze_cv(cv_text: str, job_description: str | None = None, output_language: str = "en") -> dict[str, Any]:
-    context = f"\n\nJob Description (for context):\n{job_description}" if job_description else ""
+    cv_text = _sanitize(cv_text, _MAX_CV_CHARS)
+    jd = _sanitize(job_description, _MAX_TEXT_CHARS) if job_description else None
+    context = f"\n\nJob Description (for context):\n{jd}" if jd else ""
     message = f"CV Content:\n{cv_text}{context}{_lang_instruction(output_language)}"
     raw = _chat(CV_ANALYSIS_SYSTEM, message, max_tokens=1500)
     return {**_parse_json_response(raw), "_model": MODEL}
@@ -140,8 +154,8 @@ Return ONLY a valid JSON object with this structure:
 def generate_cover_letter(cv_text: str, job_description: str, tone: str = "professional", output_language: str = "en") -> dict[str, Any]:
     message = (
         f"Tone requested: {tone}\n\n"
-        f"CV Content:\n{cv_text}\n\n"
-        f"Job Description:\n{job_description}"
+        f"CV Content:\n{_sanitize(cv_text, _MAX_CV_CHARS)}\n\n"
+        f"Job Description:\n{_sanitize(job_description, _MAX_TEXT_CHARS)}"
         f"{_lang_instruction(output_language)}"
     )
     raw = _chat(COVER_LETTER_SYSTEM, message, max_tokens=2000)
@@ -176,8 +190,8 @@ Return ONLY a valid JSON object with this structure:
 def prepare_interview(cv_text: str, job_description: str, num_questions: int = 10, output_language: str = "en") -> dict[str, Any]:
     message = (
         f"Generate exactly {num_questions} interview questions, at least 70% technical.\n\n"
-        f"CV Content:\n{cv_text}\n\n"
-        f"Job Description:\n{job_description}"
+        f"CV Content:\n{_sanitize(cv_text, _MAX_CV_CHARS)}\n\n"
+        f"Job Description:\n{_sanitize(job_description, _MAX_TEXT_CHARS)}"
         f"{_lang_instruction(output_language)}"
     )
     raw = _chat(INTERVIEW_PREP_SYSTEM, message, max_tokens=3000)
@@ -207,8 +221,9 @@ Return ONLY valid JSON:
 
 
 def prepare_topic_interview(topic: str, context: str | None, num_questions: int = 10, output_language: str = "en") -> dict[str, Any]:
-    ctx = f"\n\nAdditional context (job description / level):\n{context}" if context else ""
-    message = f"Topic / Technology / Position: {topic}\nGenerate exactly {num_questions} questions.{ctx}{_lang_instruction(output_language)}"
+    safe_ctx = _sanitize(context, _MAX_TEXT_CHARS) if context else None
+    ctx = f"\n\nAdditional context (job description / level):\n{safe_ctx}" if safe_ctx else ""
+    message = f"Topic / Technology / Position: {_sanitize(topic, _MAX_SHORT_CHARS)}\nGenerate exactly {num_questions} questions.{ctx}{_lang_instruction(output_language)}"
     raw = _chat(TOPIC_INTERVIEW_SYSTEM, message, max_tokens=3000)
     return {**_parse_json_response(raw), "_model": MODEL}
 
@@ -246,10 +261,11 @@ Return ONLY a valid JSON object — no markdown, no extra text:
 
 
 def generate_coding_challenge(topic: str, difficulty: str = "medium") -> dict[str, Any]:
+    safe_topic = _sanitize(topic, _MAX_SHORT_CHARS)
     message = (
         f"Difficulty level: {difficulty}\n\n"
-        f"Topic / Data Structure / Algorithm: {topic}\n\n"
-        f"Generate a focused problem testing the candidate's understanding of {topic}. "
+        f"Topic / Data Structure / Algorithm: {safe_topic}\n\n"
+        f"Generate a focused problem testing the candidate's understanding of {safe_topic}. "
         f"The problem should be a realistic algorithmic challenge at the {difficulty} level."
     )
     raw = _chat(CODING_CHALLENGE_SYSTEM, message, max_tokens=2500)
@@ -322,7 +338,7 @@ Return ONLY a valid JSON object with this structure:
 
 
 def match_cv_to_job(cv_text: str, job_description: str, output_language: str = "en") -> dict[str, Any]:
-    message = f"CV Content:\n{cv_text}\n\nJob Description:\n{job_description}{_lang_instruction(output_language)}"
+    message = f"CV Content:\n{_sanitize(cv_text, _MAX_CV_CHARS)}\n\nJob Description:\n{_sanitize(job_description, _MAX_TEXT_CHARS)}{_lang_instruction(output_language)}"
     raw = _chat(CV_MATCH_SYSTEM, message, max_tokens=1500)
     return {**_parse_json_response(raw), "_model": MODEL}
 
@@ -345,8 +361,9 @@ Be constructive and specific. Return ONLY a valid JSON object with this structur
 
 
 def evaluate_interview_answer(question: str, answer: str, context: str = "", output_language: str = "en") -> dict[str, Any]:
-    ctx = f"\n\nContext (from CV / job description):\n{context}" if context else ""
-    message = f"Interview Question: {question}\n\nCandidate's Answer: {answer}{ctx}{_lang_instruction(output_language)}"
+    safe_ctx = _sanitize(context, _MAX_CV_CHARS) if context else ""
+    ctx = f"\n\nContext (from CV / job description):\n{safe_ctx}" if safe_ctx else ""
+    message = f"Interview Question: {_sanitize(question, _MAX_SHORT_CHARS)}\n\nCandidate's Answer: {_sanitize(answer, _MAX_TEXT_CHARS)}{ctx}{_lang_instruction(output_language)}"
     raw = _chat(ANSWER_EVAL_SYSTEM, message, max_tokens=800)
     return {**_parse_json_response(raw), "_model": MODEL}
 

@@ -13,6 +13,7 @@ import {
   Briefcase, FileText, History, MessageSquare,
   Upload, Zap, ArrowRight, Star, TrendingUp, Sparkles, Users,
 } from 'lucide-react'
+import { SpotlightCard } from '../components/ui/SpotlightCard'
 
 function useGreeting() {
   const { t } = useTranslation()
@@ -34,10 +35,26 @@ const fadeUp: Variants  = { hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y
 // ── Card shell ─────────────────────────────────────────────────────────────────
 function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={`rounded-2xl border border-white/[0.07] ${className}`} style={{ background: '#0d0b1e' }}>
+    <SpotlightCard className={`rounded-2xl border border-white/[0.07] ${className}`} style={{ background: '#0d0b1e' }}>
       {children}
-    </div>
+    </SpotlightCard>
   )
+}
+
+// Spotlight event delegation — shared across grid containers
+function spotMove(e: React.MouseEvent) {
+  const card = (e.target as Element).closest('[data-sc]') as HTMLElement | null
+  if (!card) return
+  const ov = card.querySelector<HTMLElement>('[data-sc-ov]')
+  if (!ov) return
+  const r = card.getBoundingClientRect()
+  ov.style.opacity = '1'
+  ov.style.backgroundImage = `radial-gradient(280px circle at ${e.clientX - r.left}px ${e.clientY - r.top}px, rgba(139,92,246,0.09), transparent 70%)`
+}
+function spotLeave(e: React.MouseEvent) {
+  ;(e.currentTarget as HTMLElement)
+    .querySelectorAll<HTMLElement>('[data-sc-ov]')
+    .forEach((o) => { o.style.opacity = '0' })
 }
 
 export function DashboardPage() {
@@ -100,15 +117,17 @@ export function DashboardPage() {
       </motion.div>
 
       {/* Stat cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4" onMouseMove={spotMove} onMouseLeave={spotLeave}>
         {statsLoading
           ? Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)
           : (
             <motion.div variants={stagger} initial="hidden" animate="show" style={{ display: 'contents' }}>
               {statCards.map(({ icon: Icon, accent, value, label, suffix }) => (
-                <motion.div key={label} variants={fadeUp}
+                <motion.div key={label} variants={fadeUp} data-sc
                   className="relative group flex items-center gap-4 p-5 rounded-2xl border border-white/[0.07] hover:border-white/[0.12] transition-all duration-300 overflow-hidden cursor-default"
                   style={{ background: '#0d0b1e' }}>
+                  {/* Spotlight overlay */}
+                  <div data-sc-ov aria-hidden className="absolute inset-0 rounded-[inherit] pointer-events-none transition-opacity duration-500" style={{ opacity: 0 }} />
                   {/* Hover glow strip */}
                   <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-400 pointer-events-none"
                     style={{ background: `linear-gradient(135deg, ${accent}10 0%, transparent 60%)` }} />
@@ -146,8 +165,8 @@ export function DashboardPage() {
               <Sparkles className="h-5 w-5 text-brand-400" />
             </div>
             <div>
-              <p className="text-sm font-bold text-white">Welcome to JobBoost AI! 🎉</p>
-              <p className="text-xs text-white/40 mt-0.5">Get started in three quick steps</p>
+              <p className="text-sm font-bold text-white">{t('dashboard.onboardingTitle')}</p>
+              <p className="text-xs text-white/40 mt-0.5">{t('dashboard.onboardingSteps')}</p>
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -270,11 +289,14 @@ export function DashboardPage() {
       <div>
         <h2 className="text-xs font-bold text-white/35 uppercase tracking-widest mb-4">{t('dashboard.quickActions')}</h2>
         <motion.div variants={stagger} initial="hidden" animate="show"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4"
+          onMouseMove={spotMove} onMouseLeave={spotLeave}>
           {actions.map(({ to, icon: Icon, accent, title, desc, btn, variant }) => (
-            <motion.div key={to} variants={fadeUp}
+            <motion.div key={to} variants={fadeUp} data-sc
               className="group relative flex flex-col gap-4 p-5 rounded-2xl border border-white/[0.07] hover:border-white/[0.12] transition-all duration-300 overflow-hidden"
               style={{ background: '#0d0b1e' }}>
+              {/* Spotlight overlay */}
+              <div data-sc-ov aria-hidden className="absolute inset-0 rounded-[inherit] pointer-events-none transition-opacity duration-500" style={{ opacity: 0 }} />
               <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-400 pointer-events-none"
                 style={{ background: `linear-gradient(135deg, ${accent}0c 0%, transparent 60%)` }} />
 
@@ -333,7 +355,7 @@ export function DashboardPage() {
                     : null
                 const scoreColor = score == null ? '' : score >= 75 ? 'text-emerald-400' : score >= 50 ? 'text-amber-400' : 'text-red-400'
                 return (
-                  <div key={a.id} className="flex items-center gap-3 px-5 py-4 hover:bg-white/[0.025] transition-colors">
+                  <Link key={a.id} to="/history" className="flex items-center gap-3 px-5 py-4 hover:bg-white/[0.025] transition-colors">
                     <Badge variant={ANALYSIS_BADGE[a.analysis_type] ?? 'purple'}>
                       {ANALYSIS_LABEL[a.analysis_type] ?? a.analysis_type}
                     </Badge>
@@ -344,7 +366,7 @@ export function DashboardPage() {
                       </span>
                     )}
                     <span className="text-xs text-white/25 hidden sm:block font-medium">{dateFmt(a.created_at)}</span>
-                  </div>
+                  </Link>
                 )
               })}
             </div>

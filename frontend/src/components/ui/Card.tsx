@@ -1,5 +1,6 @@
 import { clsx } from 'clsx'
 import type { HTMLAttributes } from 'react'
+import { SpotlightCard } from './SpotlightCard'
 
 interface Props extends HTMLAttributes<HTMLDivElement> {
   variant?: 'default' | 'elevated' | 'ghost'
@@ -7,7 +8,7 @@ interface Props extends HTMLAttributes<HTMLDivElement> {
 
 export function Card({ className, variant = 'default', ...props }: Props) {
   return (
-    <div
+    <SpotlightCard
       {...props}
       className={clsx(
         'rounded-2xl p-6',

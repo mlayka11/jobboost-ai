@@ -8,6 +8,8 @@ import { useAuthStore } from './store/authStore'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { Layout } from './components/Layout'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { CursorGlow } from './components/CursorGlow'
+import { CommandPalette } from './components/CommandPalette'
 
 import { LandingPage }      from './pages/LandingPage'
 import { LoginPage }        from './pages/LoginPage'
@@ -76,19 +78,54 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
+        {/* ── Animated aurora orbs (behind everything) ── */}
+        <div aria-hidden className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+          <div className="animate-orb-1 absolute rounded-full opacity-[0.22]"
+            style={{ background: 'radial-gradient(circle, #7c3aed, transparent 70%)', width: '72vw', height: '72vh', top: '-18%', left: '-8%', filter: 'blur(72px)' }} />
+          <div className="animate-orb-2 absolute rounded-full opacity-[0.16]"
+            style={{ background: 'radial-gradient(circle, #4f46e5, transparent 70%)', width: '60vw', height: '62vh', bottom: '-14%', right: '-8%', filter: 'blur(72px)' }} />
+          <div className="animate-orb-3 absolute rounded-full opacity-[0.10]"
+            style={{ background: 'radial-gradient(circle, #0ea5e9, transparent 70%)', width: '50vw', height: '52vh', top: '-8%', right: '-6%', filter: 'blur(80px)' }} />
+        </div>
+
+        {/* ── Noise texture (subtle grain for depth) ── */}
+        <div
+          aria-hidden
+          className="fixed inset-0 pointer-events-none select-none"
+          style={{
+            zIndex: 9999,
+            backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E")`,
+            backgroundRepeat: 'repeat',
+            backgroundSize: '200px 200px',
+            opacity: 0.032,
+            mixBlendMode: 'overlay',
+          }}
+        />
+
+        {/* ── Cursor spotlight (above bg, below content) ── */}
+        <CursorGlow />
+
         <ErrorBoundary>
           <AppRoutes />
         </ErrorBoundary>
+
+        {/* ── Global command palette ── */}
+        <CommandPalette />
+
         <Toaster
           position="top-right"
           toastOptions={{
+            duration: 3500,
             style: {
-              background: '#0d0b1e',
+              background: 'rgba(10,8,24,0.95)',
               color: '#f0eeff',
-              border: '1px solid rgba(255,255,255,0.08)',
+              border: '1px solid rgba(255,255,255,0.09)',
               borderRadius: '14px',
-              fontSize: '14px',
-              boxShadow: '0 8px 40px rgba(0,0,0,0.5)',
+              fontSize: '13px',
+              fontWeight: 500,
+              boxShadow: '0 8px 40px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.05)',
+              backdropFilter: 'blur(16px)',
+              padding: '12px 16px',
             },
             success: { iconTheme: { primary: '#8b5cf6', secondary: '#f0eeff' } },
             error:   { iconTheme: { primary: '#f87171', secondary: '#f0eeff' } },

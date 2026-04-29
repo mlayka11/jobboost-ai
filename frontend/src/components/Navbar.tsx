@@ -2,7 +2,9 @@ import { useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { motion, AnimatePresence } from 'framer-motion'
+import { useQuery } from '@tanstack/react-query'
 import { useAuthStore } from '../store/authStore'
+import { applicationsApi } from '../api/applications'
 import { LanguageSwitcher } from './LanguageSwitcher'
 import {
   Briefcase, FileText, History, LayoutDashboard,
@@ -33,6 +35,11 @@ export function Navbar({ mobileOpen, onMobileToggle, onMobileClose }: NavbarProp
   const { user, logout } = useAuthStore()
   const navigate = useNavigate()
   const { t } = useTranslation()
+
+  const { data: apps = [] } = useQuery({ queryKey: ['applications'], queryFn: applicationsApi.list })
+  const activeCount = apps.filter((a) =>
+    ['applied', 'phone_screen', 'interview', 'offer'].includes(a.status)
+  ).length
 
   useEffect(() => { onMobileClose() }, [pathname])
   useEffect(() => {
@@ -109,6 +116,12 @@ export function Navbar({ mobileOpen, onMobileToggle, onMobileClose }: NavbarProp
                 />
               </span>
               <span className="relative truncate">{t(labelKey)}</span>
+              {to === '/applications' && activeCount > 0 && (
+                <span className="ml-auto flex-shrink-0 min-w-[18px] h-[18px] rounded-full text-white text-[10px] font-bold flex items-center justify-center px-1 tabular-nums animate-badge-pop"
+                  style={{ background: 'linear-gradient(135deg, #7c3aed, #4f46e5)', boxShadow: '0 0 8px rgba(124,58,237,0.5)' }}>
+                  {activeCount > 99 ? '99+' : activeCount}
+                </span>
+              )}
             </Link>
           )
         })}
@@ -116,6 +129,21 @@ export function Navbar({ mobileOpen, onMobileToggle, onMobileClose }: NavbarProp
 
       {/* User */}
       <div className="px-3 py-4 flex-shrink-0" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+        {/* ⌘K hint */}
+        <button
+          className="w-full flex items-center justify-between px-3 py-2 mb-2 rounded-xl border border-white/[0.06] hover:border-white/[0.1] text-white/20 hover:text-white/40 transition-all duration-200 group"
+          style={{ background: 'rgba(255,255,255,0.02)' }}
+          onClick={() => {
+            const e = new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true })
+            window.dispatchEvent(e)
+          }}
+        >
+          <span className="text-xs font-medium">Quick navigate</span>
+          <span className="flex items-center gap-0.5">
+            <kbd className="px-1.5 py-0.5 rounded text-[10px] font-semibold border border-white/[0.08] bg-white/[0.04]">⌘</kbd>
+            <kbd className="px-1.5 py-0.5 rounded text-[10px] font-semibold border border-white/[0.08] bg-white/[0.04]">K</kbd>
+          </span>
+        </button>
         <LanguageSwitcher className="mb-2 w-full justify-center" />
         <Link
           to="/profile"

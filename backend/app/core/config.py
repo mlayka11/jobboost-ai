@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     MAX_FILE_SIZE_MB: int = 5
     UPLOAD_DIR: str = "uploads"
 
+    # Sentry — optional. Leave empty to disable.
+    SENTRY_DSN: str = ""
+
     # Email (SMTP) — optional. If not set, reset links are logged only.
     SMTP_HOST: str = ""
     SMTP_PORT: int = 587

@@ -140,7 +140,11 @@
     "confirmPasswordPlaceholder": "Ressaisissez votre mot de passe",
     "passwordMismatch": "Les mots de passe ne correspondent pas",
     "showPassword": "Afficher le mot de passe",
-    "hidePassword": "Masquer le mot de passe"
+    "hidePassword": "Masquer le mot de passe",
+    "pwLength": "8+ car.",
+    "pwUpper": "Majuscule",
+    "pwDigit": "Chiffre",
+    "pwInvalid": "Le mot de passe doit comporter au moins 8 caractères avec une majuscule et un chiffre"
   },
   "dashboard": {
     "goodMorning": "Bonjour",
@@ -178,7 +182,9 @@
     "jobMatch": "Compatibilité",
     "cvBuilder": "Créateur de CV",
     "cvBuilderDesc": "Créez un CV professionnel de zéro",
-    "build": "Créer"
+    "build": "Créer",
+    "onboardingTitle": "Bienvenue sur JobBoost AI ! 🎉",
+    "onboardingSteps": "Commencez en trois étapes simples"
   },
   "documents": {
     "title": "Documents",
@@ -423,7 +429,9 @@
     "applicationAdded": "Candidature ajoutée !",
     "saveFailed": "Échec de l'enregistrement",
     "updated": "Mis à jour !",
-    "updateFailed": "Échec de la mise à jour"
+    "updateFailed": "Échec de la mise à jour",
+    "moveCardFailed": "Échec du déplacement de la carte",
+    "loadMore": "Afficher {{count}} de plus"
   },
   "interview": {
     "title": "Simulation d'entretien",
@@ -467,6 +475,27 @@
     "excellentAnswer": "Excellente réponse !",
     "goodAnswer": "Bonne réponse",
     "needsWork": "À améliorer",
-    "questionsAnswered": "questions répondues"
+    "questionsAnswered": "questions répondues",
+    "modeInterviewLabel": "Entretien technique",
+    "modeInterviewDesc": "Choisissez un langage ou un rôle — l'IA génère des questions ciblées",
+    "modeCodingLabel": "Défi de code",
+    "modeCodingDesc": "Problème style LeetCode avec exécution de code en direct",
+    "topicLabel": "Langage / Framework / Poste",
+    "topicPlaceholder": "ex. Python, React, System Design, Ingénieur backend…",
+    "contextLabel": "Contexte",
+    "contextOptional": "(optionnel — niveau, entreprise, domaine…)",
+    "contextPlaceholder": "ex. Niveau senior, entretien Google, focus sur la concurrence…",
+    "codingTopicLabel": "Sujet / Algorithme",
+    "codingTopicPlaceholder": "ex. Tableaux, Programmation dynamique, BFS…",
+    "difficultyLabel": "Difficulté",
+    "difficultyEasy": "Facile",
+    "difficultyMedium": "Moyen",
+    "difficultyHard": "Difficile",
+    "questionsLanguageLabel": "Langue des questions",
+    "generateChallenge": "Générer un défi de code",
+    "generatingChallenge": "Génération du défi…",
+    "topicRequired": "Veuillez entrer un sujet, un langage ou un poste",
+    "codingTopicRequired": "Veuillez sélectionner ou entrer un sujet",
+    "generateFailed": "Échec de la génération du défi"
   }
 }

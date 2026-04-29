@@ -35,17 +35,16 @@ const STATUS_GLOW: Record<string, string> = {
 
 const KANBAN_COLS: {
   status: ApplicationStatus
-  label: string
   color: string
   dot: string
   ring: string
 }[] = [
-  { status: 'saved',        label: 'Saved',        color: 'text-white/50',    dot: 'bg-white/20',      ring: 'border-white/20' },
-  { status: 'applied',      label: 'Applied',      color: 'text-blue-400',    dot: 'bg-blue-400',      ring: 'border-blue-500/40' },
-  { status: 'phone_screen', label: 'Phone Screen', color: 'text-purple-400',  dot: 'bg-purple-400',    ring: 'border-purple-500/40' },
-  { status: 'interview',    label: 'Interview',    color: 'text-amber-400',   dot: 'bg-amber-400',     ring: 'border-amber-500/40' },
-  { status: 'offer',        label: 'Offer',        color: 'text-emerald-400', dot: 'bg-emerald-400',   ring: 'border-emerald-500/40' },
-  { status: 'rejected',     label: 'Rejected',     color: 'text-red-400',     dot: 'bg-red-400',       ring: 'border-red-500/40' },
+  { status: 'saved',        color: 'text-white/50',    dot: 'bg-white/20',      ring: 'border-white/20' },
+  { status: 'applied',      color: 'text-blue-400',    dot: 'bg-blue-400',      ring: 'border-blue-500/40' },
+  { status: 'phone_screen', color: 'text-purple-400',  dot: 'bg-purple-400',    ring: 'border-purple-500/40' },
+  { status: 'interview',    color: 'text-amber-400',   dot: 'bg-amber-400',     ring: 'border-amber-500/40' },
+  { status: 'offer',        color: 'text-emerald-400', dot: 'bg-emerald-400',   ring: 'border-emerald-500/40' },
+  { status: 'rejected',     color: 'text-red-400',     dot: 'bg-red-400',       ring: 'border-red-500/40' },
 ]
 
 function useStatusLabels(): Record<ApplicationStatus, string> {
@@ -194,7 +193,7 @@ function ApplicationModal({ initial, onClose }: { initial?: Application | null; 
 function KanbanCard({ app, onEdit, onDelete }: {
   app: Application; onEdit: () => void; onDelete: () => void
 }) {
-  const { i18n } = useTranslation()
+  const { i18n, t } = useTranslation()
   const [confirming, setConfirming] = useState(false)
 
   return (
@@ -236,7 +235,7 @@ function KanbanCard({ app, onEdit, onDelete }: {
             <>
               <button onClick={() => { onDelete(); setConfirming(false) }}
                 className="text-xs text-red-400 px-1.5 py-0.5 rounded bg-red-500/10 border border-red-500/20 hover:bg-red-500/20 transition-all">
-                Del
+                {t('common.delete')}
               </button>
               <button onClick={() => setConfirming(false)}
                 className="p-0.5 text-white/30 hover:text-white transition-colors">
@@ -271,6 +270,7 @@ function KanbanColumn({ col, apps, onDrop, onEdit, onDelete }: {
   onDelete: (id: string) => void
 }) {
   const [dragOver, setDragOver] = useState(false)
+  const statusLabels = useStatusLabels()
 
   return (
     <div
@@ -293,7 +293,7 @@ function KanbanColumn({ col, apps, onDrop, onEdit, onDelete }: {
       <div className="flex items-center justify-between px-4 py-3 border-b border-edge flex-shrink-0">
         <div className="flex items-center gap-2">
           <span className={clsx('h-1.5 w-1.5 rounded-full', col.dot)} />
-          <span className={clsx('text-xs font-semibold', col.color)}>{col.label}</span>
+          <span className={clsx('text-xs font-semibold', col.color)}>{statusLabels[col.status]}</span>
         </div>
         <span className="text-xs font-medium text-white/20 tabular-nums">{apps.length}</span>
       </div>
@@ -372,11 +372,14 @@ function ApplicationRow({ app, onEdit, onDelete }: {
 
 // ── Page ───────────────────────────────────────────────────────────────────────
 
+const PAGE_SIZE = 20
+
 export function ApplicationsPage() {
   const qc = useQueryClient()
   const [modal, setModal] = useState<'new' | Application | null>(null)
   const [filter, setFilter] = useState<ApplicationStatus | 'all'>('all')
   const [viewMode, setViewMode] = useState<'kanban' | 'list'>('kanban')
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const { t } = useTranslation()
   const statusLabels = useStatusLabels()
 
@@ -405,7 +408,7 @@ export function ApplicationsPage() {
     },
     onError: (_err, _vars, ctx) => {
       if (ctx?.prev) qc.setQueryData(['applications'], ctx.prev)
-      toast.error('Failed to move card')
+      toast.error(t('applications.moveCardFailed'))
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ['applications'] }),
   })
@@ -494,7 +497,7 @@ export function ApplicationsPage() {
               const variant = STATUS_VARIANT[s]
               const isActive = filter === s
               return (
-                <button key={s} onClick={() => setFilter(filter === s ? 'all' : s)}
+                <button key={s} onClick={() => { setFilter(filter === s ? 'all' : s); setVisibleCount(PAGE_SIZE) }}
                   className={clsx(
                     'rounded-xl border p-3 text-center transition-all duration-150',
                     STATUS_GLOW[variant],
@@ -518,14 +521,26 @@ export function ApplicationsPage() {
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-edge">
-                {filtered.map((app) => (
-                  <ApplicationRow key={app.id} app={app}
-                    onEdit={() => setModal(app)}
-                    onDelete={() => deleteMut.mutate(app.id)}
-                  />
-                ))}
-              </div>
+              <>
+                <div className="divide-y divide-edge">
+                  {filtered.slice(0, visibleCount).map((app) => (
+                    <ApplicationRow key={app.id} app={app}
+                      onEdit={() => setModal(app)}
+                      onDelete={() => deleteMut.mutate(app.id)}
+                    />
+                  ))}
+                </div>
+                {filtered.length > visibleCount && (
+                  <div className="px-5 py-4 border-t border-edge text-center">
+                    <button
+                      onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                      className="text-sm text-brand-400 hover:text-brand-300 transition-colors"
+                    >
+                      {t('applications.loadMore', { count: Math.min(PAGE_SIZE, filtered.length - visibleCount) })}
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </>

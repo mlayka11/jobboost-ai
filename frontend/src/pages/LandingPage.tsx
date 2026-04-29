@@ -1,13 +1,13 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useEffect, useRef, useState } from 'react'
-import { motion, useInView, type Variants } from 'framer-motion'
+import { motion, useInView, AnimatePresence, type Variants } from 'framer-motion'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import type { MouseEvent } from 'react'
 import {
   Sparkles, FileSearch, FileEdit, MessageSquare, Target,
   Briefcase, ArrowRight, CheckCircle2, ChevronRight,
-  Zap, Star, TrendingUp, Globe, FileText, Users,
+  Zap, Star, TrendingUp, Globe, FileText, Users, Menu, X,
 } from 'lucide-react'
 
 // ── Animation variants ────────────────────────────────────────────────────────
@@ -128,16 +128,20 @@ function ScorePreview() {
 function Nav() {
   const { t } = useTranslation()
   const [scrolled, setScrolled] = useState(false)
+  const [mobileOpen, setMobileOpen] = useState(false)
+
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 20)
     window.addEventListener('scroll', fn, { passive: true })
     return () => window.removeEventListener('scroll', fn)
   }, [])
 
+  const close = () => setMobileOpen(false)
+
   return (
-    <header className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${scrolled ? 'glass border-b border-white/[0.06] shadow-2xl shadow-black/30' : ''}`}>
+    <header className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${scrolled || mobileOpen ? 'glass border-b border-white/[0.06] shadow-2xl shadow-black/30' : ''}`}>
       <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2.5">
+        <Link to="/" className="flex items-center gap-2.5" onClick={close}>
           <div className="w-8 h-8 rounded-xl bg-gradient-brand flex items-center justify-center shadow-lg shadow-brand-900/40">
             <Sparkles className="h-4 w-4 text-white" />
           </div>
@@ -155,15 +159,58 @@ function Nav() {
 
         <div className="flex items-center gap-2">
           <LanguageSwitcher />
-          <Link to="/login" className="px-4 py-2 text-sm text-white/50 hover:text-white rounded-xl hover:bg-white/[0.05] transition-all">
+          {/* Desktop sign-in */}
+          <Link to="/login" className="hidden md:block px-4 py-2 text-sm text-white/50 hover:text-white rounded-xl hover:bg-white/[0.05] transition-all">
             {t('common.signIn')}
           </Link>
           <Link to="/register"
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-brand text-white text-sm font-semibold shadow-lg shadow-brand-900/40 hover:brightness-110 transition-all">
+            className="hidden md:inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-brand text-white text-sm font-semibold shadow-lg shadow-brand-900/40 hover:brightness-110 transition-all">
             {t('common.getStarted')} <ChevronRight className="h-3.5 w-3.5" />
           </Link>
+          {/* Mobile hamburger */}
+          <button
+            onClick={() => setMobileOpen((v) => !v)}
+            className="md:hidden p-2 rounded-xl text-white/50 hover:text-white hover:bg-white/[0.06] transition-colors"
+            aria-label="Toggle menu"
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
       </div>
+
+      {/* Mobile dropdown */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            key="mobile-nav"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18 }}
+            className="md:hidden border-t border-white/[0.06]"
+            style={{ background: '#080618' }}
+          >
+            <div className="max-w-6xl mx-auto px-6 py-4 flex flex-col gap-1">
+              {(['#features', '#how-it-works'] as const).map((href) => (
+                <a key={href} href={href} onClick={close}
+                  className="px-4 py-3 text-sm text-white/60 hover:text-white rounded-xl hover:bg-white/[0.05] transition-all">
+                  {href === '#features' ? t('landing.features') : t('landing.howItWorks')}
+                </a>
+              ))}
+              <div className="border-t border-white/[0.06] pt-3 mt-2 flex flex-col gap-2">
+                <Link to="/login" onClick={close}
+                  className="px-4 py-3 text-sm text-white/60 hover:text-white rounded-xl hover:bg-white/[0.05] transition-all text-center">
+                  {t('common.signIn')}
+                </Link>
+                <Link to="/register" onClick={close}
+                  className="px-4 py-3 rounded-xl bg-gradient-brand text-white text-sm font-semibold text-center shadow-lg shadow-brand-900/40">
+                  {t('common.getStarted')}
+                </Link>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   )
 }

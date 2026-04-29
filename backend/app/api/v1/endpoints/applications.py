@@ -25,13 +25,15 @@ def _get_owned(application_id: UUID, user_id, db: Session) -> Application:
 @router.get("/", response_model=list[ApplicationOut])
 def list_applications(
     status: ApplicationStatus | None = Query(None, description="Filter by application status"),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(200, ge=1, le=500),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     q = db.query(Application).filter(Application.user_id == current_user.id)
     if status is not None:
         q = q.filter(Application.status == status)
-    return q.order_by(Application.created_at.desc()).all()
+    return q.order_by(Application.created_at.desc()).offset(skip).limit(limit).all()
 
 
 @router.post("/", response_model=ApplicationOut, status_code=status.HTTP_201_CREATED)

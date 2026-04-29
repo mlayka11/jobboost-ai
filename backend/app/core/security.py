@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -41,6 +43,16 @@ def create_refresh_token(subject: str | Any) -> str:
         expires_delta=timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
         token_type="refresh",
     )
+
+
+def hash_token(token: str) -> str:
+    """SHA-256 hash of a token for safe DB storage (reset tokens, refresh token rotation)."""
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def verify_token_hash(token: str, stored_hash: str) -> bool:
+    """Timing-safe comparison against a stored SHA-256 hash."""
+    return hmac.compare_digest(hash_token(token), stored_hash)
 
 
 def decode_token(token: str, expected_type: str = "access") -> str:
