@@ -2,12 +2,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import Response
-from slowapi import Limiter
-from slowapi.util import get_remote_address
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.database import get_db
+from app.core.rate_limit import limiter
 from app.models.saved_cv import SavedCV
 from app.models.user import User
 from app.schemas.analysis import (
@@ -21,7 +20,6 @@ from app.services import ai_service
 from app.services.cv_service import generate_cv_docx, generate_cv_pdf
 
 router = APIRouter()
-limiter = Limiter(key_func=get_remote_address)
 
 
 @router.post("/optimize")

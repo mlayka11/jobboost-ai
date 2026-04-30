@@ -6,13 +6,12 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from jose import JWTError
 from pydantic import BaseModel, EmailStr
-from slowapi import Limiter
-from slowapi.util import get_remote_address
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.rate_limit import limiter
 from app.services.email_service import send_password_reset_email
 from app.core.security import (
     create_access_token,
@@ -42,7 +41,6 @@ class ResetPasswordRequest(BaseModel):
 
 
 router = APIRouter()
-limiter = Limiter(key_func=get_remote_address)
 
 
 def _set_refresh_cookie(response: Response, token: str) -> None:
