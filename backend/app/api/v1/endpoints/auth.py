@@ -160,7 +160,7 @@ def forgot_password(request: Request, body: ForgotPasswordRequest, db: Session =
     email_sent = send_password_reset_email(user.email, reset_url)
 
     response: dict = {"message": "If that email exists, a reset link has been sent."}
-    if settings.ENVIRONMENT == "development" and not email_sent:
+    if settings.ENVIRONMENT in ["development", "test"] and not email_sent:
         response["debug_url"] = reset_url
     return response
 
