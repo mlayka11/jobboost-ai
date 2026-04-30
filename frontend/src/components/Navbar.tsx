@@ -8,7 +8,7 @@ import { applicationsApi } from '../api/applications'
 import { LanguageSwitcher } from './LanguageSwitcher'
 import {
   Briefcase, FileText, History, LayoutDashboard,
-  LogOut, MessageSquare, User, Zap, Sparkles, X, Menu, Users,
+  LogOut, MessageSquare, User, Zap, Sparkles, X, Menu, Users, TrendingUp,
 } from 'lucide-react'
 import { clsx } from 'clsx'
 
@@ -20,6 +20,7 @@ const navItems = [
   { to: '/interview-sim', labelKey: 'nav.mockInterview', icon: MessageSquare,    accent: '#34d399' },
   { to: '/applications',       labelKey: 'nav.applications',     icon: Briefcase,     accent: '#fbbf24' },
   { to: '/interview-reports',  labelKey: 'nav.interviewReports', icon: Users,         accent: '#60a5fa' },
+  { to: '/skill-gaps',         labelKey: 'nav.skillGaps',        icon: TrendingUp,    accent: '#34d399' },
   { to: '/history',       labelKey: 'nav.history',       icon: History,          accent: '#f87171' },
   { to: '/profile',       labelKey: 'nav.profile',       icon: User,             accent: '#818cf8' },
 ]

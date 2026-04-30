@@ -30,6 +30,7 @@ export default {
         'count-in':    'countIn 0.4s ease-out both',
         'ripple':      'ripple 0.65s linear forwards',
         'slide-in':    'slideIn 0.3s ease-out both',
+        'marquee':     'marquee 32s linear infinite',
       },
       keyframes: {
         shimmer:   { '0%': { transform: 'translateX(-120%) skewX(-12deg)' }, '100%': { transform: 'translateX(220%) skewX(-12deg)' } },
@@ -42,6 +43,7 @@ export default {
         scaleIn:   { from: { opacity: '0', transform: 'scale(0.88)' }, to: { opacity: '1', transform: 'scale(1)' } },
         countIn:   { from: { opacity: '0', transform: 'translateY(10px)' }, to: { opacity: '1', transform: 'translateY(0)' } },
         ripple:    { to: { transform: 'scale(5)', opacity: '0' } },
+        marquee:   { '0%': { transform: 'translateX(0)' }, '100%': { transform: 'translateX(-50%)' } },
       },
     },
   },

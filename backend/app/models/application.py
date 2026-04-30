@@ -35,6 +35,7 @@ class Application(Base):
     status = Column(Enum(ApplicationStatus, values_callable=lambda x: [e.value for e in x]), default=ApplicationStatus.SAVED, nullable=False)
     notes = Column(Text, nullable=True)
     applied_at = Column(DateTime(timezone=True), nullable=True)
+    follow_up_date = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),

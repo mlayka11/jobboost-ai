@@ -1,5 +1,9 @@
+import logging
+from collections import Counter
 from uuid import UUID
 
+import httpx
+from bs4 import BeautifulSoup
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import Response
 from slowapi import Limiter
@@ -18,7 +22,9 @@ from app.schemas.analysis import (
     CVJobMatchRequest,
     CodeEvalRequest,
     CodingChallengeRequest,
+    ColdEmailRequest,
     CoverLetterRequest,
+    ExtractJobRequest,
     InterviewPrepRequest,
     RunCodeRequest,
     TopicInterviewRequest,
@@ -26,6 +32,8 @@ from app.schemas.analysis import (
 from app.services import ai_service
 from app.services.code_service import run_code
 from app.services.file_service import extract_text_from_file
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 limiter = Limiter(key_func=get_remote_address)
@@ -262,6 +270,120 @@ def evaluate_answer(
     result = dict(result)
     result.pop("_model", None)
     return result
+
+
+@router.post("/extract-job")
+@limiter.limit("10/minute")
+def extract_job_description(
+    request: Request,
+    body: ExtractJobRequest,
+    current_user: User = Depends(get_current_user),
+):
+    """Scrape a job posting URL and use AI to extract a clean job description."""
+    _BLOCKED = ("localhost", "127.0.0.1", "0.0.0.0", "169.254.", "10.", "192.168.", "172.")
+    host = body.url.split("/")[2].split(":")[0].lower()
+    if any(host.startswith(b) or host == b.rstrip(".") for b in _BLOCKED):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="URL not allowed")
+
+    try:
+        resp = httpx.get(
+            body.url,
+            timeout=10.0,
+            follow_redirects=True,
+            headers={"User-Agent": "Mozilla/5.0 (compatible; JobBoostBot/1.0)"},
+        )
+        resp.raise_for_status()
+    except httpx.TimeoutException:
+        raise HTTPException(status_code=status.HTTP_408_REQUEST_TIMEOUT, detail="Request timed out fetching the URL")
+    except httpx.HTTPStatusError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Failed to fetch URL: HTTP {e.response.status_code}")
+    except Exception:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Could not fetch the provided URL")
+
+    soup = BeautifulSoup(resp.text, "lxml")
+    for tag in soup(["script", "style", "nav", "header", "footer", "aside", "form", "iframe"]):
+        tag.decompose()
+    raw_text = soup.get_text(separator="\n", strip=True)
+
+    result = ai_service.extract_job_from_text(raw_text)
+    result.pop("_model", None)
+    return result
+
+
+@router.post("/cold-email")
+@limiter.limit(AI_RATE_LIMIT)
+def generate_cold_email(
+    request: Request,
+    body: ColdEmailRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Generate a personalized cold email for a job application (stateless — not persisted)."""
+    doc = _get_owned_document(body.document_id, current_user.id, db)
+    cv_text = extract_text_from_file(doc.document_type, doc.stored_filename)
+    _require_text(cv_text, doc.filename)
+
+    result = ai_service.generate_cold_email(cv_text, body.job_description, body.output_language)
+    _check_parse_error(result)
+    result = dict(result)
+    result.pop("_model", None)
+    return result
+
+
+@router.get("/skill-gaps")
+def get_skill_gaps(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Aggregate missing skills across all CV job match analyses for the current user."""
+    analyses = db.query(Analysis).filter(
+        Analysis.user_id == current_user.id,
+        Analysis.analysis_type == AnalysisType.CV_JOB_MATCH,
+    ).all()
+
+    skill_counter: Counter = Counter()
+    for analysis in analyses:
+        missing = analysis.result.get("missing_skills", [])
+        if isinstance(missing, list):
+            for skill in missing:
+                if isinstance(skill, str) and skill.strip():
+                    skill_counter[skill.strip()] += 1
+
+    gaps = [
+        {"skill": skill, "frequency": count, "percentage": round(count / len(analyses) * 100) if analyses else 0}
+        for skill, count in skill_counter.most_common(30)
+    ]
+    return {"gaps": gaps, "total_analyses": len(analyses)}
+
+
+@router.get("/cv-score-history")
+def cv_score_history(
+    limit: int = Query(30, ge=1, le=100),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return CV analysis scores ordered chronologically for chart rendering."""
+    analyses = (
+        db.query(Analysis)
+        .filter(
+            Analysis.user_id == current_user.id,
+            Analysis.analysis_type == AnalysisType.CV_ANALYSIS,
+        )
+        .order_by(Analysis.created_at.asc())
+        .limit(limit)
+        .all()
+    )
+
+    points = []
+    for a in analyses:
+        score = a.result.get("overall_score")
+        if isinstance(score, (int, float)):
+            points.append({
+                "date": a.created_at.isoformat(),
+                "score": int(score),
+                "analysis_id": str(a.id),
+            })
+    return {"history": points}
 
 
 @router.get("/", response_model=list[AnalysisOut])

@@ -9,8 +9,8 @@ import { analysesApi } from '../api/analyses'
 import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
 import { ScoreRing } from '../components/ui/ScoreRing'
-import { FileSearch, FileEdit, MessageSquare, Target, Zap, Copy, Check, Upload, Printer, FileCode, ChevronDown } from 'lucide-react'
-import type { Analysis, CVAnalysisResult, CoverLetterResult, InterviewPrepResult, CVMatchResult } from '../types'
+import { FileSearch, FileEdit, MessageSquare, Target, Zap, Copy, Check, Upload, Printer, FileCode, ChevronDown, Link2, Mail, Loader2, X } from 'lucide-react'
+import type { Analysis, CVAnalysisResult, ColdEmailResult, CoverLetterResult, InterviewPrepResult, CVMatchResult } from '../types'
 import { OutputLanguageSelect } from '../components/ui/OutputLanguageSelect'
 import toast from 'react-hot-toast'
 import { clsx } from 'clsx'
@@ -42,7 +42,7 @@ function fireConfetti() {
 
 // ── Tool config ────────────────────────────────────────────────────────────────
 
-type Tool = 'cv_analysis' | 'cover_letter' | 'interview_prep' | 'cv_job_match'
+type Tool = 'cv_analysis' | 'cover_letter' | 'interview_prep' | 'cv_job_match' | 'cold_email'
 
 // ── Form field helpers ────────────────────────────────────────────────────────
 
@@ -308,6 +308,116 @@ function AnalysisResult({ analysis }: { analysis: Analysis }) {
   )
 }
 
+// ── Cold Email Result ──────────────────────────────────────────────────────────
+
+function ColdEmailResultView({ result }: { result: ColdEmailResult }) {
+  const { t } = useTranslation()
+  return (
+    <div id="print-area" className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-5 animate-slide-up">
+      <div className="flex items-center justify-between">
+        <h2 className="text-base font-semibold text-white">Cold Outreach Email</h2>
+        <div className="flex gap-2">
+          <CopyButton text={`Subject: ${result.subject}\n\n${result.email_body}`} />
+          <PrintButton />
+        </div>
+      </div>
+
+      <div className="rounded-xl bg-surface-2 border border-edge p-4 space-y-1">
+        <p className="text-xs font-semibold text-white/35 uppercase tracking-wider">Subject</p>
+        <p className="text-sm font-medium text-white">{result.subject}</p>
+      </div>
+
+      <div className="rounded-xl bg-surface-2 border border-edge p-4">
+        <p className="text-xs font-semibold text-white/35 uppercase tracking-wider mb-3">Email Body</p>
+        <pre className="whitespace-pre-wrap text-sm text-white/70 leading-relaxed font-sans">{result.email_body}</pre>
+      </div>
+
+      {result.key_hooks?.length > 0 && (
+        <ItemList title={t('analyse.strengths', 'Why this works')} items={result.key_hooks} dot="bg-emerald-400" />
+      )}
+
+      {result.follow_up_tip && (
+        <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-500/5 border border-amber-500/20">
+          <span className="text-amber-400 text-lg leading-none">💡</span>
+          <div>
+            <p className="text-xs font-semibold text-amber-400 mb-0.5">Follow-up tip</p>
+            <p className="text-xs text-white/60 leading-relaxed">{result.follow_up_tip}</p>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── URL Extractor ──────────────────────────────────────────────────────────────
+
+function UrlExtractor({ onExtracted }: { onExtracted: (text: string) => void }) {
+  const [url, setUrl] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [visible, setVisible] = useState(false)
+
+  const extract = async () => {
+    if (!url.trim()) return
+    setLoading(true)
+    try {
+      const result = await analysesApi.extractJobFromUrl(url.trim())
+      if (result.job_description) {
+        onExtracted(result.job_description)
+        toast.success('Job description extracted!')
+        setVisible(false)
+        setUrl('')
+      } else {
+        toast.error('Could not extract job description from that URL')
+      }
+    } catch {
+      toast.error('Failed to fetch the URL. Try copy-pasting the job description instead.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (!visible) {
+    return (
+      <button
+        type="button"
+        onClick={() => setVisible(true)}
+        className="flex items-center gap-1.5 text-xs text-brand-400 hover:text-brand-300 transition-colors font-medium"
+      >
+        <Link2 className="h-3.5 w-3.5" />
+        Import from URL
+      </button>
+    )
+  }
+
+  return (
+    <div className="flex items-center gap-2 p-3 rounded-xl bg-brand-500/5 border border-brand-500/20">
+      <Link2 className="h-4 w-4 text-brand-400 flex-shrink-0" />
+      <input
+        type="url"
+        value={url}
+        onChange={(e) => setUrl(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && extract()}
+        placeholder="https://linkedin.com/jobs/view/..."
+        className="flex-1 bg-transparent text-sm text-white placeholder-white/25 focus:outline-none"
+        autoFocus
+      />
+      {loading
+        ? <Loader2 className="h-4 w-4 text-brand-400 animate-spin flex-shrink-0" />
+        : (
+          <div className="flex items-center gap-1">
+            <button onClick={extract} className="px-2.5 py-1 rounded-lg text-xs font-medium text-white bg-brand-500 hover:bg-brand-400 transition-colors">
+              Extract
+            </button>
+            <button onClick={() => setVisible(false)} className="p-1 text-white/30 hover:text-white transition-colors">
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )
+      }
+    </div>
+  )
+}
+
 // ── Page ───────────────────────────────────────────────────────────────────────
 
 export function AnalysePage() {
@@ -321,6 +431,7 @@ export function AnalysePage() {
   const [numQuestions, setNumQuestions] = useState(10)
   const [outputLanguage, setOutputLanguage] = useState('en')
   const [result, setResult] = useState<Analysis | null>(null)
+  const [coldEmailResult, setColdEmailResult] = useState<ColdEmailResult | null>(null)
 
   const TOOLS: {
     id: Tool
@@ -335,6 +446,7 @@ export function AnalysePage() {
       { id: 'cover_letter',  label: t('analyse.coverLetter'),  icon: FileEdit,      desc: t('analyse.coverLetterDesc'),  color: 'text-sky-400',     bg: 'bg-sky-500/10',     accent: '#38bdf8' },
       { id: 'interview_prep',label: t('analyse.interviewPrep'),icon: MessageSquare, desc: t('analyse.interviewPrepDesc'),color: 'text-emerald-400', bg: 'bg-emerald-500/10', accent: '#34d399' },
       { id: 'cv_job_match',  label: t('analyse.jobMatch'),     icon: Target,        desc: t('analyse.jobMatchDesc'),     color: 'text-amber-400',   bg: 'bg-amber-500/10',   accent: '#fbbf24' },
+      { id: 'cold_email',    label: 'Cold Email',              icon: Mail,          desc: 'Write a cold outreach email to a recruiter',        color: 'text-pink-400',    bg: 'bg-pink-500/10',    accent: '#f472b6' },
     ]
 
   const { data: documents, isLoading: docsLoading } = useQuery({ queryKey: ['documents'], queryFn: documentsApi.list })
@@ -343,16 +455,27 @@ export function AnalysePage() {
   const mutation = useMutation({
     mutationFn: async () => {
       if (!docId) throw new Error(t('analyse.selectDocError'))
-      switch (activeTool) {
-        case 'cv_analysis': return analysesApi.analyzeCV(docId, jobDesc || undefined, outputLanguage)
-        case 'cover_letter': return analysesApi.generateCoverLetter(docId, jobDesc, tone, outputLanguage)
-        case 'interview_prep': return analysesApi.interviewPrep(docId, jobDesc, numQuestions, outputLanguage)
-        case 'cv_job_match': return analysesApi.cvJobMatch(docId, jobDesc, outputLanguage)
+      if (activeTool === 'cold_email') {
+        const r = await analysesApi.generateColdEmail(docId, jobDesc, outputLanguage)
+        return { _type: 'cold_email' as const, data: r }
       }
+      const analysis = await (
+        activeTool === 'cv_analysis' ? analysesApi.analyzeCV(docId, jobDesc || undefined, outputLanguage) :
+        activeTool === 'cover_letter' ? analysesApi.generateCoverLetter(docId, jobDesc, tone, outputLanguage) :
+        activeTool === 'interview_prep' ? analysesApi.interviewPrep(docId, jobDesc, numQuestions, outputLanguage) :
+        analysesApi.cvJobMatch(docId, jobDesc, outputLanguage)
+      )
+      return { _type: 'analysis' as const, data: analysis }
     },
-    onSuccess: (data) => {
-      setResult(data)
-      qc.invalidateQueries({ queryKey: ['analyses'] })
+    onSuccess: (payload) => {
+      if (payload._type === 'cold_email') {
+        setColdEmailResult(payload.data as ColdEmailResult)
+        setResult(null)
+      } else {
+        setResult(payload.data as Analysis)
+        setColdEmailResult(null)
+        qc.invalidateQueries({ queryKey: ['analyses'] })
+      }
       toast.success(t('analyse.analysisComplete'))
       fireConfetti()
       setTimeout(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150)
@@ -391,13 +514,13 @@ export function AnalysePage() {
       {/* Tool selector + form — only shown when user has documents */}
       {(docsLoading || hasDocuments) && (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-stretch">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 items-stretch">
             {TOOLS.map(({ id, label, desc, icon: Icon, color, bg, accent }) => {
               const isActive = activeTool === id
               return (
                 <button
                   key={id}
-                  onClick={() => { setActiveTool(id); setResult(null) }}
+                  onClick={() => { setActiveTool(id); setResult(null); setColdEmailResult(null) }}
                   className={clsx(
                     'text-left p-4 rounded-2xl border transition-all duration-200 flex flex-col',
                     isActive ? 'ring-1' : 'border-edge bg-surface-1 hover:bg-surface-2',
@@ -437,10 +560,13 @@ export function AnalysePage() {
               </Select>
             </div>
 
-            <div>
-              <FieldLabel hint={needsJobDesc ? t('analyse.required') : t('analyse.optionalHint')}>
-                {t('analyse.jobDescription')}
-              </FieldLabel>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <FieldLabel hint={needsJobDesc ? t('analyse.required') : t('analyse.optionalHint')}>
+                  {t('analyse.jobDescription')}
+                </FieldLabel>
+                <UrlExtractor onExtracted={(text) => setJobDesc(text)} />
+              </div>
               <Textarea
                 value={jobDesc}
                 onChange={setJobDesc}
@@ -512,6 +638,17 @@ export function AnalysePage() {
               transition={{ duration: 0.4, ease: [0.34, 1.56, 0.64, 1] }}
             >
               <AnalysisResult analysis={result} />
+            </motion.div>
+          )}
+          {coldEmailResult && (
+            <motion.div
+              key="cold-email"
+              initial={{ opacity: 0, y: 24, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.4, ease: [0.34, 1.56, 0.64, 1] }}
+            >
+              <ColdEmailResultView result={coldEmailResult} />
             </motion.div>
           )}
         </AnimatePresence>

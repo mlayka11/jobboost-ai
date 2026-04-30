@@ -195,6 +195,46 @@ class RunCodeRequest(BaseModel):
         return v
 
 
+class ExtractJobRequest(BaseModel):
+    url: str
+    output_language: str = "en"
+
+    @field_validator("url")
+    @classmethod
+    def valid_url(cls, v: str) -> str:
+        v = v.strip()
+        if not v.startswith(("http://", "https://")):
+            raise ValueError("URL must start with http:// or https://")
+        if len(v) > 2000:
+            raise ValueError("URL is too long")
+        return v
+
+    @field_validator("output_language")
+    @classmethod
+    def valid_lang(cls, v: str) -> str:
+        return _validate_output_language(v)
+
+
+class ColdEmailRequest(BaseModel):
+    document_id: UUID
+    job_description: str
+    output_language: str = "en"
+
+    @field_validator("job_description")
+    @classmethod
+    def not_empty(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("Job description is required")
+        if len(v) > 5000:
+            raise ValueError("Job description must be under 5000 characters")
+        return v
+
+    @field_validator("output_language")
+    @classmethod
+    def valid_lang(cls, v: str) -> str:
+        return _validate_output_language(v)
+
+
 class AnalysisOut(BaseModel):
     id: UUID
     analysis_type: AnalysisType

@@ -11,7 +11,7 @@ import { SkeletonCard, SkeletonRow } from '../components/ui/Skeleton'
 import { CountUp } from '../components/ui/CountUp'
 import {
   Briefcase, FileText, History, MessageSquare,
-  Upload, Zap, ArrowRight, Star, TrendingUp, Sparkles, Users,
+  Upload, Zap, ArrowRight, Star, TrendingUp, Sparkles, Users, BarChart2,
 } from 'lucide-react'
 import { SpotlightCard } from '../components/ui/SpotlightCard'
 
@@ -76,6 +76,7 @@ export function DashboardPage() {
 
   const { data: stats, isLoading: statsLoading } = useQuery({ queryKey: ['userStats'], queryFn: usersApi.stats })
   const { data: analyses, isLoading: analysesLoading } = useQuery({ queryKey: ['analyses'], queryFn: () => analysesApi.list(0, 5) })
+  const { data: scoreHistory } = useQuery({ queryKey: ['cvScoreHistory'], queryFn: () => analysesApi.cvScoreHistory(20) })
 
   const recentAnalyses = analyses?.slice(0, 5) ?? []
   const dateFmt = (iso: string) =>
@@ -101,6 +102,7 @@ export function DashboardPage() {
     { to: '/interview-sim', icon: MessageSquare, accent: '#34d399', title: t('dashboard.mockInterview'),  desc: t('dashboard.mockInterviewDesc'),  btn: t('dashboard.practice'),     variant: 'outline'  as const },
     { to: '/applications',       icon: Briefcase, accent: '#fbbf24', title: t('dashboard.applications'),        desc: t('dashboard.applicationsDesc'),          btn: t('common.viewAll'),          variant: 'outline' as const },
     { to: '/interview-reports',  icon: Users,     accent: '#60a5fa', title: t('nav.interviewReports'),          desc: t('nav.interviewReportsDesc'),            btn: t('nav.viewReports'),         variant: 'outline' as const },
+    { to: '/skill-gaps',         icon: TrendingUp, accent: '#34d399', title: t('nav.skillGaps', 'Skill Gaps'),  desc: 'See which skills are most missing',      btn: 'Analyse',                    variant: 'outline' as const },
   ]
 
   const barColors: Record<string, string> = {
@@ -285,11 +287,55 @@ export function DashboardPage() {
         </Card>
       </div>
 
+      {/* CV Score History */}
+      {(scoreHistory?.history?.length ?? 0) > 1 && (
+        <Card className="p-6">
+          <div className="flex items-center justify-between mb-5">
+            <div className="flex items-center gap-2">
+              <BarChart2 className="h-4 w-4 text-brand-400" />
+              <h2 className="text-xs font-bold text-white/35 uppercase tracking-widest">CV Score History</h2>
+            </div>
+            <Link to="/history" className="text-xs text-brand-400 hover:text-brand-300 flex items-center gap-1 transition-colors font-medium">
+              {t('common.viewAll')} <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+          <div className="flex items-end gap-1.5 h-20">
+            {scoreHistory!.history.map((point, i) => {
+              const color = point.score >= 75 ? '#34d399' : point.score >= 50 ? '#fbbf24' : '#f87171'
+              const heightPct = Math.max(8, point.score)
+              const isLast = i === scoreHistory!.history.length - 1
+              return (
+                <div key={point.analysis_id} className="flex-1 flex flex-col items-center gap-1 group relative" title={`Score: ${point.score}/100\n${new Date(point.date).toLocaleDateString()}`}>
+                  {isLast && (
+                    <span className="absolute -top-5 text-[10px] font-bold tabular-nums" style={{ color }}>{point.score}</span>
+                  )}
+                  <motion.div
+                    initial={{ height: 0 }}
+                    animate={{ height: `${heightPct}%` }}
+                    transition={{ duration: 0.6, delay: i * 0.04, ease: 'easeOut' }}
+                    className="w-full rounded-t-sm min-h-[3px]"
+                    style={{ background: color, opacity: isLast ? 1 : 0.5 }}
+                  />
+                </div>
+              )
+            })}
+          </div>
+          <div className="flex items-center justify-between mt-2">
+            <span className="text-[10px] text-white/20">
+              {new Date(scoreHistory!.history[0].date).toLocaleDateString()}
+            </span>
+            <span className="text-[10px] text-white/20">
+              {new Date(scoreHistory!.history[scoreHistory!.history.length - 1].date).toLocaleDateString()}
+            </span>
+          </div>
+        </Card>
+      )}
+
       {/* Quick actions */}
       <div>
         <h2 className="text-xs font-bold text-white/35 uppercase tracking-widest mb-4">{t('dashboard.quickActions')}</h2>
         <motion.div variants={stagger} initial="hidden" animate="show"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
           onMouseMove={spotMove} onMouseLeave={spotLeave}>
           {actions.map(({ to, icon: Icon, accent, title, desc, btn, variant }) => (
             <motion.div key={to} variants={fadeUp} data-sc

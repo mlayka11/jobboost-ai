@@ -8,7 +8,7 @@ import type { Application, ApplicationStatus } from '../types'
 import toast from 'react-hot-toast'
 import {
   Building2, ExternalLink, Plus, Trash2, X, Pencil,
-  Briefcase, ChevronDown, LayoutList, Kanban,
+  Briefcase, ChevronDown, LayoutList, Kanban, Bell,
 } from 'lucide-react'
 import { SkeletonRow } from '../components/ui/Skeleton'
 import { clsx } from 'clsx'
@@ -112,6 +112,7 @@ function ApplicationModal({ initial, onClose }: { initial?: Application | null; 
     status: initial?.status ?? 'saved',
     notes: initial?.notes ?? '',
     applied_at: initial?.applied_at ? initial.applied_at.slice(0, 10) : '',
+    follow_up_date: initial?.follow_up_date ? initial.follow_up_date.slice(0, 10) : '',
   })
 
   const setField = (k: keyof ApplicationCreate, v: string) => setForm((f) => ({ ...f, [k]: v }))
@@ -169,6 +170,10 @@ function ApplicationModal({ initial, onClose }: { initial?: Application | null; 
             </div>
           </div>
           <div>
+            <FieldLabel>Follow-up reminder date</FieldLabel>
+            <RawInput type="date" value={form.follow_up_date ?? ''} onChange={(v) => setField('follow_up_date', v)} />
+          </div>
+          <div>
             <FieldLabel>{t('applications.notes')}</FieldLabel>
             <textarea rows={3} value={form.notes ?? ''} onChange={(e) => setField('notes', e.target.value)}
               placeholder={t('applications.notesPlaceholder')}
@@ -222,6 +227,23 @@ function KanbanCard({ app, onEdit, onDelete }: {
       {app.notes && (
         <p className="text-xs text-white/30 leading-relaxed line-clamp-2">{app.notes}</p>
       )}
+
+      {app.follow_up_date && (() => {
+        const due = new Date(app.follow_up_date)
+        const today = new Date()
+        const daysUntil = Math.ceil((due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
+        const overdue = daysUntil < 0
+        const dueSoon = daysUntil >= 0 && daysUntil <= 3
+        if (overdue || dueSoon) {
+          return (
+            <div className={`flex items-center gap-1 text-xs ${overdue ? 'text-red-400' : 'text-amber-400'}`}>
+              <Bell className="h-3 w-3" />
+              {overdue ? `Follow-up overdue (${Math.abs(daysUntil)}d ago)` : `Follow-up in ${daysUntil}d`}
+            </div>
+          )
+        }
+        return null
+      })()}
 
       <div className="flex items-center justify-between pt-0.5">
         <span className="text-xs text-white/20">

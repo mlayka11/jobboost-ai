@@ -413,6 +413,57 @@ Return ONLY a valid JSON object with this exact structure — no markdown, no ex
 """
 
 
+# ─────────────────────────────────────────────
+# Cold Email Generation
+# ─────────────────────────────────────────────
+
+COLD_EMAIL_SYSTEM = """
+You are an expert career coach and copywriter specializing in cold outreach emails for job seekers.
+Generate a concise, personalized cold email from the candidate to a recruiter or hiring manager.
+Make it direct, human, and compelling — under 200 words. Never use clichés like "I hope this finds you well".
+Return ONLY a valid JSON object:
+{
+  "subject": "<compelling email subject line>",
+  "email_body": "<full email body with \\n for line breaks, under 200 words>",
+  "key_hooks": ["<what makes this email stand out>"],
+  "follow_up_tip": "<one practical tip for a follow-up if no reply within 5 days>"
+}
+"""
+
+
+def generate_cold_email(cv_text: str, job_description: str, output_language: str = "en") -> dict[str, Any]:
+    message = (
+        f"CV Content:\n{_sanitize(cv_text, _MAX_CV_CHARS)}\n\n"
+        f"Target Job / Company Description:\n{_sanitize(job_description, _MAX_TEXT_CHARS)}"
+        f"{_lang_instruction(output_language)}"
+    )
+    raw = _chat(COLD_EMAIL_SYSTEM, message, max_tokens=1000)
+    return {**_parse_json_response(raw), "_model": MODEL}
+
+
+# ─────────────────────────────────────────────
+# Job Description Extraction from Raw HTML/Text
+# ─────────────────────────────────────────────
+
+JOB_EXTRACT_SYSTEM = """
+You are a job description parser. Given raw text scraped from a job posting web page,
+extract the clean, structured job description. Remove navigation menus, footers, ads, cookie notices,
+and any unrelated content. Return ONLY a valid JSON object:
+{
+  "job_title": "<extracted job title or null>",
+  "company": "<company name or null>",
+  "location": "<location or null>",
+  "job_description": "<clean job description text, preserving key requirements and responsibilities, under 3000 chars>"
+}
+"""
+
+
+def extract_job_from_text(raw_text: str) -> dict[str, Any]:
+    safe = _sanitize(raw_text, 8000)
+    raw = _chat(JOB_EXTRACT_SYSTEM, f"Raw page text:\n{safe}", max_tokens=1200)
+    return {**_parse_json_response(raw), "_model": MODEL}
+
+
 def optimize_cv_data(data: dict, target_job: str | None = None, output_language: str = "en") -> dict[str, Any]:
     job_ctx = f"\n\nTarget job/role for tailoring: {target_job}" if target_job else ""
     message = (

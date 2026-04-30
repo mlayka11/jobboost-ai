@@ -13,6 +13,7 @@ class ApplicationCreate(BaseModel):
     status: ApplicationStatus = ApplicationStatus.SAVED
     notes: str | None = None
     applied_at: datetime | None = None
+    follow_up_date: datetime | None = None
 
     @field_validator("company_name", "job_title")
     @classmethod
@@ -22,7 +23,7 @@ class ApplicationCreate(BaseModel):
             raise ValueError("Field cannot be empty")
         return v
 
-    @field_validator("applied_at", mode="before")
+    @field_validator("applied_at", "follow_up_date", mode="before")
     @classmethod
     def coerce_empty_date(cls, v: object) -> object:
         if v == "" or v == "null":
@@ -44,6 +45,7 @@ class ApplicationUpdate(BaseModel):
     status: ApplicationStatus | None = None
     notes: str | None = None
     applied_at: datetime | None = None
+    follow_up_date: datetime | None = None
 
     @field_validator("company_name", "job_title")
     @classmethod
@@ -54,7 +56,7 @@ class ApplicationUpdate(BaseModel):
                 raise ValueError("Field cannot be empty")
         return v
 
-    @field_validator("applied_at", mode="before")
+    @field_validator("applied_at", "follow_up_date", mode="before")
     @classmethod
     def coerce_empty_date(cls, v: object) -> object:
         if v == "" or v == "null":
@@ -78,6 +80,7 @@ class ApplicationOut(BaseModel):
     status: ApplicationStatus
     notes: str | None = None
     applied_at: datetime | None = None
+    follow_up_date: datetime | None = None
     created_at: datetime
     updated_at: datetime
 

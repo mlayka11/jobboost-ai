@@ -10,15 +10,21 @@ An AI-powered job application assistant platform built as part of the SMART/AGIR
 |---|---|
 | **CV Builder** | 5-step wizard to build a professional CV from scratch — AI-optimised, exportable as PDF or DOCX |
 | **CV Analysis** | Score 0–100 with strengths, weaknesses, keyword gaps, and action items |
+| **CV Score History** | Dashboard chart tracking your CV score improvements over time |
 | **Cover Letter Generator** | Tailored cover letter from your CV + job description in seconds |
 | **Job Match Score** | ATS-style compatibility score between your CV and a job posting |
+| **Job URL Extraction** | Paste any job posting URL — AI extracts the description automatically (SSRF-protected) |
+| **Cold Email Generator** | AI-crafted cold outreach email from your CV and a target job/company description |
 | **Interview Preparation** | Personalised questions with tips and answer structure hints |
 | **Mock Interview** | Live Q&A with AI-evaluated answers and per-question coaching |
-| **Multi-language Output** | All AI results available in 7 languages (EN, FR, ES, DE, AR, PT, IT) |
-| **Document Manager** | Upload and manage CVs and cover letters (PDF or DOCX, max 5 MB) |
-| **Application Tracker** | Pipeline: Saved → Applied → Phone Screen → Interview → Offer |
+| **Skill Gap Tracker** | Aggregates missing skills across all your job-match analyses — ranked by frequency |
+| **Application Tracker** | Kanban pipeline: Saved → Applied → Phone Screen → Interview → Offer, with follow-up reminder dates |
 | **Interview Reports** | Community-driven interview experience sharing — search by company or position, post anonymously |
+| **Public Interview Feed** | Browse community interview reports without an account at `/interviews` |
 | **Analysis History** | Paginated, filterable history of every past AI result |
+| **Document Manager** | Upload and manage CVs and cover letters (PDF or DOCX, max 5 MB) |
+| **Command Palette** | ⌘K / Ctrl+K quick-navigate to any page from anywhere in the app |
+| **Multi-language Output** | All AI results available in 7 languages (EN, FR, ES, DE, AR, PT, IT) |
 | **Export / Print** | Print any analysis result directly from the browser |
 | **Password Reset** | Email-based reset flow (SMTP-configurable, dev mode shows link in UI) |
 | **Delete Account** | Permanent account + data deletion with confirmation |
@@ -37,7 +43,9 @@ An AI-powered job application assistant platform built as part of the SMART/AGIR
 | Auth | JWT (30-min access + 7-day silent refresh) · bcrypt |
 | AI | Mistral AI (`mistral-small-latest`) |
 | State | Zustand (auth) · TanStack Query (server cache) |
+| Animations | Framer Motion |
 | PDF / DOCX | reportlab · python-docx |
+| HTML scraping | httpx · BeautifulSoup4 · lxml |
 | Rate limiting | SlowAPI — 5/min AI · 10/min uploads · 200/min global |
 | Email | SMTP (configurable) — falls back to dev-mode URL logging |
 | Containerisation | Docker · Docker Compose |
@@ -83,15 +91,22 @@ PLD-SMART/
 │   │   ├── models/               # SQLAlchemy ORM (User, Document, Analysis, Application, SavedCV, InterviewReport)
 │   │   ├── schemas/              # Pydantic request / response schemas
 │   │   └── services/             # ai_service, cv_service, file_service, email_service
-│   ├── alembic/versions/         # DB migrations
-│   ├── tests/                    # pytest suite (auth, users, analyses, documents)
+│   ├── alembic/versions/         # DB migrations (0001 → 0007)
+│   ├── tests/                    # pytest suite (auth, users, analyses, documents, applications, …)
 │   └── requirements.txt
 ├── frontend/
 │   └── src/
-│       ├── api/                  # Axios clients (analyses, cvBuilder, documents, …)
-│       ├── components/           # Layout, Navbar, ErrorBoundary, OutputLanguageSelect, UI primitives
+│       ├── api/                  # Axios clients (analyses, cvBuilder, documents, applications, interviewReports, …)
+│       ├── components/           # Layout, Navbar, CommandPalette, ErrorBoundary, UI primitives
 │       ├── locales/              # en.json, fr.json
-│       ├── pages/                # All page components (CVBuilderPage, DashboardPage, …)
+│       ├── pages/                # All page components
+│       │   ├── LandingPage.tsx           # Unauthenticated marketing page
+│       │   ├── PublicInterviewsPage.tsx  # Public interview feed (no auth)
+│       │   ├── SkillGapsPage.tsx         # Skill gap tracker
+│       │   ├── DashboardPage.tsx         # Dashboard + CV score history chart
+│       │   ├── AnalysePage.tsx           # AI tools (CV, cover letter, cold email, job URL extract, …)
+│       │   ├── ApplicationsPage.tsx      # Kanban tracker with follow-up reminders
+│       │   └── …
 │       └── store/                # Zustand auth store
 ├── docker-compose.yml            # Base compose file
 ├── docker-compose.dev.yml        # Development overrides (hot reload)
@@ -258,16 +273,35 @@ Full interactive docs at `/docs` (Swagger UI) or `/redoc`.
 
 ### Analyses — `/api/v1/analyses`
 
-| Method | Path | Rate limit | Description |
-|---|---|---|---|
-| `POST` | `/cv` | 5/min | CV analysis |
-| `POST` | `/cover-letter` | 5/min | Cover letter generation |
-| `POST` | `/interview-prep` | 5/min | Interview question preparation |
-| `POST` | `/match` | 5/min | CV ↔ job description match score |
-| `POST` | `/evaluate-answer` | 5/min | Evaluate a mock interview answer |
-| `GET` | `/` | — | List analyses (paginated, filterable) |
-| `GET` | `/count` | — | Count analyses (filterable) |
-| `GET` | `/{id}` | — | Get single analysis |
+| Method | Path | Rate limit | Auth | Description |
+|---|---|---|---|---|
+| `POST` | `/cv` | 5/min | ✅ | CV analysis (score 0–100, strengths, gaps, action items) |
+| `POST` | `/cover-letter` | 5/min | ✅ | Cover letter generation |
+| `POST` | `/interview-prep` | 5/min | ✅ | Interview question preparation |
+| `POST` | `/match` | 5/min | ✅ | CV ↔ job description ATS match score |
+| `POST` | `/evaluate-answer` | 5/min | ✅ | Evaluate a mock interview answer |
+| `POST` | `/extract-job` | 5/min | ✅ | Fetch a job posting URL and extract structured description |
+| `POST` | `/cold-email` | 5/min | ✅ | Generate a cold outreach email from CV + job description |
+| `GET` | `/skill-gaps` | — | ✅ | Aggregate missing skills across all job-match analyses |
+| `GET` | `/cv-score-history` | — | ✅ | CV score over time (last N analyses, default 30) |
+| `GET` | `/` | — | ✅ | List analyses (paginated, filterable) |
+| `GET` | `/count` | — | ✅ | Count analyses (filterable) |
+| `GET` | `/{id}` | — | ✅ | Get single analysis |
+
+**`POST /extract-job` body:**
+```json
+{ "url": "https://jobs.example.com/senior-engineer-123" }
+```
+Fetches the page, strips HTML, and returns structured `{ title, company, description, requirements, … }`. Blocks localhost and RFC-1918 ranges (SSRF protection).
+
+**`POST /cold-email` body:**
+```json
+{
+  "document_id": "<uuid>",
+  "job_description": "We are looking for…",
+  "output_language": "en"
+}
+```
 
 ### CV Builder — `/api/v1/cv-builder`
 
@@ -280,24 +314,6 @@ Full interactive docs at `/docs` (Swagger UI) or `/redoc`.
 | `PUT` | `/saved/{id}` | — | ✅ | Update name or data of a saved CV |
 | `DELETE` | `/saved/{id}` | — | ✅ | Delete a saved CV |
 
-**`POST /optimize` body:**
-```json
-{
-  "data": { /* CVBuilderData object */ },
-  "target_job": "Senior Frontend Engineer",
-  "output_language": "en"
-}
-```
-
-**`POST /export` body:**
-```json
-{
-  "data": { /* CVBuilderData object */ },
-  "output_format": "pdf",
-  "template": "modern"
-}
-```
-
 `output_format`: `"pdf"` or `"docx"` — `template`: `"modern"`, `"classic"`, or `"minimal"`
 
 ### Applications — `/api/v1/applications`
@@ -306,14 +322,17 @@ Full interactive docs at `/docs` (Swagger UI) or `/redoc`.
 |---|---|---|
 | `POST` | `/` | Add application |
 | `GET` | `/` | List applications (optional `?status=` filter) |
-| `PATCH` | `/{id}` | Update status / notes / dates |
+| `PATCH` | `/{id}` | Update status / notes / dates / follow-up reminder |
 | `DELETE` | `/{id}` | Remove application |
+
+**Application fields include `follow_up_date`** — an optional ISO-8601 datetime for follow-up reminders. The UI displays overdue and due-soon indicators on Kanban cards.
 
 ### Interview Reports — `/api/v1/interview-reports`
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| `GET` | `/` | Optional | Search reports by `?company=` and/or `?job=` (case-insensitive); paginated with `skip`/`limit` |
+| `GET` | `/public` | ❌ | Browse reports without an account — respects `is_anonymous` flag |
+| `GET` | `/` | ✅ | Search reports by `?company=` and/or `?job=`; paginated |
 | `POST` | `/` | ✅ | Share a new interview experience |
 | `DELETE` | `/{id}` | ✅ | Delete own report (403 if not owner) |
 
@@ -336,11 +355,12 @@ Full interactive docs at `/docs` (Swagger UI) or `/redoc`.
 
 ## Security
 
-- **Magic-byte file validation** — MIME type detected from file content, not the browser's `Content-Type` header (prevents DOCX rejection on Windows and content spoofing)
+- **Magic-byte file validation** — MIME type detected from file content, not the browser's `Content-Type` header
 - **UUID stored filenames** — no user-controlled path ever reaches disk
+- **SSRF protection** — job URL extraction blocks localhost, 127.0.0.1, and all RFC-1918 ranges before making any outbound request
 - **Silent JWT refresh** — Axios interceptor queues concurrent requests during refresh, redirects to `/login` on failure with a session-expiry toast
 - **Rate limiting** — SlowAPI: 5/min on AI endpoints, 3/min on forgot-password, 10/min on uploads, 200/min global
-- **Timing-safe password check** — bcrypt via `passlib`; constant-time even on missing users (avoids timing-oracle email enumeration)
+- **Timing-safe password check** — bcrypt via `passlib`; constant-time even on missing users (avoids email enumeration)
 - **Security headers** — `X-Content-Type-Options`, `X-Frame-Options: DENY`, `X-XSS-Protection`, `Referrer-Policy`, `Strict-Transport-Security` (production only)
 - **Structured AI error handling** — Mistral 429 → HTTP 429; parse failures → HTTP 502; no raw stack traces
 - **Strict CORS** — only origins listed in `ALLOWED_ORIGINS`

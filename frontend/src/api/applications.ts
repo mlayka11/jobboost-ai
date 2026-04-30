@@ -8,6 +8,7 @@ export interface ApplicationCreate {
   status?: ApplicationStatus
   notes?: string
   applied_at?: string
+  follow_up_date?: string
 }
 
 export const applicationsApi = {

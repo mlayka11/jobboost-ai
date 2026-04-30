@@ -7,7 +7,7 @@ from app.api.deps import get_current_user
 from app.core.database import get_db
 from app.models.interview_report import InterviewReport
 from app.models.user import User
-from app.schemas.interview_report import InterviewReportCreate, InterviewReportOut
+from app.schemas.interview_report import InterviewReportCreate, InterviewReportOut, InterviewReportPublicOut
 
 router = APIRouter()
 
@@ -26,6 +26,44 @@ def _to_out(report: InterviewReport, current_user_id) -> InterviewReportOut:
         created_at=report.created_at,
         is_own=report.user_id == current_user_id,
     )
+
+
+@router.get("/public", response_model=list[InterviewReportPublicOut])
+def public_reports(
+    company: str = Query("", description="Company name (partial match)"),
+    job: str = Query("", description="Job title (partial match)"),
+    difficulty: str = Query("", description="Filter by difficulty"),
+    outcome: str = Query("", description="Filter by outcome"),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(30, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    """Public feed of interview reports — no authentication required."""
+    q = db.query(InterviewReport).join(InterviewReport.user)
+    if company.strip():
+        q = q.filter(InterviewReport.company_name.ilike(f"%{company.strip()}%"))
+    if job.strip():
+        q = q.filter(InterviewReport.job_title.ilike(f"%{job.strip()}%"))
+    if difficulty.strip():
+        q = q.filter(InterviewReport.difficulty == difficulty.strip())
+    if outcome.strip():
+        q = q.filter(InterviewReport.outcome == outcome.strip())
+
+    reports = q.order_by(InterviewReport.created_at.desc()).offset(skip).limit(limit).all()
+    return [
+        InterviewReportPublicOut(
+            id=r.id,
+            company_name=r.company_name,
+            job_title=r.job_title,
+            questions=r.questions,
+            difficulty=r.difficulty,
+            outcome=r.outcome,
+            interview_date=r.interview_date,
+            submitted_by=None if r.is_anonymous else (r.user.full_name if r.user else None),
+            created_at=r.created_at,
+        )
+        for r in reports
+    ]
 
 
 @router.get("/", response_model=list[InterviewReportOut])

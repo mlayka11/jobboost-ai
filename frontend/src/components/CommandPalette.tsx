@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import {
   Search, LayoutDashboard, FileText, Zap, Briefcase,
-  MessageSquare, History, User, Sparkles, Users, X, ArrowRight,
+  MessageSquare, History, User, Sparkles, Users, X, ArrowRight, TrendingUp,
 } from 'lucide-react'
 
 const NAV_ITEMS = [
@@ -15,6 +15,7 @@ const NAV_ITEMS = [
   { to: '/interview-sim',     icon: MessageSquare,    labelKey: 'nav.mockInterview',    accent: '#34d399' },
   { to: '/applications',      icon: Briefcase,        labelKey: 'nav.applications',     accent: '#fbbf24' },
   { to: '/interview-reports', icon: Users,            labelKey: 'nav.interviewReports', accent: '#60a5fa' },
+  { to: '/skill-gaps',        icon: TrendingUp,       labelKey: 'nav.skillGaps',        accent: '#34d399' },
   { to: '/history',           icon: History,          labelKey: 'nav.history',          accent: '#f87171' },
   { to: '/profile',           icon: User,             labelKey: 'nav.profile',          accent: '#818cf8' },
 ] as const

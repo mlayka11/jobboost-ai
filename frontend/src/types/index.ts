@@ -95,8 +95,56 @@ export interface Application {
   status: ApplicationStatus
   notes?: string
   applied_at?: string
+  follow_up_date?: string
   created_at: string
   updated_at: string
+}
+
+export interface SkillGap {
+  skill: string
+  frequency: number
+  percentage: number
+}
+
+export interface SkillGapsResult {
+  gaps: SkillGap[]
+  total_analyses: number
+}
+
+export interface CVScorePoint {
+  date: string
+  score: number
+  analysis_id: string
+}
+
+export interface CVScoreHistory {
+  history: CVScorePoint[]
+}
+
+export interface ExtractedJob {
+  job_title: string | null
+  company: string | null
+  location: string | null
+  job_description: string
+}
+
+export interface ColdEmailResult {
+  subject: string
+  email_body: string
+  key_hooks: string[]
+  follow_up_tip: string
+}
+
+export interface InterviewReportPublic {
+  id: string
+  company_name: string
+  job_title: string
+  questions: string[]
+  difficulty: string | null
+  outcome: string | null
+  interview_date: string | null
+  submitted_by: string | null
+  created_at: string
 }
 
 // ── CV Builder ────────────────────────────────────────────────────────────────

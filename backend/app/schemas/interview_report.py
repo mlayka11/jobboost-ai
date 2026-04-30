@@ -66,3 +66,17 @@ class InterviewReportOut(BaseModel):
     is_own: bool = False  # true if the current user submitted this report
 
     model_config = {"from_attributes": True}
+
+
+class InterviewReportPublicOut(BaseModel):
+    id: UUID
+    company_name: str
+    job_title: str
+    questions: list[str]
+    difficulty: str | None
+    outcome: str | None
+    interview_date: date | None
+    submitted_by: str | None
+    created_at: datetime
+
+    model_config = {"from_attributes": True}

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { interviewReportsApi, type InterviewReportCreate, type InterviewReport } from '../api/interviewReports'
 import { Button } from '../components/ui/Button'
@@ -6,7 +7,7 @@ import { Badge } from '../components/ui/Badge'
 import toast from 'react-hot-toast'
 import {
   Building2, Search, Plus, X, Trash2, ChevronDown,
-  Users, Calendar, MessageCircle,
+  Users, Calendar, MessageCircle, Globe,
 } from 'lucide-react'
 import { clsx } from 'clsx'
 
@@ -339,9 +340,18 @@ export function InterviewReportsPage() {
             Real questions shared by the community — search by company or position
           </p>
         </div>
-        <Button onClick={() => setShowModal(true)}>
-          <Plus className="h-4 w-4" /> Share mine
-        </Button>
+        <div className="flex items-center gap-2">
+          <Link
+            to="/interviews"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-white/50 hover:text-white border border-edge hover:border-white/20 transition-all"
+          >
+            <Globe className="h-3.5 w-3.5" />
+            Public feed
+          </Link>
+          <Button onClick={() => setShowModal(true)}>
+            <Plus className="h-4 w-4" /> Share mine
+          </Button>
+        </div>
       </div>
 
       {/* Search */}

@@ -1,5 +1,5 @@
 import { api } from './client'
-import type { Analysis, AnswerEvalResult } from '../types'
+import type { Analysis, AnswerEvalResult, ColdEmailResult, CVScoreHistory, ExtractedJob, SkillGapsResult } from '../types'
 
 export const analysesApi = {
   list: (skip = 0, limit = 20, analysis_type?: string) =>
@@ -59,4 +59,16 @@ export const analysesApi = {
     a.click()
     URL.revokeObjectURL(url)
   },
+
+  extractJobFromUrl: (url: string, output_language = 'en') =>
+    api.post<ExtractedJob>('/analyses/extract-job', { url, output_language }).then((r) => r.data),
+
+  generateColdEmail: (document_id: string, job_description: string, output_language = 'en') =>
+    api.post<ColdEmailResult>('/analyses/cold-email', { document_id, job_description, output_language }).then((r) => r.data),
+
+  skillGaps: () =>
+    api.get<SkillGapsResult>('/analyses/skill-gaps').then((r) => r.data),
+
+  cvScoreHistory: (limit = 30) =>
+    api.get<CVScoreHistory>('/analyses/cv-score-history', { params: { limit } }).then((r) => r.data),
 }

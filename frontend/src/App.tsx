@@ -25,6 +25,8 @@ import { ApplicationsPage } from './pages/ApplicationsPage'
 import { InterviewSimPage }     from './pages/InterviewSimPage'
 import { CVBuilderPage }         from './pages/CVBuilderPage'
 import { InterviewReportsPage }  from './pages/InterviewReportsPage'
+import { SkillGapsPage }         from './pages/SkillGapsPage'
+import { PublicInterviewsPage }  from './pages/PublicInterviewsPage'
 import { NotFoundPage }     from './pages/NotFoundPage'
 
 const queryClient = new QueryClient({
@@ -52,6 +54,7 @@ function AppRoutes() {
           <Route path="/register"        element={<RegisterPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password"  element={<ResetPasswordPage />} />
+          <Route path="/interviews"      element={<PublicInterviewsPage />} />
 
           <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>
@@ -62,6 +65,7 @@ function AppRoutes() {
               <Route path="/cv-builder"    element={<CVBuilderPage />} />
               <Route path="/interview-sim"       element={<InterviewSimPage />} />
               <Route path="/interview-reports"   element={<InterviewReportsPage />} />
+              <Route path="/skill-gaps"          element={<SkillGapsPage />} />
               <Route path="/history"      element={<HistoryPage />} />
               <Route path="/profile"      element={<ProfilePage />} />
             </Route>
