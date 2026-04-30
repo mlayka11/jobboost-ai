@@ -1,6 +1,6 @@
 # JobBoost AI
 
-An AI-powered job application assistant platform built as part of the SMART/AGIR academic project.
+An AI-powered job application assistant platform built as part of the SMART academic project.
 
 ---
 
