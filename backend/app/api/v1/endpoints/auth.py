@@ -24,7 +24,7 @@ from app.core.security import (
     verify_token_hash,
 )
 from app.models.user import User
-from app.schemas.user import AccessTokenOut, LoginRequest, UserCreate, UserOut
+from app.schemas.user import AccessTokenOut, LoginRequest, TokenPair, UserCreate, UserOut
 
 logger = logging.getLogger(__name__)
 
@@ -81,7 +81,7 @@ def register(request: Request, body: UserCreate, db: Session = Depends(get_db)):
     return user
 
 
-@router.post("/login", response_model=AccessTokenOut)
+@router.post("/login", response_model=TokenPair)
 @limiter.limit("10/minute")
 def login(
     request: Request,
@@ -99,7 +99,7 @@ def login(
     db.commit()
 
     _set_refresh_cookie(response, refresh)
-    return AccessTokenOut(access_token=create_access_token(str(user.id)))
+    return TokenPair(access_token=create_access_token(str(user.id)), refresh_token=refresh)
 
 
 @router.post("/refresh", response_model=AccessTokenOut)

@@ -124,12 +124,16 @@ class TestPasswordReset:
 
     def test_forgot_then_reset_full_flow(self, client, db, test_user):
         # Request reset
-        client.post("/api/v1/auth/forgot-password", json={"email": "testuser@example.com"})
-
-        # Refresh the user from DB to get the token
-        db.refresh(test_user)
-        token = test_user.reset_token
-        assert token is not None
+        resp = client.post("/api/v1/auth/forgot-password", json={"email": "testuser@example.com"})
+        
+        # Extract the raw token from the debug_url
+        assert resp.status_code == 202
+        data = resp.json()
+        assert "debug_url" in data, "debug_url not found in response"
+        
+        # Extract token from URL: http://localhost:5173/reset-password?token=<TOKEN>
+        debug_url = data["debug_url"]
+        token = debug_url.split("token=")[1]
 
         # Use the token to reset
         resp = client.post("/api/v1/auth/reset-password", json={
