@@ -14,6 +14,7 @@ class AnalysisType(str, PyEnum):
     COVER_LETTER = "cover_letter"
     INTERVIEW_PREP = "interview_prep"
     CV_JOB_MATCH = "cv_job_match"
+    JOB_EXTRACTION = "job_extraction"
 
 
 class Analysis(Base):

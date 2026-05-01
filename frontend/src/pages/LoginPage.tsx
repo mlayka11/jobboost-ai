@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
@@ -17,12 +17,11 @@ export function LoginPage() {
   const navigate                = useNavigate()
   const { t }                   = useTranslation()
 
-  useEffect(() => {
-    if (sessionStorage.getItem('session_expired')) {
-      sessionStorage.removeItem('session_expired')
-      toast('Your session expired. Please sign in again.', { icon: '🔒' })
-    }
-  }, [])
+  const [sessionExpired] = useState(() => {
+    const expired = !!sessionStorage.getItem('session_expired')
+    if (expired) sessionStorage.removeItem('session_expired')
+    return expired
+  })
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -102,6 +101,13 @@ export function LoginPage() {
           <div className="p-8 rounded-2xl border border-white/[0.07]" style={{ background: '#0d0b1e' }}>
             <h1 className="text-2xl font-black text-white mb-1.5">{t('login.welcomeBack')}</h1>
             <p className="text-white/35 text-sm mb-8">{t('login.signInSub')}</p>
+
+            {sessionExpired && (
+              <div className="flex items-start gap-3 rounded-xl bg-amber-500/10 border border-amber-500/20 px-4 py-3 mb-6">
+                <span className="text-amber-400 leading-none mt-0.5">🔒</span>
+                <p className="text-sm text-amber-200/80">Your session expired. Please sign in again.</p>
+              </div>
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-5">
               <Input label={t('common.email')} type="email" placeholder={t('login.emailPlaceholder')}

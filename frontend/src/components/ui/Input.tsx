@@ -11,7 +11,7 @@ export function Input({ label, error, className, id, ...props }: Props) {
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
-        <label htmlFor={inputId} className="text-xs font-semibold text-white/45 uppercase tracking-widest">
+        <label htmlFor={inputId} className="text-sm font-semibold text-white/60 uppercase tracking-widest">
           {label}
         </label>
       )}

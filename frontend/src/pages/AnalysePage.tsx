@@ -17,6 +17,7 @@ import { clsx } from 'clsx'
 import type { AxiosError } from 'axios'
 
 function fireConfetti() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   confetti({
     particleCount: 120,
     spread: 80,
@@ -521,8 +522,10 @@ export function AnalysePage() {
                 <button
                   key={id}
                   onClick={() => { setActiveTool(id); setResult(null); setColdEmailResult(null) }}
+                  disabled={mutation.isPending}
                   className={clsx(
                     'text-left p-4 rounded-2xl border transition-all duration-200 flex flex-col',
+                    'disabled:opacity-40 disabled:cursor-not-allowed',
                     isActive ? 'ring-1' : 'border-edge bg-surface-1 hover:bg-surface-2',
                   )}
                   style={isActive ? {

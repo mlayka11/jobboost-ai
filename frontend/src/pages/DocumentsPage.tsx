@@ -197,7 +197,7 @@ export function DocumentsPage() {
             </div>
           ) : !documents?.length ? (
             <div className="py-16 text-center">
-              <FolderOpen className="h-10 w-10 text-white/10 mx-auto mb-3" />
+              <FolderOpen className="h-10 w-10 text-white/20 mx-auto mb-3" />
               <p className="text-white/40 text-sm">{t('documents.noDocumentsYet')}</p>
               <p className="text-white/25 text-xs mt-1">{t('documents.noDocumentsSub')}</p>
             </div>

@@ -122,12 +122,13 @@ def evaluate_answer(
     return result
 
 
-@router.post("/extract-job")
+@router.post("/extract-job", status_code=status.HTTP_201_CREATED)
 @limiter.limit("10/minute")
 def extract_job_description(
     request: Request,
     body: ExtractJobRequest,
     current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     _BLOCKED = ("localhost", "127.0.0.1", "0.0.0.0", "169.254.", "10.", "192.168.", "172.")
     host = body.url.split("/")[2].split(":")[0].lower()
@@ -155,5 +156,16 @@ def extract_job_description(
     raw_text = soup.get_text(separator="\n", strip=True)
 
     result = ai_service.extract_job_from_text(raw_text)
-    result.pop("_model", None)
+    _check_parse_error(result)
+    model_used = result.pop("_model", "unknown")
+    analysis = Analysis(
+        user_id=current_user.id,
+        document_id=None,
+        analysis_type=AnalysisType.JOB_EXTRACTION,
+        job_description=body.url,
+        result=dict(result),
+        model_used=model_used,
+    )
+    db.add(analysis)
+    db.commit()
     return result

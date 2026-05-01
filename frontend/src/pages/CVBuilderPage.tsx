@@ -231,6 +231,19 @@ export function CVBuilderPage() {
         })}
       </div>
 
+      {/* Progress bar */}
+      <div className="space-y-1.5 -mt-3">
+        <div className="h-1 w-full rounded-full bg-white/[0.06] overflow-hidden">
+          <div
+            className="h-full rounded-full bg-brand-500 transition-all duration-300"
+            style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
+          />
+        </div>
+        <p className="text-xs text-white/30 sm:hidden text-center">
+          Step {step + 1} of {STEPS.length}
+        </p>
+      </div>
+
       {/* Step content */}
       <AnimatePresence mode="wait">
         <motion.div

@@ -76,7 +76,7 @@ export function ApplicationsPage() {
       ) : viewMode === 'kanban' ? (
         applications.length === 0 ? (
           <div className="rounded-2xl bg-surface-1 border border-edge py-20 text-center">
-            <Briefcase className="h-10 w-10 text-white/10 mx-auto mb-3" />
+            <Briefcase className="h-10 w-10 text-white/20 mx-auto mb-3" />
             <p className="text-white/40 text-sm">{t('applications.noApplicationsYet')}</p>
             <button onClick={() => setModal('new')}
               className="mt-4 text-brand-400 text-sm hover:text-brand-300 transition-colors">
@@ -122,7 +122,7 @@ export function ApplicationsPage() {
           <div className="rounded-2xl bg-surface-1 border border-edge overflow-hidden">
             {filtered.length === 0 ? (
               <div className="py-16 text-center">
-                <Briefcase className="h-10 w-10 text-white/10 mx-auto mb-3" />
+                <Briefcase className="h-10 w-10 text-white/20 mx-auto mb-3" />
                 <p className="text-white/40 text-sm">
                   {filter === 'all'
                     ? t('applications.noApplicationsYet')
