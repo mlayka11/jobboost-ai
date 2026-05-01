@@ -277,16 +277,54 @@ Full interactive docs at `/docs` (Swagger UI) or `/redoc`.
 |---|---|---|---|---|
 | `POST` | `/cv` | 5/min | ✅ | CV analysis (score 0–100, strengths, gaps, action items) |
 | `POST` | `/cover-letter` | 5/min | ✅ | Cover letter generation |
-| `POST` | `/interview-prep` | 5/min | ✅ | Interview question preparation |
+| `POST` | `/interview-prep` | 5/min | ✅ | Interview question preparation from CV + job description |
 | `POST` | `/match` | 5/min | ✅ | CV ↔ job description ATS match score |
-| `POST` | `/evaluate-answer` | 5/min | ✅ | Evaluate a mock interview answer |
-| `POST` | `/extract-job` | 5/min | ✅ | Fetch a job posting URL and extract structured description |
 | `POST` | `/cold-email` | 5/min | ✅ | Generate a cold outreach email from CV + job description |
+| `POST` | `/technical-interview` | 5/min | ✅ | Topic-based interview questions (no CV required) |
+| `POST` | `/coding-challenge` | 5/min | ✅ | Generate a coding challenge by topic and difficulty |
+| `POST` | `/run-code` | 10/min | ✅ | Execute code in a sandbox (Python, JS, Java, C++) |
+| `POST` | `/evaluate-code` | 5/min | ✅ | AI evaluation of a submitted code solution |
+| `POST` | `/evaluate-answer` | 5/min | ✅ | Evaluate a mock interview answer |
+| `POST` | `/extract-job` | 10/min | ✅ | Fetch a job posting URL and extract structured description |
 | `GET` | `/skill-gaps` | — | ✅ | Aggregate missing skills across all job-match analyses |
 | `GET` | `/cv-score-history` | — | ✅ | CV score over time (last N analyses, default 30) |
 | `GET` | `/` | — | ✅ | List analyses (paginated, filterable) |
 | `GET` | `/count` | — | ✅ | Count analyses (filterable) |
 | `GET` | `/{id}` | — | ✅ | Get single analysis |
+| `GET` | `/{id}/export/latex` | — | ✅ | Export a cover letter analysis as a downloadable LaTeX file |
+
+**`POST /technical-interview` body:**
+```json
+{
+  "topic": "System Design",
+  "context": "FAANG interview",
+  "num_questions": 5,
+  "output_language": "en"
+}
+```
+
+**`POST /coding-challenge` body:**
+```json
+{ "topic": "arrays", "difficulty": "medium" }
+```
+`difficulty`: `"easy"`, `"medium"`, or `"hard"`
+
+**`POST /run-code` body:**
+```json
+{ "code": "print('hello')", "language": "python", "stdin": "" }
+```
+`language`: `"python"`, `"javascript"`, `"java"`, or `"cpp"`
+
+**`POST /evaluate-code` body:**
+```json
+{
+  "problem_title": "Two Sum",
+  "problem_description": "Find two numbers that add up to target.",
+  "code": "def two_sum(nums, target): ...",
+  "language": "python",
+  "execution_result": { "stdout": "[0,1]", "exit_code": 0 }
+}
+```
 
 **`POST /extract-job` body:**
 ```json
