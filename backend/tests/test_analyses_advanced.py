@@ -66,8 +66,8 @@ MOCK_COVER_LETTER_RESULT = {
 
 class TestCoverLetter:
     def test_generate_success(self, client, auth_headers, cv_doc):
-        with patch("app.api.v1.endpoints.analyses.ai_service.generate_cover_letter", return_value=MOCK_COVER_LETTER_RESULT), \
-             patch("app.api.v1.endpoints.analyses.extract_text_from_file", return_value="My CV content here"):
+        with patch("app.api.v1.endpoints.analyses.cv_analyses.ai_service.generate_cover_letter", return_value=MOCK_COVER_LETTER_RESULT), \
+             patch("app.api.v1.endpoints.analyses.cv_analyses.extract_text_from_file", return_value="My CV content here"):
             resp = client.post("/api/v1/analyses/cover-letter", json={
                 "document_id": str(cv_doc.id),
                 "job_description": "We are looking for a FastAPI developer.",
@@ -84,7 +84,7 @@ class TestCoverLetter:
         assert resp.status_code in (401, 403)
 
     def test_generate_document_not_found(self, client, auth_headers):
-        with patch("app.api.v1.endpoints.analyses.extract_text_from_file", return_value="text"):
+        with patch("app.api.v1.endpoints.analyses.cv_analyses.extract_text_from_file", return_value="text"):
             resp = client.post("/api/v1/analyses/cover-letter", json={
                 "document_id": str(uuid.uuid4()),
                 "job_description": "Some job.",
@@ -92,7 +92,7 @@ class TestCoverLetter:
         assert resp.status_code == 404
 
     def test_generate_empty_text_returns_422(self, client, auth_headers, cv_doc):
-        with patch("app.api.v1.endpoints.analyses.extract_text_from_file", return_value="   "):
+        with patch("app.api.v1.endpoints.analyses.cv_analyses.extract_text_from_file", return_value="   "):
             resp = client.post("/api/v1/analyses/cover-letter", json={
                 "document_id": str(cv_doc.id),
                 "job_description": "Some job.",
@@ -100,8 +100,8 @@ class TestCoverLetter:
         assert resp.status_code == 422
 
     def test_generate_parse_error_returns_502(self, client, auth_headers, cv_doc):
-        with patch("app.api.v1.endpoints.analyses.ai_service.generate_cover_letter", return_value={"parse_error": "bad"}), \
-             patch("app.api.v1.endpoints.analyses.extract_text_from_file", return_value="CV text"):
+        with patch("app.api.v1.endpoints.analyses.cv_analyses.ai_service.generate_cover_letter", return_value={"parse_error": "bad"}), \
+             patch("app.api.v1.endpoints.analyses.cv_analyses.extract_text_from_file", return_value="CV text"):
             resp = client.post("/api/v1/analyses/cover-letter", json={
                 "document_id": str(cv_doc.id),
                 "job_description": "Some job.",
@@ -122,8 +122,8 @@ MOCK_INTERVIEW_PREP_RESULT = {
 
 class TestInterviewPrep:
     def test_generate_success(self, client, auth_headers, cv_doc):
-        with patch("app.api.v1.endpoints.analyses.ai_service.prepare_interview", return_value=MOCK_INTERVIEW_PREP_RESULT), \
-             patch("app.api.v1.endpoints.analyses.extract_text_from_file", return_value="My CV text"):
+        with patch("app.api.v1.endpoints.analyses.cv_analyses.ai_service.prepare_interview", return_value=MOCK_INTERVIEW_PREP_RESULT), \
+             patch("app.api.v1.endpoints.analyses.cv_analyses.extract_text_from_file", return_value="My CV text"):
             resp = client.post("/api/v1/analyses/interview-prep", json={
                 "document_id": str(cv_doc.id),
                 "job_description": "Backend role",
@@ -140,7 +140,7 @@ class TestInterviewPrep:
         assert resp.status_code in (401, 403)
 
     def test_document_not_found(self, client, auth_headers):
-        with patch("app.api.v1.endpoints.analyses.extract_text_from_file", return_value="text"):
+        with patch("app.api.v1.endpoints.analyses.cv_analyses.extract_text_from_file", return_value="text"):
             resp = client.post("/api/v1/analyses/interview-prep", json={
                 "document_id": str(uuid.uuid4()),
                 "job_description": "Backend role",
@@ -148,7 +148,7 @@ class TestInterviewPrep:
         assert resp.status_code == 404
 
     def test_empty_cv_text_returns_422(self, client, auth_headers, cv_doc):
-        with patch("app.api.v1.endpoints.analyses.extract_text_from_file", return_value=""):
+        with patch("app.api.v1.endpoints.analyses.cv_analyses.extract_text_from_file", return_value=""):
             resp = client.post("/api/v1/analyses/interview-prep", json={
                 "document_id": str(cv_doc.id),
                 "job_description": "Backend role",
@@ -156,8 +156,8 @@ class TestInterviewPrep:
         assert resp.status_code == 422
 
     def test_parse_error_returns_502(self, client, auth_headers, cv_doc):
-        with patch("app.api.v1.endpoints.analyses.ai_service.prepare_interview", return_value={"parse_error": "bad"}), \
-             patch("app.api.v1.endpoints.analyses.extract_text_from_file", return_value="CV text"):
+        with patch("app.api.v1.endpoints.analyses.cv_analyses.ai_service.prepare_interview", return_value={"parse_error": "bad"}), \
+             patch("app.api.v1.endpoints.analyses.cv_analyses.extract_text_from_file", return_value="CV text"):
             resp = client.post("/api/v1/analyses/interview-prep", json={
                 "document_id": str(cv_doc.id),
                 "job_description": "Backend role",
@@ -178,8 +178,8 @@ MOCK_MATCH_RESULT = {
 
 class TestCVJobMatch:
     def test_match_success(self, client, auth_headers, cv_doc):
-        with patch("app.api.v1.endpoints.analyses.ai_service.match_cv_to_job", return_value=MOCK_MATCH_RESULT), \
-             patch("app.api.v1.endpoints.analyses.extract_text_from_file", return_value="My CV content"):
+        with patch("app.api.v1.endpoints.analyses.cv_analyses.ai_service.match_cv_to_job", return_value=MOCK_MATCH_RESULT), \
+             patch("app.api.v1.endpoints.analyses.cv_analyses.extract_text_from_file", return_value="My CV content"):
             resp = client.post("/api/v1/analyses/match", json={
                 "document_id": str(cv_doc.id),
                 "job_description": "Looking for a Python/FastAPI developer with Docker.",
@@ -202,7 +202,7 @@ class TestCVJobMatch:
         assert resp.status_code == 404
 
     def test_match_empty_text_returns_422(self, client, auth_headers, cv_doc):
-        with patch("app.api.v1.endpoints.analyses.extract_text_from_file", return_value=""):
+        with patch("app.api.v1.endpoints.analyses.cv_analyses.extract_text_from_file", return_value=""):
             resp = client.post("/api/v1/analyses/match", json={
                 "document_id": str(cv_doc.id),
                 "job_description": "Some job.",
@@ -210,8 +210,8 @@ class TestCVJobMatch:
         assert resp.status_code == 422
 
     def test_match_parse_error_returns_502(self, client, auth_headers, cv_doc):
-        with patch("app.api.v1.endpoints.analyses.ai_service.match_cv_to_job", return_value={"parse_error": "oops"}), \
-             patch("app.api.v1.endpoints.analyses.extract_text_from_file", return_value="CV text"):
+        with patch("app.api.v1.endpoints.analyses.cv_analyses.ai_service.match_cv_to_job", return_value={"parse_error": "oops"}), \
+             patch("app.api.v1.endpoints.analyses.cv_analyses.extract_text_from_file", return_value="CV text"):
             resp = client.post("/api/v1/analyses/match", json={
                 "document_id": str(cv_doc.id),
                 "job_description": "Some job.",
@@ -231,7 +231,7 @@ MOCK_TOPIC_INTERVIEW_RESULT = {
 
 class TestTechnicalInterview:
     def test_topic_interview_success(self, client, auth_headers):
-        with patch("app.api.v1.endpoints.analyses.ai_service.prepare_topic_interview", return_value=MOCK_TOPIC_INTERVIEW_RESULT):
+        with patch("app.api.v1.endpoints.analyses.interview_code.ai_service.prepare_topic_interview", return_value=MOCK_TOPIC_INTERVIEW_RESULT):
             resp = client.post("/api/v1/analyses/technical-interview", json={
                 "topic": "Python",
                 "num_questions": 1,
@@ -243,7 +243,7 @@ class TestTechnicalInterview:
         assert resp.status_code in (401, 403)
 
     def test_topic_interview_with_context(self, client, auth_headers):
-        with patch("app.api.v1.endpoints.analyses.ai_service.prepare_topic_interview", return_value=MOCK_TOPIC_INTERVIEW_RESULT):
+        with patch("app.api.v1.endpoints.analyses.interview_code.ai_service.prepare_topic_interview", return_value=MOCK_TOPIC_INTERVIEW_RESULT):
             resp = client.post("/api/v1/analyses/technical-interview", json={
                 "topic": "Algorithms",
                 "context": "FAANG interview",
@@ -252,7 +252,7 @@ class TestTechnicalInterview:
         assert resp.status_code == 201
 
     def test_topic_interview_parse_error_returns_502(self, client, auth_headers):
-        with patch("app.api.v1.endpoints.analyses.ai_service.prepare_topic_interview", return_value={"parse_error": "bad"}):
+        with patch("app.api.v1.endpoints.analyses.interview_code.ai_service.prepare_topic_interview", return_value={"parse_error": "bad"}):
             resp = client.post("/api/v1/analyses/technical-interview", json={
                 "topic": "Python",
             }, headers=auth_headers)
@@ -273,7 +273,7 @@ MOCK_CHALLENGE_RESULT = {
 
 class TestCodingChallenge:
     def test_generate_challenge_success(self, client, auth_headers):
-        with patch("app.api.v1.endpoints.analyses.ai_service.generate_coding_challenge", return_value=MOCK_CHALLENGE_RESULT):
+        with patch("app.api.v1.endpoints.analyses.interview_code.ai_service.generate_coding_challenge", return_value=MOCK_CHALLENGE_RESULT):
             resp = client.post("/api/v1/analyses/coding-challenge", json={
                 "topic": "arrays",
                 "difficulty": "easy",
@@ -288,7 +288,7 @@ class TestCodingChallenge:
         assert resp.status_code in (401, 403)
 
     def test_generate_challenge_parse_error_502(self, client, auth_headers):
-        with patch("app.api.v1.endpoints.analyses.ai_service.generate_coding_challenge", return_value={"parse_error": "bad"}):
+        with patch("app.api.v1.endpoints.analyses.interview_code.ai_service.generate_coding_challenge", return_value={"parse_error": "bad"}):
             resp = client.post("/api/v1/analyses/coding-challenge", json={
                 "topic": "trees",
                 "difficulty": "medium",
@@ -308,7 +308,7 @@ MOCK_RUN_RESULT = {
 
 class TestRunCode:
     def test_run_python_success(self, client, auth_headers):
-        with patch("app.api.v1.endpoints.analyses.run_code", return_value=MOCK_RUN_RESULT):
+        with patch("app.api.v1.endpoints.analyses.interview_code.run_code", return_value=MOCK_RUN_RESULT):
             resp = client.post("/api/v1/analyses/run-code", json={
                 "code": 'print("Hello, World!")',
                 "language": "python",
@@ -325,7 +325,7 @@ class TestRunCode:
         assert resp.status_code in (401, 403)
 
     def test_run_code_with_stdin(self, client, auth_headers):
-        with patch("app.api.v1.endpoints.analyses.run_code", return_value={**MOCK_RUN_RESULT, "stdout": "42\n"}):
+        with patch("app.api.v1.endpoints.analyses.interview_code.run_code", return_value={**MOCK_RUN_RESULT, "stdout": "42\n"}):
             resp = client.post("/api/v1/analyses/run-code", json={
                 "code": "n = int(input()); print(n)",
                 "language": "python",
@@ -335,7 +335,7 @@ class TestRunCode:
 
     def test_run_code_error_exit(self, client, auth_headers):
         error_result = {"stdout": "", "stderr": "NameError: name 'x' is not defined", "exit_code": 1, "execution_time_ms": 10}
-        with patch("app.api.v1.endpoints.analyses.run_code", return_value=error_result):
+        with patch("app.api.v1.endpoints.analyses.interview_code.run_code", return_value=error_result):
             resp = client.post("/api/v1/analyses/run-code", json={
                 "code": "print(x)",
                 "language": "python",
@@ -356,7 +356,7 @@ MOCK_EVAL_RESULT = {
 
 class TestEvaluateCode:
     def test_evaluate_success(self, client, auth_headers):
-        with patch("app.api.v1.endpoints.analyses.ai_service.evaluate_code_solution", return_value=MOCK_EVAL_RESULT):
+        with patch("app.api.v1.endpoints.analyses.interview_code.ai_service.evaluate_code_solution", return_value=MOCK_EVAL_RESULT):
             resp = client.post("/api/v1/analyses/evaluate-code", json={
                 "problem_title": "Two Sum",
                 "problem_description": "Find two numbers that add up to target.",
@@ -378,7 +378,7 @@ class TestEvaluateCode:
         assert resp.status_code in (401, 403)
 
     def test_evaluate_parse_error_returns_502(self, client, auth_headers):
-        with patch("app.api.v1.endpoints.analyses.ai_service.evaluate_code_solution", return_value={"parse_error": "bad"}):
+        with patch("app.api.v1.endpoints.analyses.interview_code.ai_service.evaluate_code_solution", return_value={"parse_error": "bad"}):
             resp = client.post("/api/v1/analyses/evaluate-code", json={
                 "problem_title": "X",
                 "problem_description": "Do X.",
@@ -401,7 +401,7 @@ MOCK_ANSWER_EVAL_RESULT = {
 
 class TestEvaluateAnswer:
     def test_evaluate_success_no_doc(self, client, auth_headers):
-        with patch("app.api.v1.endpoints.analyses.ai_service.evaluate_interview_answer", return_value=MOCK_ANSWER_EVAL_RESULT):
+        with patch("app.api.v1.endpoints.analyses.interview_code.ai_service.evaluate_interview_answer", return_value=MOCK_ANSWER_EVAL_RESULT):
             resp = client.post("/api/v1/analyses/evaluate-answer", json={
                 "question": "Why do you want to work here?",
                 "answer": "Because I love your product and mission.",
@@ -410,8 +410,8 @@ class TestEvaluateAnswer:
         assert "score" in resp.json()
 
     def test_evaluate_with_document_context(self, client, auth_headers, cv_doc):
-        with patch("app.api.v1.endpoints.analyses.ai_service.evaluate_interview_answer", return_value=MOCK_ANSWER_EVAL_RESULT), \
-             patch("app.api.v1.endpoints.analyses.extract_text_from_file", return_value="CV text context"):
+        with patch("app.api.v1.endpoints.analyses.interview_code.ai_service.evaluate_interview_answer", return_value=MOCK_ANSWER_EVAL_RESULT), \
+             patch("app.api.v1.endpoints.analyses.interview_code.extract_text_from_file", return_value="CV text context"):
             resp = client.post("/api/v1/analyses/evaluate-answer", json={
                 "question": "Describe your experience.",
                 "answer": "I have 5 years in backend.",
@@ -427,7 +427,7 @@ class TestEvaluateAnswer:
         assert resp.status_code in (401, 403)
 
     def test_evaluate_parse_error_returns_502(self, client, auth_headers):
-        with patch("app.api.v1.endpoints.analyses.ai_service.evaluate_interview_answer", return_value={"parse_error": "bad"}):
+        with patch("app.api.v1.endpoints.analyses.interview_code.ai_service.evaluate_interview_answer", return_value={"parse_error": "bad"}):
             resp = client.post("/api/v1/analyses/evaluate-answer", json={
                 "question": "Q?",
                 "answer": "A.",

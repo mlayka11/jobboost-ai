@@ -140,8 +140,8 @@ MOCK_CV_RESULT = {
 
 class TestAnalyzeCV:
     def test_analyze_cv_mocked(self, client, auth_headers, test_document):
-        with patch("app.api.v1.endpoints.analyses.ai_service.analyze_cv", return_value=MOCK_CV_RESULT), \
-             patch("app.api.v1.endpoints.analyses.extract_text_from_file", return_value="CV text here"):
+        with patch("app.api.v1.endpoints.analyses.cv_analyses.ai_service.analyze_cv", return_value=MOCK_CV_RESULT), \
+             patch("app.api.v1.endpoints.analyses.cv_analyses.extract_text_from_file", return_value="CV text here"):
             resp = client.post("/api/v1/analyses/cv", json={
                 "document_id": str(test_document.id),
             }, headers=auth_headers)
