@@ -235,6 +235,107 @@ class ColdEmailRequest(BaseModel):
         return _validate_output_language(v)
 
 
+class ATSScanRequest(BaseModel):
+    document_id: UUID
+    job_description: str
+    output_language: str = "en"
+
+    @field_validator("job_description")
+    @classmethod
+    def not_empty(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("Job description is required")
+        if len(v) > 5000:
+            raise ValueError("Job description must be under 5000 characters")
+        return v
+
+    @field_validator("output_language")
+    @classmethod
+    def valid_lang(cls, v: str) -> str:
+        return _validate_output_language(v)
+
+
+class FollowupEmailRequest(BaseModel):
+    company_name: str
+    job_title: str
+    days_since_applied: int = 7
+    notes: str | None = None
+    output_language: str = "en"
+
+    @field_validator("company_name", "job_title")
+    @classmethod
+    def not_empty(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("Field cannot be empty")
+        if len(v) > 255:
+            raise ValueError("Field must be under 255 characters")
+        return v
+
+    @field_validator("days_since_applied")
+    @classmethod
+    def valid_days(cls, v: int) -> int:
+        if not (0 <= v <= 365):
+            raise ValueError("days_since_applied must be between 0 and 365")
+        return v
+
+    @field_validator("output_language")
+    @classmethod
+    def valid_lang(cls, v: str) -> str:
+        return _validate_output_language(v)
+
+
+class OfferItem(BaseModel):
+    name: str
+    salary: str | None = None
+    location: str | None = None
+    remote: str | None = None
+    company_size: str | None = None
+    role_level: str | None = None
+    equity: str | None = None
+    benefits: str | None = None
+    notes: str | None = None
+
+
+class OfferCompareRequest(BaseModel):
+    offers: list[OfferItem]
+    priorities: list[str] = []
+    output_language: str = "en"
+
+    @field_validator("offers")
+    @classmethod
+    def min_offers(cls, v: list) -> list:
+        if len(v) < 2:
+            raise ValueError("Provide at least 2 offers to compare")
+        if len(v) > 5:
+            raise ValueError("Maximum 5 offers")
+        return v
+
+    @field_validator("output_language")
+    @classmethod
+    def valid_lang(cls, v: str) -> str:
+        return _validate_output_language(v)
+
+
+class LinkedInOptimizeRequest(BaseModel):
+    linkedin_text: str
+    target_role: str | None = None
+    output_language: str = "en"
+
+    @field_validator("linkedin_text")
+    @classmethod
+    def not_empty(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("LinkedIn profile text is required")
+        if len(v) > 10000:
+            raise ValueError("LinkedIn text must be under 10000 characters")
+        return v
+
+    @field_validator("output_language")
+    @classmethod
+    def valid_lang(cls, v: str) -> str:
+        return _validate_output_language(v)
+
+
 class AnalysisOut(BaseModel):
     id: UUID
     analysis_type: AnalysisType
@@ -358,6 +459,7 @@ class SavedCVOut(BaseModel):
     id: UUID
     name: str
     data: dict[str, Any]
+    share_token: str | None = None
     created_at: datetime
     updated_at: datetime
 

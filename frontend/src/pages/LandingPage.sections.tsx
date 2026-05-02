@@ -8,7 +8,7 @@ import {
   Sparkles, FileSearch, FileEdit, MessageSquare, Target,
   Briefcase, ArrowRight, CheckCircle2, ChevronRight,
   Zap, Star, TrendingUp, Globe, FileText, Users, Menu, X,
-  Mail, Brain, BarChart2, Clock,
+  Mail, Brain, BarChart2, Clock, ScanText, Linkedin, Scale,
 } from 'lucide-react'
 
 // ── Animation variants ────────────────────────────────────────────────────────
@@ -240,16 +240,19 @@ export function HeroCard() {
 
 // ── Marquee ───────────────────────────────────────────────────────────────────
 const MARQUEE_ITEMS = [
-  { icon: FileSearch,    label: 'CV Analysis',       color: '#8b5cf6' },
-  { icon: FileEdit,      label: 'Cover Letter',       color: '#38bdf8' },
-  { icon: MessageSquare, label: 'Mock Interview',     color: '#34d399' },
-  { icon: Target,        label: 'Job Match',          color: '#fbbf24' },
-  { icon: Mail,          label: 'Cold Email',         color: '#f472b6' },
-  { icon: Brain,         label: 'AI Coaching',        color: '#a78bfa' },
-  { icon: BarChart2,     label: 'Skill Gap Tracker',  color: '#60a5fa' },
-  { icon: Briefcase,     label: 'App Tracker',        color: '#f87171' },
-  { icon: Users,         label: 'Community Q&A',      color: '#34d399' },
-  { icon: Globe,         label: '7 Languages',        color: '#fbbf24' },
+  { icon: FileSearch,    label: 'CV Analysis',        color: '#8b5cf6' },
+  { icon: FileEdit,      label: 'Cover Letter',        color: '#38bdf8' },
+  { icon: MessageSquare, label: 'Mock Interview',      color: '#34d399' },
+  { icon: Target,        label: 'Job Match',           color: '#fbbf24' },
+  { icon: Mail,          label: 'Cold Email',          color: '#f472b6' },
+  { icon: ScanText,      label: 'ATS Scanner',         color: '#fb923c' },
+  { icon: Linkedin,      label: 'LinkedIn Optimizer',  color: '#0a66c2' },
+  { icon: Scale,         label: 'Offer Compare',       color: '#a3e635' },
+  { icon: Brain,         label: 'AI Coaching',         color: '#a78bfa' },
+  { icon: BarChart2,     label: 'Job Analytics',       color: '#22d3ee' },
+  { icon: Briefcase,     label: 'App Tracker',         color: '#f87171' },
+  { icon: Users,         label: 'Community Q&A',       color: '#60a5fa' },
+  { icon: Globe,         label: '7 Languages',         color: '#fbbf24' },
 ]
 
 export function Marquee() {
@@ -455,7 +458,7 @@ export function StatsStrip() {
   const ref = useRef(null)
   const inView = useInView(ref, { once: true })
   const items = [
-    { value: 8,   suffix: '',  label: t('landing.statToolsCount'), color: '#8b5cf6' },
+    { value: 12,  suffix: '+', label: t('landing.statToolsCount'), color: '#8b5cf6' },
     { value: 3,   suffix: '',  label: t('landing.statTemplates'),  color: '#38bdf8' },
     { value: 7,   suffix: '',  label: t('landing.statLangs'),      color: '#34d399' },
     { value: 100, suffix: '%', label: t('landing.statFree'),       color: '#fbbf24' },
@@ -488,6 +491,10 @@ export function Features() {
     { icon: Briefcase,     titleKey: 'landing.feat_appTracker',        descKey: 'landing.feat_appTrackerDesc',       accent: '#f87171' },
     { icon: Users,         titleKey: 'landing.feat_interviewReports',  descKey: 'landing.feat_interviewReportsDesc', accent: '#60a5fa' },
     { icon: Globe,         titleKey: 'landing.feat_multilang',         descKey: 'landing.feat_multilangDesc',        accent: '#a78bfa' },
+    { icon: ScanText,      titleKey: 'landing.feat_atsScanner',        descKey: 'landing.feat_atsScannerDesc',       accent: '#fb923c' },
+    { icon: Linkedin,      titleKey: 'landing.feat_linkedinOptimizer', descKey: 'landing.feat_linkedinOptimizerDesc',accent: '#0a66c2' },
+    { icon: Scale,         titleKey: 'landing.feat_offerCompare',      descKey: 'landing.feat_offerCompareDesc',     accent: '#a3e635' },
+    { icon: BarChart2,     titleKey: 'landing.feat_analytics',         descKey: 'landing.feat_analyticsDesc',        accent: '#22d3ee' },
   ]
   return (
     <section id="features" className="py-28">
@@ -617,7 +624,7 @@ export function Footer() {
           <div>
             <p className="text-xs font-bold text-white/50 uppercase tracking-widest mb-4">Tools</p>
             <div className="space-y-2.5">
-              {['CV Builder', 'AI Analysis', 'Cover Letter', 'Mock Interview', 'App Tracker', 'Interview Q&A'].map(label => (
+              {['CV Builder', 'AI Analysis', 'ATS Scanner', 'Cover Letter', 'Mock Interview', 'LinkedIn Optimizer', 'Offer Compare', 'App Tracker', 'Job Analytics', 'Interview Q&A'].map(label => (
                 <Link key={label} to="/register" className="block text-xs text-white/30 hover:text-white/60 transition-colors">{label}</Link>
               ))}
             </div>
@@ -641,7 +648,7 @@ export function Footer() {
         </div>
         <div className="pt-6 border-t border-white/[0.05] flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-xs text-white/20">{t('landing.footerCopy', { year: new Date().getFullYear() })}</p>
-          <p className="text-xs text-white/15">Built with ❤️ by the JobBoost team</p>
+          <p className="text-xs text-white/15"></p>
         </div>
       </div>
     </footer>

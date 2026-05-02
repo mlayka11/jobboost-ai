@@ -8,11 +8,15 @@ from app.models.analysis import AnalysisType
 from app.models.user import User
 from app.schemas.analysis import (
     AnalysisOut,
+    ATSScanRequest,
     ColdEmailRequest,
     CoverLetterRequest,
     CVAnalysisRequest,
     CVJobMatchRequest,
+    FollowupEmailRequest,
     InterviewPrepRequest,
+    LinkedInOptimizeRequest,
+    OfferCompareRequest,
 )
 from app.services import ai_service
 from app.services.file_service import extract_text_from_file
@@ -102,3 +106,67 @@ def generate_cold_email(
     result = dict(result)
     result.pop("_model", None)
     return result
+
+
+@router.post("/ats-scan", response_model=AnalysisOut, status_code=status.HTTP_201_CREATED)
+@limiter.limit(AI_RATE_LIMIT)
+def ats_scan(
+    request: Request,
+    body: ATSScanRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    doc = _get_owned_document(body.document_id, current_user.id, db)
+    cv_text = extract_text_from_file(doc.document_type, doc.stored_filename)
+    _require_text(cv_text, doc.filename)
+    result = ai_service.ats_scan(cv_text, body.job_description, body.output_language)
+    _check_parse_error(result)
+    return _save_analysis(db, current_user.id, doc.id, AnalysisType.ATS_SCAN, result, body.job_description)
+
+
+@router.post("/followup-email")
+@limiter.limit(AI_RATE_LIMIT)
+def followup_email(
+    request: Request,
+    body: FollowupEmailRequest,
+    current_user: User = Depends(get_current_user),
+):
+    result = ai_service.generate_followup_email(
+        body.company_name,
+        body.job_title,
+        body.days_since_applied,
+        body.notes,
+        body.output_language,
+    )
+    _check_parse_error(result)
+    result = dict(result)
+    result.pop("_model", None)
+    return result
+
+
+@router.post("/compare-offers")
+@limiter.limit(AI_RATE_LIMIT)
+def compare_offers(
+    request: Request,
+    body: OfferCompareRequest,
+    current_user: User = Depends(get_current_user),
+):
+    offers_data = [o.model_dump(exclude_none=True) for o in body.offers]
+    result = ai_service.compare_offers(offers_data, body.priorities, body.output_language)
+    _check_parse_error(result)
+    result = dict(result)
+    result.pop("_model", None)
+    return result
+
+
+@router.post("/linkedin-optimize", response_model=AnalysisOut, status_code=status.HTTP_201_CREATED)
+@limiter.limit(AI_RATE_LIMIT)
+def linkedin_optimize(
+    request: Request,
+    body: LinkedInOptimizeRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    result = ai_service.optimize_linkedin(body.linkedin_text, body.target_role, body.output_language)
+    _check_parse_error(result)
+    return _save_analysis(db, current_user.id, None, AnalysisType.LINKEDIN_OPTIMIZE, result, body.target_role)

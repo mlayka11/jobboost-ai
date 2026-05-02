@@ -542,3 +542,164 @@ def optimize_cv_data(data: dict, target_job: str | None = None, output_language:
     )
     raw = _chat(CV_OPTIMIZE_SYSTEM, message, max_tokens=3500)
     return {**_parse_json_response(raw), "_model": MODEL}
+
+
+# ─────────────────────────────────────────────
+# ATS Scanner
+# ─────────────────────────────────────────────
+
+ATS_SCAN_SYSTEM = """
+You are an ATS (Applicant Tracking System) simulator. Given a CV and a job description, perform a
+detailed keyword-level scan exactly as an ATS would. Return ONLY a valid JSON object:
+{
+  "ats_score": <integer 0-100>,
+  "verdict": "<Pass|Borderline|Fail>",
+  "matched_keywords": [{"keyword": "<string>", "occurrences": <int>, "importance": "<high|medium|low>"}],
+  "missing_keywords": [{"keyword": "<string>", "importance": "<high|medium|low>", "suggestion": "<where to add it>"}],
+  "formatting_flags": ["<flag>"],
+  "section_scores": {
+    "contact": <0-100>,
+    "summary": <0-100>,
+    "experience": <0-100>,
+    "education": <0-100>,
+    "skills": <0-100>
+  },
+  "quick_wins": ["<specific 1-line fix>"],
+  "summary": "<2-sentence overall assessment>"
+}
+"""
+
+
+def ats_scan(cv_text: str, job_description: str, output_language: str = "en") -> dict[str, Any]:
+    cv_text = _sanitize(cv_text, _MAX_CV_CHARS)
+    jd = _sanitize(job_description, _MAX_TEXT_CHARS)
+    key = make_cache_key("ats_scan", cv=cv_text, jd=jd, lang=output_language)
+    if cached := get_cached(key):
+        return cached
+    message = f"CV Content:\n{cv_text}\n\nJob Description:\n{jd}{_lang_instruction(output_language)}"
+    raw = _chat(ATS_SCAN_SYSTEM, message, max_tokens=1800)
+    result = {**_parse_json_response(raw), "_model": MODEL}
+    if "parse_error" not in result:
+        set_cached(key, result)
+    return result
+
+
+# ─────────────────────────────────────────────
+# Follow-up Email
+# ─────────────────────────────────────────────
+
+FOLLOWUP_EMAIL_SYSTEM = """
+You are an expert career coach writing a professional follow-up email for a job application.
+The email should be brief (under 120 words), polite, and reiterate interest without being pushy.
+Return ONLY a valid JSON object:
+{
+  "subject": "<email subject line>",
+  "email_body": "<full email body with \\n for line breaks, under 120 words>",
+  "tone_note": "<one sentence on the tone chosen and why>"
+}
+"""
+
+
+def generate_followup_email(
+    company_name: str,
+    job_title: str,
+    days_since_applied: int,
+    notes: str | None = None,
+    output_language: str = "en",
+) -> dict[str, Any]:
+    safe_company = _sanitize(company_name, _MAX_SHORT_CHARS)
+    safe_title = _sanitize(job_title, _MAX_SHORT_CHARS)
+    safe_notes = _sanitize(notes, _MAX_TEXT_CHARS) if notes else ""
+    notes_ctx = f"\nApplication notes: {safe_notes}" if safe_notes else ""
+    message = (
+        f"Company: {safe_company}\n"
+        f"Position: {safe_title}\n"
+        f"Days since applying: {days_since_applied}{notes_ctx}"
+        f"{_lang_instruction(output_language)}"
+    )
+    raw = _chat(FOLLOWUP_EMAIL_SYSTEM, message, max_tokens=600)
+    return {**_parse_json_response(raw), "_model": MODEL}
+
+
+# ─────────────────────────────────────────────
+# Offer Comparison
+# ─────────────────────────────────────────────
+
+OFFER_COMPARE_SYSTEM = """
+You are a career coach helping a candidate compare multiple job offers objectively.
+Analyse each offer across compensation, growth, work-life balance, culture, and alignment with
+stated priorities. Return ONLY a valid JSON object:
+{
+  "recommendation": "<name of the recommended offer>",
+  "reasoning": "<2-3 sentence explanation>",
+  "offers": [
+    {
+      "name": "<offer name>",
+      "scores": {
+        "compensation": <0-100>,
+        "growth": <0-100>,
+        "work_life_balance": <0-100>,
+        "culture": <0-100>,
+        "priorities_match": <0-100>
+      },
+      "overall_score": <0-100>,
+      "pros": ["<pro>"],
+      "cons": ["<con>"],
+      "red_flags": ["<red flag if any>"]
+    }
+  ],
+  "negotiation_tips": ["<tip per offer if applicable>"]
+}
+"""
+
+
+def compare_offers(offers: list[dict], priorities: list[str], output_language: str = "en") -> dict[str, Any]:
+    safe_priorities = [_sanitize(p, _MAX_SHORT_CHARS) for p in priorities[:5]]
+    message = (
+        f"Candidate priorities: {', '.join(safe_priorities) if safe_priorities else 'not specified'}\n\n"
+        f"Offers:\n{json.dumps(offers, ensure_ascii=False)}"
+        f"{_lang_instruction(output_language)}"
+    )
+    raw = _chat(OFFER_COMPARE_SYSTEM, message, max_tokens=2000)
+    return {**_parse_json_response(raw), "_model": MODEL}
+
+
+# ─────────────────────────────────────────────
+# LinkedIn Profile Optimizer
+# ─────────────────────────────────────────────
+
+LINKEDIN_OPTIMIZE_SYSTEM = """
+You are a LinkedIn profile expert and career coach. Analyze the provided LinkedIn profile sections
+and return specific, actionable improvements to maximize profile visibility and recruiter appeal.
+Return ONLY a valid JSON object:
+{
+  "overall_score": <0-100>,
+  "headline_rewrite": "<an improved headline under 120 chars>",
+  "summary_rewrite": "<an improved About section under 2000 chars, first-person, keyword-rich>",
+  "section_scores": {
+    "headline": <0-100>,
+    "summary": <0-100>,
+    "experience": <0-100>,
+    "skills": <0-100>
+  },
+  "missing_sections": ["<section missing from profile>"],
+  "keyword_gaps": ["<keyword to add for target role>"],
+  "quick_wins": ["<specific 1-line improvement>"],
+  "ssr_tips": ["<LinkedIn SEO / Social Selling Index tip>"]
+}
+"""
+
+
+def optimize_linkedin(linkedin_text: str, target_role: str | None = None, output_language: str = "en") -> dict[str, Any]:
+    safe_text = _sanitize(linkedin_text, _MAX_CV_CHARS)
+    safe_role = _sanitize(target_role, _MAX_SHORT_CHARS) if target_role else None
+    key = make_cache_key("linkedin_optimize", text=safe_text, role=safe_role, lang=output_language)
+    if cached := get_cached(key):
+        return cached
+    role_ctx = f"\n\nTarget role: {safe_role}" if safe_role else ""
+    message = f"LinkedIn Profile:\n{safe_text}{role_ctx}{_lang_instruction(output_language)}"
+    raw = _chat(LINKEDIN_OPTIMIZE_SYSTEM, message, max_tokens=2000)
+    result = {**_parse_json_response(raw), "_model": MODEL}
+    if "parse_error" not in result:
+        set_cached(key, result)
+    return result

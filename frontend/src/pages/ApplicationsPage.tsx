@@ -8,7 +8,7 @@ import { SkeletonRow } from '../components/ui/Skeleton'
 import { clsx } from 'clsx'
 import {
   STATUS_ORDER, STATUS_VARIANT, STATUS_GLOW, KANBAN_COLS,
-  useStatusLabels, ApplicationModal, KanbanColumn, ApplicationRow,
+  useStatusLabels, ApplicationModal, KanbanColumn, ApplicationRow, FollowupEmailModal,
 } from './ApplicationsPage.components'
 import { useApplicationsList, useDeleteApplication, useMoveApplication } from '../hooks/useApplications'
 
@@ -16,6 +16,7 @@ const PAGE_SIZE = 20
 
 export function ApplicationsPage() {
   const [modal, setModal] = useState<'new' | Application | null>(null)
+  const [followupApp, setFollowupApp] = useState<Application | null>(null)
   const [filter, setFilter] = useState<ApplicationStatus | 'all'>('all')
   const [viewMode, setViewMode] = useState<'kanban' | 'list'>('kanban')
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
@@ -95,6 +96,7 @@ export function ApplicationsPage() {
                   onDrop={(id, status) => moveMut.mutate({ id, status })}
                   onEdit={(app) => setModal(app)}
                   onDelete={(id) => deleteMut.mutate(id)}
+                  onFollowup={(app) => setFollowupApp(app)}
                 />
               ))}
             </div>
@@ -155,6 +157,9 @@ export function ApplicationsPage() {
 
       {modal !== null && (
         <ApplicationModal initial={modal === 'new' ? null : modal} onClose={() => setModal(null)} />
+      )}
+      {followupApp && (
+        <FollowupEmailModal app={followupApp} onClose={() => setFollowupApp(null)} />
       )}
     </div>
   )

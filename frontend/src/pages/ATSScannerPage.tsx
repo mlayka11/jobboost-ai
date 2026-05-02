@@ -1,0 +1,206 @@
+import { useState } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import toast from 'react-hot-toast'
+import { ShieldCheck, AlertTriangle, XCircle, ChevronDown, ChevronUp } from 'lucide-react'
+import { analysesApi } from '../api/analyses'
+import { documentsApi } from '../api/documents'
+import type { ATSScanResult, Analysis } from '../types'
+
+export function ATSScannerPage() {
+  const [documentId, setDocumentId] = useState('')
+  const [jd, setJd] = useState('')
+  const [result, setResult] = useState<ATSScanResult | null>(null)
+  const [showMatched, setShowMatched] = useState(false)
+
+  const { data: docs = [] } = useQuery({ queryKey: ['documents'], queryFn: documentsApi.list })
+
+  const mutation = useMutation({
+    mutationFn: () => analysesApi.atsScan(documentId, jd),
+    onSuccess: (analysis: Analysis) => {
+      setResult(analysis.result as unknown as ATSScanResult)
+      toast.success('ATS scan complete!')
+    },
+    onError: () => toast.error('Scan failed. Please try again.'),
+  })
+
+  const verdictConfig = {
+    Pass: { color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/30', Icon: ShieldCheck },
+    Borderline: { color: 'text-amber-400', bg: 'bg-amber-500/10 border-amber-500/30', Icon: AlertTriangle },
+    Fail: { color: 'text-red-400', bg: 'bg-red-500/10 border-red-500/30', Icon: XCircle },
+  }
+
+  const importanceColor = (imp: string) =>
+    imp === 'high' ? 'text-red-400' : imp === 'medium' ? 'text-amber-400' : 'text-white/40'
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-2xl font-bold text-white">ATS Scanner</h1>
+        <p className="text-white/50 text-sm mt-1">
+          Simulate exactly how an Applicant Tracking System reads your CV against a job posting.
+        </p>
+      </div>
+
+      {/* Form */}
+      <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6 space-y-5">
+        <div>
+          <label className="block text-sm font-medium text-white/70 mb-1.5">CV document</label>
+          <select
+            value={documentId}
+            onChange={(e) => setDocumentId(e.target.value)}
+            className="w-full bg-white/[0.05] border border-white/[0.1] rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500/50"
+          >
+            <option value="">— select a document —</option>
+            {docs.filter((d) => d.document_type === 'cv').map((d) => (
+              <option key={d.id} value={d.id}>{d.filename}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-white/70 mb-1.5">
+            Job description <span className="text-white/30">(required)</span>
+          </label>
+          <textarea
+            value={jd}
+            onChange={(e) => setJd(e.target.value)}
+            rows={6}
+            placeholder="Paste the full job description here…"
+            className="w-full bg-white/[0.05] border border-white/[0.1] rounded-xl px-3 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:border-violet-500/50 resize-none"
+          />
+        </div>
+
+        <button
+          onClick={() => {
+            if (!documentId) return toast.error('Select a CV document')
+            if (!jd.trim()) return toast.error('Paste a job description')
+            mutation.mutate()
+          }}
+          disabled={mutation.isPending}
+          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-semibold text-sm hover:opacity-90 disabled:opacity-50 transition-opacity"
+        >
+          {mutation.isPending ? 'Scanning…' : 'Run ATS Scan'}
+        </button>
+      </div>
+
+      {/* Result */}
+      {result && (
+        <div className="space-y-5">
+          {/* Score + verdict */}
+          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6 flex items-center gap-6">
+            <div className="flex-shrink-0 w-24 h-24 rounded-full border-4 flex items-center justify-center"
+              style={{ borderColor: result.verdict === 'Pass' ? '#10b981' : result.verdict === 'Borderline' ? '#f59e0b' : '#ef4444' }}>
+              <span className="text-3xl font-bold text-white">{result.ats_score}</span>
+            </div>
+            <div>
+              {(() => {
+                const cfg = verdictConfig[result.verdict] ?? verdictConfig.Fail
+                return (
+                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-sm font-semibold ${cfg.bg} ${cfg.color}`}>
+                    <cfg.Icon className="h-4 w-4" />
+                    {result.verdict}
+                  </span>
+                )
+              })()}
+              <p className="text-white/60 text-sm mt-2">{result.summary}</p>
+            </div>
+          </div>
+
+          {/* Section scores */}
+          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6">
+            <h3 className="text-sm font-semibold text-white/80 mb-4">Section Scores</h3>
+            <div className="space-y-3">
+              {Object.entries(result.section_scores).map(([section, score]) => (
+                <div key={section}>
+                  <div className="flex justify-between text-xs text-white/50 mb-1">
+                    <span className="capitalize">{section}</span>
+                    <span>{score}/100</span>
+                  </div>
+                  <div className="h-1.5 bg-white/[0.06] rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all"
+                      style={{
+                        width: `${score}%`,
+                        background: score >= 70 ? '#10b981' : score >= 40 ? '#f59e0b' : '#ef4444',
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Missing keywords */}
+          {result.missing_keywords.length > 0 && (
+            <div className="rounded-2xl border border-red-500/20 bg-red-500/[0.04] p-6">
+              <h3 className="text-sm font-semibold text-red-400 mb-3">
+                Missing Keywords ({result.missing_keywords.length})
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {result.missing_keywords.map((k) => (
+                  <span key={k.keyword} className={`px-2.5 py-1 rounded-lg border text-xs font-medium border-white/[0.08] bg-white/[0.04] ${importanceColor(k.importance)}`}>
+                    {k.keyword}
+                    <span className="ml-1 opacity-50">({k.importance})</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Matched keywords (collapsible) */}
+          {result.matched_keywords.length > 0 && (
+            <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.04] p-6">
+              <button
+                onClick={() => setShowMatched((v) => !v)}
+                className="w-full flex items-center justify-between text-sm font-semibold text-emerald-400"
+              >
+                <span>Matched Keywords ({result.matched_keywords.length})</span>
+                {showMatched ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              </button>
+              {showMatched && (
+                <div className="flex flex-wrap gap-2 mt-3">
+                  {result.matched_keywords.map((k) => (
+                    <span key={k.keyword} className="px-2.5 py-1 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.06] text-xs text-emerald-300">
+                      {k.keyword}
+                      <span className="ml-1 opacity-50">×{k.occurrences}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Quick wins */}
+          {result.quick_wins.length > 0 && (
+            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6">
+              <h3 className="text-sm font-semibold text-white/80 mb-3">Quick Wins</h3>
+              <ul className="space-y-2">
+                {result.quick_wins.map((tip, i) => (
+                  <li key={i} className="flex gap-2 text-sm text-white/60">
+                    <span className="text-violet-400 flex-shrink-0">→</span>
+                    {tip}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Formatting flags */}
+          {result.formatting_flags.length > 0 && (
+            <div className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] p-6">
+              <h3 className="text-sm font-semibold text-amber-400 mb-3">Formatting Flags</h3>
+              <ul className="space-y-1.5">
+                {result.formatting_flags.map((f, i) => (
+                  <li key={i} className="text-sm text-white/60 flex gap-2">
+                    <AlertTriangle className="h-3.5 w-3.5 text-amber-400 flex-shrink-0 mt-0.5" />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

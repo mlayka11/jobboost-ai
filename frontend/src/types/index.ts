@@ -27,7 +27,16 @@ export interface Document {
   created_at: string
 }
 
-export type AnalysisType = 'cv_analysis' | 'cover_letter' | 'interview_prep' | 'cv_job_match'
+export type AnalysisType =
+  | 'cv_analysis'
+  | 'cover_letter'
+  | 'interview_prep'
+  | 'cv_job_match'
+  | 'job_extraction'
+  | 'ats_scan'
+  | 'followup_email'
+  | 'offer_comparison'
+  | 'linkedin_optimize'
 
 export interface Analysis {
   id: string
@@ -208,8 +217,55 @@ export interface SavedCV {
   id: string
   name: string
   data: CVBuilderData
+  share_token?: string | null
   created_at: string
   updated_at: string
+}
+
+export interface ATSScanResult {
+  ats_score: number
+  verdict: 'Pass' | 'Borderline' | 'Fail'
+  matched_keywords: Array<{ keyword: string; occurrences: number; importance: 'high' | 'medium' | 'low' }>
+  missing_keywords: Array<{ keyword: string; importance: 'high' | 'medium' | 'low'; suggestion: string }>
+  formatting_flags: string[]
+  section_scores: Record<string, number>
+  quick_wins: string[]
+  summary: string
+}
+
+export interface OfferScore {
+  compensation: number
+  growth: number
+  work_life_balance: number
+  culture: number
+  priorities_match: number
+}
+
+export interface OfferCompareOffer {
+  name: string
+  scores: OfferScore
+  overall_score: number
+  pros: string[]
+  cons: string[]
+  red_flags: string[]
+}
+
+export interface OfferCompareResult {
+  recommendation: string
+  reasoning: string
+  offers: OfferCompareOffer[]
+  negotiation_tips: string[]
+}
+
+export interface LinkedInOptimizeResult {
+  overall_score: number
+  headline_rewrite: string
+  summary_rewrite: string
+  section_scores: Record<string, number>
+  missing_sections: string[]
+  keyword_gaps: string[]
+  quick_wins: string[]
+  ssr_tips: string[]
 }
 
 export interface AnswerEvalResult {

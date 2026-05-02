@@ -34,4 +34,19 @@ export const cvBuilderApi = {
 
   deleteSaved: (id: string) =>
     api.delete(`/cv-builder/saved/${id}`),
+
+  shareCV: (id: string) =>
+    api.post<{ share_token: string; share_url: string }>(`/cv-builder/saved/${id}/share`).then((r) => r.data),
+
+  unshareCV: (id: string) =>
+    api.delete(`/cv-builder/saved/${id}/share`),
+
+  getPublicCV: (token: string) =>
+    api.get<{ name: string; data: CVBuilderData }>(`/cv-builder/public/${token}`).then((r) => r.data),
+
+  diffCVs: (idA: string, idB: string) =>
+    api.get<{
+      cv_a: { id: string; name: string; data: CVBuilderData; updated_at: string }
+      cv_b: { id: string; name: string; data: CVBuilderData; updated_at: string }
+    }>(`/cv-builder/saved/${idA}/diff/${idB}`).then((r) => r.data),
 }

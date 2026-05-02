@@ -11,6 +11,15 @@ export interface ApplicationCreate {
   follow_up_date?: string
 }
 
+export interface ApplicationAnalytics {
+  total: number
+  by_status: Record<string, number>
+  response_rate: number
+  avg_days_to_response: number | null
+  top_companies: Array<{ company: string; count: number }>
+  applications_per_month: Array<{ month: string; count: number }>
+}
+
 export const applicationsApi = {
   list: () => api.get<Application[]>('/applications/').then((r) => r.data),
 
@@ -23,4 +32,6 @@ export const applicationsApi = {
     api.patch<Application>(`/applications/${id}`, data).then((r) => r.data),
 
   delete: (id: string) => api.delete(`/applications/${id}`),
+
+  analytics: () => api.get<ApplicationAnalytics>('/applications/analytics').then((r) => r.data),
 }

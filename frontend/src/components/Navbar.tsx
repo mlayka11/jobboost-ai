@@ -9,6 +9,7 @@ import { LanguageSwitcher } from './LanguageSwitcher'
 import {
   Briefcase, FileText, History, LayoutDashboard,
   LogOut, MessageSquare, User, Zap, Sparkles, X, Menu, Users, TrendingUp,
+  ScanText, BarChart2, Scale, Linkedin, GitMerge,
 } from 'lucide-react'
 import { clsx } from 'clsx'
 
@@ -21,6 +22,11 @@ const navItems = [
   { to: '/applications',       labelKey: 'nav.applications',     icon: Briefcase,     accent: '#fbbf24' },
   { to: '/interview-reports',  labelKey: 'nav.interviewReports', icon: Users,         accent: '#60a5fa' },
   { to: '/skill-gaps',         labelKey: 'nav.skillGaps',        icon: TrendingUp,    accent: '#34d399' },
+  { to: '/ats-scanner',        labelKey: 'nav.atsScanner',       icon: ScanText,      accent: '#fb923c' },
+  { to: '/analytics',          labelKey: 'nav.analytics',        icon: BarChart2,     accent: '#22d3ee' },
+  { to: '/offer-compare',      labelKey: 'nav.offerCompare',     icon: Scale,         accent: '#a3e635' },
+  { to: '/linkedin',           labelKey: 'nav.linkedin',         icon: Linkedin,      accent: '#0a66c2' },
+  { to: '/cv-diff',            labelKey: 'nav.cvDiff',           icon: GitMerge,      accent: '#c084fc' },
   { to: '/history',       labelKey: 'nav.history',       icon: History,          accent: '#f87171' },
   { to: '/profile',       labelKey: 'nav.profile',       icon: User,             accent: '#818cf8' },
 ]

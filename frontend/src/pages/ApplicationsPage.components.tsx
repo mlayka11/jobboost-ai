@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { applicationsApi, type ApplicationCreate } from '../api/applications'
+import { analysesApi } from '../api/analyses'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
 import type { Application, ApplicationStatus } from '../types'
 import {
-  Building2, ExternalLink, Trash2, X, Pencil, ChevronDown, Bell,
+  Building2, ExternalLink, Trash2, X, Pencil, ChevronDown, Bell, Mail, Copy, Check,
 } from 'lucide-react'
 import { clsx } from 'clsx'
 
@@ -193,8 +194,8 @@ export function ApplicationModal({ initial, onClose }: { initial?: Application |
 
 // ── Kanban card ───────────────────────────────────────────────────────────────
 
-export function KanbanCard({ app, onEdit, onDelete }: {
-  app: Application; onEdit: () => void; onDelete: () => void
+export function KanbanCard({ app, onEdit, onDelete, onFollowup }: {
+  app: Application; onEdit: () => void; onDelete: () => void; onFollowup: () => void
 }) {
   const { i18n, t } = useTranslation()
   const [confirming, setConfirming] = useState(false)
@@ -268,6 +269,10 @@ export function KanbanCard({ app, onEdit, onDelete }: {
                 className="p-1 rounded text-white/20 hover:text-white hover:bg-surface-3 transition-all">
                 <Pencil className="h-3 w-3" />
               </button>
+              <button onClick={(e) => { e.stopPropagation(); onFollowup() }}
+                className="p-1 rounded text-white/20 hover:text-blue-400 hover:bg-blue-500/5 transition-all">
+                <Mail className="h-3 w-3" />
+              </button>
               <button onClick={() => setConfirming(true)}
                 className="p-1 rounded text-white/20 hover:text-red-400 hover:bg-red-500/5 transition-all">
                 <Trash2 className="h-3 w-3" />
@@ -282,12 +287,13 @@ export function KanbanCard({ app, onEdit, onDelete }: {
 
 // ── Kanban column ─────────────────────────────────────────────────────────────
 
-export function KanbanColumn({ col, apps, onDrop, onEdit, onDelete }: {
+export function KanbanColumn({ col, apps, onDrop, onEdit, onDelete, onFollowup }: {
   col: typeof KANBAN_COLS[number]
   apps: Application[]
   onDrop: (id: string, status: ApplicationStatus) => void
   onEdit: (app: Application) => void
   onDelete: (id: string) => void
+  onFollowup: (app: Application) => void
 }) {
   const [dragOver, setDragOver] = useState(false)
   const statusLabels = useStatusLabels()
@@ -322,8 +328,99 @@ export function KanbanColumn({ col, apps, onDrop, onEdit, onDelete }: {
           <KanbanCard key={app.id} app={app}
             onEdit={() => onEdit(app)}
             onDelete={() => onDelete(app.id)}
+            onFollowup={() => onFollowup(app)}
           />
         ))}
+      </div>
+    </div>
+  )
+}
+
+// ── Follow-up email modal ─────────────────────────────────────────────────────
+
+export function FollowupEmailModal({ app, onClose }: { app: Application; onClose: () => void }) {
+  const [result, setResult] = useState<{ subject: string; email_body: string } | null>(null)
+  const [copied, setCopied] = useState(false)
+
+  const daysSince = app.applied_at
+    ? Math.floor((Date.now() - new Date(app.applied_at).getTime()) / 86_400_000)
+    : 7
+
+  const mutation = useMutation({
+    mutationFn: () =>
+      analysesApi.followupEmail({
+        company_name: app.company_name,
+        job_title: app.job_title,
+        days_since_applied: daysSince,
+        notes: app.notes || undefined,
+      }),
+    onSuccess: (data) => setResult(data),
+    onError: () => toast.error('Failed to generate email'),
+  })
+
+  const copy = async () => {
+    if (!result) return
+    await navigator.clipboard.writeText(`Subject: ${result.subject}\n\n${result.email_body}`)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+      <div className="w-full max-w-lg rounded-2xl bg-surface-1 border border-edge shadow-2xl animate-slide-up">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-edge">
+          <div>
+            <h2 className="text-base font-semibold text-white">Follow-up Email</h2>
+            <p className="text-xs text-white/40 mt-0.5">{app.job_title} at {app.company_name}</p>
+          </div>
+          <button onClick={onClose} className="p-1.5 rounded-lg text-white/40 hover:text-white hover:bg-surface-2 transition-all">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="p-6 space-y-4">
+          {!result ? (
+            <>
+              <p className="text-sm text-white/60">
+                Generate a professional follow-up email for your application
+                {daysSince > 0 ? ` (${daysSince} days ago)` : ''}.
+              </p>
+              <button
+                onClick={() => mutation.mutate()}
+                disabled={mutation.isPending}
+                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-semibold text-sm hover:opacity-90 disabled:opacity-50 transition-opacity flex items-center justify-center gap-2"
+              >
+                <Mail className="h-4 w-4" />
+                {mutation.isPending ? 'Generating…' : 'Generate Follow-up Email'}
+              </button>
+            </>
+          ) : (
+            <div className="space-y-3">
+              <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4">
+                <p className="text-xs text-white/40 mb-1">Subject</p>
+                <p className="text-sm font-medium text-white">{result.subject}</p>
+              </div>
+              <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4">
+                <p className="text-xs text-white/40 mb-2">Body</p>
+                <p className="text-sm text-white/70 whitespace-pre-line leading-relaxed">{result.email_body}</p>
+              </div>
+              <div className="flex gap-3">
+                <button
+                  onClick={copy}
+                  className="flex-1 py-2.5 rounded-xl border border-white/[0.1] text-white/60 hover:text-white text-sm font-medium transition-colors flex items-center justify-center gap-2"
+                >
+                  {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                  {copied ? 'Copied!' : 'Copy email'}
+                </button>
+                <button
+                  onClick={() => setResult(null)}
+                  className="px-4 py-2.5 rounded-xl border border-white/[0.1] text-white/40 hover:text-white text-sm transition-colors"
+                >
+                  Regenerate
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )

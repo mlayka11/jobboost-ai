@@ -1,3 +1,4 @@
+import secrets
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -137,3 +138,69 @@ def delete_saved_cv(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Saved CV not found")
     db.delete(saved)
     db.commit()
+
+
+# ── Public CV sharing ──────────────────────────────────────────────────────────
+
+@router.post("/saved/{cv_id}/share")
+def share_cv(
+    cv_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    saved = (
+        db.query(SavedCV)
+        .filter(SavedCV.id == cv_id, SavedCV.user_id == current_user.id)
+        .first()
+    )
+    if not saved:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Saved CV not found")
+    if not saved.share_token:
+        saved.share_token = secrets.token_urlsafe(32)
+        db.commit()
+        db.refresh(saved)
+    return {"share_token": saved.share_token, "share_url": f"/cv/{saved.share_token}"}
+
+
+@router.delete("/saved/{cv_id}/share", status_code=status.HTTP_204_NO_CONTENT)
+def unshare_cv(
+    cv_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    saved = (
+        db.query(SavedCV)
+        .filter(SavedCV.id == cv_id, SavedCV.user_id == current_user.id)
+        .first()
+    )
+    if not saved:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Saved CV not found")
+    saved.share_token = None
+    db.commit()
+
+
+@router.get("/public/{token}")
+def get_public_cv(token: str, db: Session = Depends(get_db)):
+    saved = db.query(SavedCV).filter(SavedCV.share_token == token).first()
+    if not saved:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="CV not found or sharing disabled")
+    return {"name": saved.name, "data": saved.data}
+
+
+# ── CV Diff ────────────────────────────────────────────────────────────────────
+
+@router.get("/saved/{cv_id_a}/diff/{cv_id_b}")
+def diff_cvs(
+    cv_id_a: UUID,
+    cv_id_b: UUID,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    cv_a = db.query(SavedCV).filter(SavedCV.id == cv_id_a, SavedCV.user_id == current_user.id).first()
+    cv_b = db.query(SavedCV).filter(SavedCV.id == cv_id_b, SavedCV.user_id == current_user.id).first()
+    if not cv_a or not cv_b:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="One or both CVs not found")
+    return {
+        "cv_a": {"id": str(cv_a.id), "name": cv_a.name, "data": cv_a.data, "updated_at": cv_a.updated_at},
+        "cv_b": {"id": str(cv_b.id), "name": cv_b.name, "data": cv_b.data, "updated_at": cv_b.updated_at},
+    }

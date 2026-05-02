@@ -6,23 +6,53 @@ An AI-powered job application assistant platform built as part of the SMART acad
 
 ## Features
 
+### Core AI Tools
+
 | Feature | Description |
 |---|---|
-| **CV Builder** | 5-step wizard to build a professional CV from scratch — AI-optimised, exportable as PDF or DOCX |
 | **CV Analysis** | Score 0–100 with strengths, weaknesses, keyword gaps, and action items |
-| **CV Score History** | Dashboard chart tracking your CV score improvements over time |
 | **Cover Letter Generator** | Tailored cover letter from your CV + job description in seconds |
 | **Job Match Score** | ATS-style compatibility score between your CV and a job posting |
-| **Job URL Extraction** | Paste any job posting URL — AI extracts the description automatically (SSRF-protected) |
-| **Cold Email Generator** | AI-crafted cold outreach email from your CV and a target job/company description |
+| **Cold Email Generator** | AI-crafted cold outreach email from your CV and a target job/company |
 | **Interview Preparation** | Personalised questions with tips and answer structure hints |
-| **Mock Interview** | Live Q&A with AI-evaluated answers and per-question coaching |
-| **Skill Gap Tracker** | Aggregates missing skills across all your job-match analyses — ranked by frequency |
-| **Application Tracker** | Kanban pipeline: Saved → Applied → Phone Screen → Interview → Offer, with follow-up reminder dates |
+| **Mock Interview** | Live Q&A with AI-evaluated answers and per-question coaching, voice input via Web Speech API |
+| **ATS Scanner** | Check if your CV passes ATS filters — score, missing keywords, formatting flags, quick wins |
+| **LinkedIn Optimizer** | Rewrite your headline, About section, and experience bullets for maximum recruiter visibility |
+| **Offer Comparison** | Compare up to 5 job offers side-by-side with AI scoring, pros/cons, red flags, and negotiation tips |
+| **Follow-up Email Generator** | Generate professional follow-up emails from any tracked application in one click |
+
+### CV Builder
+
+| Feature | Description |
+|---|---|
+| **CV Builder** | 5-step wizard to build a professional CV — AI-optimised bullets, exportable as PDF or DOCX |
+| **CV Score History** | Dashboard chart tracking your CV score improvements over time |
+| **Shareable CV** | Generate a public share link for any saved CV — accessible without login at `/cv/:token` |
+| **CV Diff Viewer** | Compare any two saved CV versions side by side — changed fields highlighted red/green |
+
+### Application Tracking
+
+| Feature | Description |
+|---|---|
+| **Application Tracker** | Kanban pipeline: Saved → Applied → Phone Screen → Interview → Offer, drag-and-drop with follow-up reminder dates |
+| **Application Analytics** | Response rate, avg days-to-reply, top companies, and monthly application histogram |
+| **Job URL Extraction** | Paste any job posting URL — AI extracts the description automatically (SSRF-protected) |
+
+### Community & Utilities
+
+| Feature | Description |
+|---|---|
 | **Interview Reports** | Community-driven interview experience sharing — search by company or position, post anonymously |
 | **Public Interview Feed** | Browse community interview reports without an account at `/interviews` |
+| **Skill Gap Tracker** | Aggregates missing skills across all your job-match analyses — ranked by frequency |
 | **Analysis History** | Paginated, filterable history of every past AI result |
 | **Document Manager** | Upload and manage CVs and cover letters (PDF or DOCX, max 5 MB) |
+| **Browser Extension** | Chrome MV3 extension — one-click job description extraction from any job listing page |
+
+### Platform
+
+| Feature | Description |
+|---|---|
 | **Command Palette** | ⌘K / Ctrl+K quick-navigate to any page from anywhere in the app |
 | **Multi-language Output** | All AI results available in 7 languages (EN, FR, ES, DE, AR, PT, IT) |
 | **Export / Print** | Print any analysis result directly from the browser |
@@ -42,16 +72,18 @@ An AI-powered job application assistant platform built as part of the SMART acad
 | Database | PostgreSQL 16 · SQLAlchemy 2 · Alembic |
 | Cache | Redis 7 — AI response cache (TTL 1 h, LRU eviction, optional) |
 | Auth | JWT (30-min access + 7-day silent refresh) · bcrypt |
-| AI | Mistral AI (`mistral-small-latest`) |
+| AI | Mistral AI (`mistral-small-latest`) with exponential-backoff retry |
+| Code execution | Piston API (external sandbox — Python, JS, Java, C++) |
+| Storage | S3-compatible object storage (boto3) with local disk fallback |
 | State | Zustand (auth) · TanStack Query (server cache) |
 | Animations | Framer Motion |
 | PDF / DOCX | reportlab · python-docx |
 | HTML scraping | httpx · BeautifulSoup4 · lxml |
-| Rate limiting | SlowAPI — 5/min AI · 10/min uploads · 200/min global |
+| Rate limiting | SlowAPI — user-ID-keyed for authenticated requests, IP-keyed for anonymous |
 | Email | SMTP (configurable) — falls back to dev-mode URL logging |
 | Observability | Prometheus metrics (`/metrics`) · JSON structured logging (production) |
 | Containerisation | Docker · Docker Compose |
-| Testing | pytest · Vitest · React Testing Library |
+| Testing | pytest · Vitest · React Testing Library · Playwright (E2E) |
 | Code quality | pre-commit — ruff · ruff-format · mypy · prettier |
 
 ---
@@ -59,31 +91,31 @@ An AI-powered job application assistant platform built as part of the SMART acad
 ## Architecture
 
 ```
-Browser
+Browser / Chrome Extension
   │
   ▼
-┌─────────────────────┐     ┌──────────────────────────────┐
-│  React + Vite       │────▶│  FastAPI (Python 3.12)       │
-│  Port 5173 (dev)    │     │  Port 8000 (internal)        │
-│  Port 80  (prod)    │     │                              │
-└─────────────────────┘     │  /api/v1/auth                │
-                            │  /api/v1/users               │
-       Axios + JWT          │  /api/v1/documents           │
-       interceptor          │  /api/v1/analyses            │
-       (silent refresh)     │  /api/v1/applications        │
-                            │  /api/v1/cv-builder          │
-                            │  /api/v1/interview-reports   │
-                            │  /metrics  (Prometheus)      │
-                            └──────────┬───────────────────┘
+┌─────────────────────┐     ┌──────────────────────────────────┐
+│  React + Vite       │────▶│  FastAPI (Python 3.12)           │
+│  Port 5173 (dev)    │     │  Port 8000 (internal)            │
+│  Port 80  (prod)    │     │                                  │
+└─────────────────────┘     │  /api/v1/auth                    │
+                            │  /api/v1/users                   │
+       Axios + JWT          │  /api/v1/documents               │
+       interceptor          │  /api/v1/analyses                │
+       (silent refresh)     │  /api/v1/applications            │
+                            │  /api/v1/cv-builder              │
+                            │  /api/v1/interview-reports       │
+                            │  /metrics  (Prometheus)          │
+                            └─────────��┬───────────────────────┘
                                        │
           ┌────────────────────────────┼──────────────────────┐
           ▼                            ▼                       ▼
-   PostgreSQL 16               Mistral AI API           Local uploads/
-   (SQLAlchemy 2)              (REST over TLS)          (PDF / DOCX)
-          │
-          ▼
-      Redis 7
-   (AI response cache)
+   PostgreSQL 16               Mistral AI API          S3 / local disk
+   (SQLAlchemy 2)              (REST over TLS)         (PDF / DOCX uploads)
+          │                            │
+          ▼                            ▼
+      Redis 7                   Piston API
+   (AI response cache)       (sandboxed code exec)
    TTL 1 h · LRU eviction
 ```
 
@@ -96,31 +128,42 @@ PLD-SMART/
 ├── backend/
 │   ├── app/
 │   │   ├── api/v1/endpoints/     # auth, users, documents, analyses, applications, cv_builder, interview_reports
-│   │   ├── core/                 # config, database, security
+│   │   ├── core/                 # config, database, security, rate_limit
 │   │   ├── models/               # SQLAlchemy ORM (User, Document, Analysis, Application, SavedCV, InterviewReport)
 │   │   ├── schemas/              # Pydantic request / response schemas
-│   │   └── services/             # ai_service, cv_service, file_service, email_service, cache_service
-│   ├── alembic/versions/         # DB migrations (0001 → 0007)
-│   ├── tests/                    # pytest suite (auth, users, analyses, documents, applications, …)
+│   │   └── services/             # ai_service, cv_service, file_service, email_service, cache_service, code_service
+│   ├── alembic/versions/         # DB migrations (0001 → 0010)
+│   ├── tests/                    # pytest suite
 │   └── requirements.txt
+├── extension/                    # Chrome MV3 browser extension
+│   ├── manifest.json
+│   ├── popup.html
+│   ├── popup.js
+│   └── README.md
 ├── .pre-commit-config.yaml       # ruff · ruff-format · mypy · prettier
 ├── frontend/
 │   └── src/
-│       ├── api/                  # Axios clients (analyses, cvBuilder, documents, applications, interviewReports, …)
+│       ├── api/                  # Axios clients (analyses, cvBuilder, documents, applications, …)
 │       ├── components/           # Layout, Navbar, CommandPalette, ErrorBoundary, UI primitives
 │       ├── locales/              # en.json, fr.json
-│       ├── pages/                # All page components
+│       ├── pages/
 │       │   ├── LandingPage.tsx           # Unauthenticated marketing page
 │       │   ├── PublicInterviewsPage.tsx  # Public interview feed (no auth)
-│       │   ├── SkillGapsPage.tsx         # Skill gap tracker
-│       │   ├── DashboardPage.tsx         # Dashboard + CV score history chart
-│       │   ├── AnalysePage.tsx           # AI tools (CV, cover letter, cold email, job URL extract, …)
-│       │   ├── ApplicationsPage.tsx      # Kanban tracker with follow-up reminders
+│       │   ├── PublicCVPage.tsx          # Shareable CV view via token (no auth)
+│       │   ├── DashboardPage.tsx         # Dashboard + CV score history + quick actions
+│       │   ├── AnalysePage.tsx           # Core AI tools hub
+│       │   ├── ATSScannerPage.tsx        # ATS scan tool
+│       │   ├── LinkedInOptimizerPage.tsx # LinkedIn profile optimizer
+│       │   ├── OfferComparePage.tsx      # Multi-offer comparison
+│       │   ├── AnalyticsPage.tsx         # Application analytics dashboard
+│       │   ├── CVDiffPage.tsx            # CV version diff viewer
+│       │   ├── ApplicationsPage.tsx      # Kanban tracker + follow-up modal
 │       │   └── …
+│       ├── e2e/                  # Playwright end-to-end tests
 │       └── store/                # Zustand auth store
-├── docker-compose.yml            # Base compose file
-├── docker-compose.dev.yml        # Development overrides (hot reload)
-├── docker-compose.prod.yml       # Production overrides
+├── docker-compose.yml
+├── docker-compose.dev.yml
+├── docker-compose.prod.yml
 └── .env.example
 ```
 
@@ -201,10 +244,17 @@ Copy `.env.example` to `.env` and set the values below.
 | `SMTP_FROM` | | `noreply@jobboost.ai` | Sender address |
 | `SMTP_TLS` | | `true` | Enable STARTTLS |
 | `REDIS_URL` | | `""` | Redis connection string — enables AI response caching when set |
+| `AWS_ACCESS_KEY_ID` | | `""` | S3 / R2 / MinIO access key |
+| `AWS_SECRET_ACCESS_KEY` | | `""` | S3 / R2 / MinIO secret key |
+| `AWS_BUCKET_NAME` | | `""` | Bucket name for file uploads |
+| `AWS_REGION` | | `us-east-1` | AWS region (or any value for R2/MinIO) |
+| `AWS_ENDPOINT_URL` | | `""` | Custom endpoint for Cloudflare R2 or MinIO; leave empty for AWS S3 |
+
+> **S3 storage:** When `AWS_ACCESS_KEY_ID` and `AWS_BUCKET_NAME` are set the app stores uploaded files in S3-compatible object storage. Without them, files are stored on the local filesystem under `uploads/` — fine for development but not for multi-replica production deployments.
 
 > **Email:** If `SMTP_HOST` / `SMTP_USER` are empty, password-reset links are only logged to the backend console and shown in the UI (dev mode). Set the SMTP variables to enable real email delivery.
 
-> **Redis caching:** When `REDIS_URL` is not set, the app runs normally with every AI call going directly to Mistral. With Redis enabled, identical requests (same CV, same job description, same language) are served from cache (TTL 1 hour), dramatically reducing Mistral API usage. When running via docker-compose, `REDIS_URL` is set automatically to `redis://redis:6379/0`.
+> **Redis caching:** When `REDIS_URL` is not set, the app runs normally with every AI call going directly to Mistral. With Redis enabled, identical requests are served from cache (TTL 1 hour), dramatically reducing Mistral API usage.
 
 ### Gmail example
 
@@ -223,13 +273,11 @@ SMTP_TLS=true
 
 ### Prometheus metrics
 
-The backend exposes a `/metrics` endpoint in Prometheus text format. Scrape it with a Prometheus server or `curl`:
+The backend exposes a `/metrics` endpoint in Prometheus text format:
 
 ```bash
 curl http://localhost:8001/metrics
 ```
-
-Key metrics automatically collected by `prometheus-fastapi-instrumentator`:
 
 | Metric | Description |
 |---|---|
@@ -239,13 +287,7 @@ Key metrics automatically collected by `prometheus-fastapi-instrumentator`:
 
 ### Structured logging
 
-In `ENVIRONMENT=production`, the backend emits JSON log lines (via `python-json-logger`):
-
-```json
-{"asctime": "2026-05-02T10:00:00", "name": "app.services.ai_service", "levelname": "INFO", "message": "Redis cache connected at redis://redis:6379/0"}
-```
-
-In development, logs are plain text for readability.
+In `ENVIRONMENT=production`, the backend emits JSON log lines (via `python-json-logger`). In development, logs are plain text.
 
 ---
 
@@ -253,14 +295,10 @@ In development, logs are plain text for readability.
 
 ### Pre-commit hooks
 
-Install hooks once after cloning:
-
 ```bash
 pip install pre-commit
 pre-commit install
 ```
-
-Hooks run automatically on every `git commit`:
 
 | Hook | What it checks |
 |---|---|
@@ -270,8 +308,6 @@ Hooks run automatically on every `git commit`:
 | `prettier` | Formatting for frontend TS/TSX/CSS/JSON |
 | `trailing-whitespace` | No trailing whitespace |
 | `detect-private-key` | No secrets accidentally committed |
-
-Run manually on all files:
 
 ```bash
 pre-commit run --all-files
@@ -283,25 +319,26 @@ pre-commit run --all-files
 
 ### Backend
 
-Tests run against the real PostgreSQL container and roll back every transaction automatically.
-
 ```bash
-# Run the full suite
 docker compose exec backend pytest tests/ -v
-
-# Run a specific file
-docker compose exec backend pytest tests/test_auth.py -v
-
-# With coverage
 docker compose exec backend pytest tests/ --cov=app --cov-report=term-missing
 ```
 
-### Frontend
+### Frontend (unit)
 
 ```bash
 cd frontend
-npm test            # run once (CI mode)
+npm test            # CI mode
 npm run test:watch  # watch mode
+```
+
+### Frontend (E2E — Playwright)
+
+```bash
+cd frontend
+npx playwright install --with-deps
+npm run test:e2e        # headless
+npm run test:e2e:ui     # Playwright UI mode
 ```
 
 Backend test files:
@@ -309,15 +346,15 @@ Backend test files:
 | File | What it covers |
 |---|---|
 | `tests/test_main.py` | App import, routes registered, health endpoint |
-| `tests/test_auth.py` | Register, login, refresh, forgot/reset password, full flow |
+| `tests/test_auth.py` | Register, login, refresh, forgot/reset password |
 | `tests/test_users.py` | Profile CRUD, stats, change password, delete account |
-| `tests/test_analyses.py` | List, count, filter, get by ID, ownership isolation, mocked AI calls |
-| `tests/test_documents.py` | List, upload (mocked file ops), delete, ownership isolation |
-| `tests/test_cv_builder.py` | Auth guards, optimize (success + AI error), export PDF/DOCX, saved CV CRUD, ownership isolation |
-| `tests/test_interview_reports.py` | Auth guards, create (all difficulties/outcomes, validation), search by company/job, pagination, delete (own/other user/not found) |
-| `tests/test_analyses_advanced.py` | Cover letter, interview prep, job match, technical interview, run-code, evaluate-code, evaluate-answer, LaTeX export |
-| `tests/test_applications.py` | List, create, update, delete applications with status filtering and ownership isolation |
-| `tests/test_services.py` | AI service internals: `_lang_instruction`, `_parse_json_response`, `_chat`, `analyze_cv` |
+| `tests/test_analyses.py` | List, count, filter, get by ID, ownership isolation |
+| `tests/test_documents.py` | List, upload, delete, ownership isolation |
+| `tests/test_cv_builder.py` | Optimize, export, saved CV CRUD, share/unshare, diff |
+| `tests/test_interview_reports.py` | Create, search, paginate, delete |
+| `tests/test_analyses_advanced.py` | Cover letter, interview prep, job match, cold email, coding challenge, ATS scan, offer compare, LinkedIn optimize |
+| `tests/test_applications.py` | CRUD, status filter, analytics endpoint |
+| `tests/test_services.py` | AI service internals: retry logic, JSON parsing, cache |
 
 ---
 
@@ -342,7 +379,7 @@ Full interactive docs at `/docs` (Swagger UI) or `/redoc`.
 |---|---|---|
 | `GET` | `/me` | Get profile |
 | `PATCH` | `/me` | Update name / job title / bio |
-| `POST` | `/me/change-password` | Change password |
+| `POST` | `/me/change-password` | Change password (invalidates active sessions) |
 | `GET` | `/me/stats` | Dashboard stats |
 | `DELETE` | `/me` | Delete account and all data |
 
@@ -350,140 +387,135 @@ Full interactive docs at `/docs` (Swagger UI) or `/redoc`.
 
 | Method | Path | Rate limit | Description |
 |---|---|---|---|
-| `POST` | `/upload` | 10/min | Upload PDF or DOCX (max 5 MB) |
+| `POST` | `/upload` | 10/min | Upload PDF or DOCX (max 5 MB, content-validated) |
 | `GET` | `/` | — | List all documents |
 | `DELETE` | `/{id}` | — | Delete a document |
 
 ### Analyses — `/api/v1/analyses`
 
-| Method | Path | Rate limit | Auth | Description |
-|---|---|---|---|---|
-| `POST` | `/cv` | 5/min | ✅ | CV analysis (score 0–100, strengths, gaps, action items) |
-| `POST` | `/cover-letter` | 5/min | ✅ | Cover letter generation |
-| `POST` | `/interview-prep` | 5/min | ✅ | Interview question preparation from CV + job description |
-| `POST` | `/match` | 5/min | ✅ | CV ↔ job description ATS match score |
-| `POST` | `/cold-email` | 5/min | ✅ | Generate a cold outreach email from CV + job description |
-| `POST` | `/technical-interview` | 5/min | ✅ | Topic-based interview questions (no CV required) |
-| `POST` | `/coding-challenge` | 5/min | ✅ | Generate a coding challenge by topic and difficulty |
-| `POST` | `/run-code` | 10/min | ✅ | Execute code in a sandbox (Python, JS, Java, C++) |
-| `POST` | `/evaluate-code` | 5/min | ✅ | AI evaluation of a submitted code solution |
-| `POST` | `/evaluate-answer` | 5/min | ✅ | Evaluate a mock interview answer |
-| `POST` | `/extract-job` | 10/min | ✅ | Fetch a job posting URL and extract structured description |
-| `GET` | `/skill-gaps` | — | ✅ | Aggregate missing skills across all job-match analyses |
-| `GET` | `/cv-score-history` | — | ✅ | CV score over time (last N analyses, default 30) |
-| `GET` | `/` | — | ✅ | List analyses (paginated, filterable) |
-| `GET` | `/count` | — | ✅ | Count analyses (filterable) |
-| `GET` | `/{id}` | — | ✅ | Get single analysis |
-| `GET` | `/{id}/export/latex` | — | ✅ | Export a cover letter analysis as a downloadable LaTeX file |
+| Method | Path | Rate limit | Description |
+|---|---|---|---|
+| `POST` | `/cv` | 5/min | CV analysis (score 0–100, strengths, gaps, action items) |
+| `POST` | `/cover-letter` | 5/min | Cover letter generation |
+| `POST` | `/interview-prep` | 5/min | Interview question preparation |
+| `POST` | `/match` | 5/min | CV ↔ job description ATS match score |
+| `POST` | `/cold-email` | 5/min | Cold outreach email from CV + job description |
+| `POST` | `/technical-interview` | 5/min | Topic-based interview questions (no CV required) |
+| `POST` | `/coding-challenge` | 5/min | Generate a coding challenge by topic and difficulty |
+| `POST` | `/run-code` | 10/min | Execute code in a sandbox (Python, JS, Java, C++) |
+| `POST` | `/evaluate-code` | 5/min | AI evaluation of a submitted code solution |
+| `POST` | `/evaluate-answer` | 5/min | Evaluate a mock interview answer |
+| `POST` | `/extract-job` | 10/min | Extract structured job data from raw text or URL |
+| `POST` | `/ats-scan` | 5/min | ATS scan — score, missing keywords, formatting flags |
+| `POST` | `/followup-email` | 5/min | Generate a follow-up email for a tracked application |
+| `POST` | `/compare-offers` | 5/min | AI-powered comparison of up to 5 job offers |
+| `POST` | `/linkedin-optimize` | 5/min | LinkedIn profile headline + About section rewrite |
+| `GET` | `/skill-gaps` | — | Aggregate missing skills across all job-match analyses |
+| `GET` | `/cv-score-history` | — | CV score over time (last N analyses) |
+| `GET` | `/` | — | List analyses (paginated, filterable) |
+| `GET` | `/count` | — | Count analyses |
+| `GET` | `/{id}` | — | Get single analysis |
+| `GET` | `/{id}/export/latex` | — | Export cover letter as LaTeX file |
 
-**`POST /technical-interview` body:**
-```json
-{
-  "topic": "System Design",
-  "context": "FAANG interview",
-  "num_questions": 5,
-  "output_language": "en"
-}
-```
+**New endpoint bodies:**
 
-**`POST /coding-challenge` body:**
-```json
-{ "topic": "arrays", "difficulty": "medium" }
-```
-`difficulty`: `"easy"`, `"medium"`, or `"hard"`
-
-**`POST /run-code` body:**
-```json
-{ "code": "print('hello')", "language": "python", "stdin": "" }
-```
-`language`: `"python"`, `"javascript"`, `"java"`, or `"cpp"`
-
-**`POST /evaluate-code` body:**
-```json
-{
-  "problem_title": "Two Sum",
-  "problem_description": "Find two numbers that add up to target.",
-  "code": "def two_sum(nums, target): ...",
-  "language": "python",
-  "execution_result": { "stdout": "[0,1]", "exit_code": 0 }
-}
-```
-
-**`POST /extract-job` body:**
-```json
-{ "url": "https://jobs.example.com/senior-engineer-123" }
-```
-Fetches the page, strips HTML, and returns structured `{ title, company, description, requirements, … }`. Blocks localhost and RFC-1918 ranges (SSRF protection).
-
-**`POST /cold-email` body:**
+`POST /ats-scan`
 ```json
 {
   "document_id": "<uuid>",
-  "job_description": "We are looking for…",
-  "output_language": "en"
+  "job_description": "We are looking for…"
 }
 ```
 
-### CV Builder — `/api/v1/cv-builder`
+`POST /followup-email`
+```json
+{
+  "company_name": "Stripe",
+  "job_title": "Software Engineer",
+  "days_since_applied": 10,
+  "notes": "Applied via LinkedIn referral"
+}
+```
 
-| Method | Path | Rate limit | Auth | Description |
-|---|---|---|---|---|
-| `POST` | `/optimize` | 5/min | ✅ | Send raw CV data + target job; returns AI-enriched version |
-| `POST` | `/export` | — | ✅ | Generate and download a PDF or DOCX from CV data |
-| `GET` | `/saved` | — | ✅ | List all saved CVs for the current user |
-| `POST` | `/saved` | — | ✅ | Save a named CV |
-| `PUT` | `/saved/{id}` | — | ✅ | Update name or data of a saved CV |
-| `DELETE` | `/saved/{id}` | — | ✅ | Delete a saved CV |
+`POST /compare-offers`
+```json
+{
+  "offers": [
+    { "name": "Stripe", "salary": "$180k", "remote": "hybrid", "role_level": "senior" },
+    { "name": "Shopify", "salary": "$170k", "remote": "full-remote" }
+  ],
+  "priorities": ["compensation", "remote", "growth"]
+}
+```
 
-`output_format`: `"pdf"` or `"docx"` — `template`: `"modern"`, `"classic"`, or `"minimal"`
+`POST /linkedin-optimize`
+```json
+{
+  "profile_text": "Senior engineer with 5 years…",
+  "target_role": "Staff Engineer at a Series B startup"
+}
+```
 
 ### Applications — `/api/v1/applications`
 
 | Method | Path | Description |
 |---|---|---|
+| `GET` | `/analytics` | Response rate, avg days-to-reply, pipeline counts, monthly histogram |
 | `POST` | `/` | Add application |
 | `GET` | `/` | List applications (optional `?status=` filter) |
 | `PATCH` | `/{id}` | Update status / notes / dates / follow-up reminder |
 | `DELETE` | `/{id}` | Remove application |
 
-**Application fields include `follow_up_date`** — an optional ISO-8601 datetime for follow-up reminders. The UI displays overdue and due-soon indicators on Kanban cards.
+### CV Builder — `/api/v1/cv-builder`
+
+| Method | Path | Rate limit | Description |
+|---|---|---|---|
+| `POST` | `/optimize` | 5/min | AI-enriched CV data from raw input + target job |
+| `POST` | `/export` | — | Generate and download a PDF or DOCX |
+| `GET` | `/saved` | — | List all saved CVs |
+| `POST` | `/saved` | — | Save a named CV |
+| `PUT` | `/saved/{id}` | — | Update a saved CV |
+| `DELETE` | `/saved/{id}` | — | Delete a saved CV |
+| `POST` | `/saved/{id}/share` | — | Enable public sharing — returns `share_token` |
+| `DELETE` | `/saved/{id}/share` | — | Disable public sharing |
+| `GET` | `/public/{token}` | — | Fetch a publicly shared CV (no auth required) |
+| `GET` | `/saved/{id_a}/diff/{id_b}` | — | Return both CV data objects for comparison |
 
 ### Interview Reports — `/api/v1/interview-reports`
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| `GET` | `/public` | ❌ | Browse reports without an account — respects `is_anonymous` flag |
-| `GET` | `/` | ✅ | Search reports by `?company=` and/or `?job=`; paginated |
+| `GET` | `/public` | ❌ | Browse reports without login |
+| `GET` | `/` | ✅ | Search by `?company=` / `?job=`; paginated |
 | `POST` | `/` | ✅ | Share a new interview experience |
-| `DELETE` | `/{id}` | ✅ | Delete own report (403 if not owner) |
+| `DELETE` | `/{id}` | ✅ | Delete own report |
 
-**`POST /` body:**
-```json
-{
-  "company_name": "Google",
-  "job_title": "Software Engineer",
-  "questions": ["Tell me about yourself", "Design a URL shortener"],
-  "difficulty": "hard",
-  "outcome": "offer",
-  "interview_date": "2024-03-15",
-  "is_anonymous": true
-}
-```
+---
 
-`difficulty`: `"easy"`, `"medium"`, or `"hard"` (optional) — `outcome`: `"offer"`, `"rejected"`, `"pending"`, or `"withdrew"` (optional)
+## Browser Extension
+
+A Chrome MV3 extension in `extension/` lets users extract job descriptions from any job listing page with one click.
+
+1. Go to `chrome://extensions/` → enable **Developer Mode**
+2. Click **Load unpacked** → select the `extension/` folder
+3. Enter your JobBoost AI API URL and credentials in the popup
+4. On any job posting page, click the extension icon → **Extract from this page**
+
+The extension calls `POST /api/v1/analyses/extract-job` and renders structured results (title, company, skills, salary, summary) directly in the popup.
 
 ---
 
 ## Security
 
-- **Magic-byte file validation** — MIME type detected from file content, not the browser's `Content-Type` header
+- **Magic-byte file validation** — MIME type detected from file content, not the browser's `Content-Type`
+- **Content integrity check** — PDF and DOCX files are parsed before saving; password-protected or corrupt files are rejected with HTTP 422
 - **UUID stored filenames** — no user-controlled path ever reaches disk
-- **SSRF protection** — job URL extraction blocks localhost, 127.0.0.1, and all RFC-1918 ranges before making any outbound request
-- **Silent JWT refresh** — Axios interceptor queues concurrent requests during refresh, redirects to `/login` on failure with a session-expiry toast
-- **Rate limiting** — SlowAPI: 5/min on AI endpoints, 3/min on forgot-password, 10/min on uploads, 200/min global
+- **SSRF protection** — job URL extraction blocks localhost, 127.0.0.1, and all RFC-1918 ranges
+- **Silent JWT refresh** — Axios interceptor queues concurrent requests during refresh, redirects to `/login` on failure
+- **User-based rate limiting** — authenticated requests are keyed by user ID (not IP), preventing bypass via VPN/proxy rotation
+- **Exponential-backoff Mistral retry** — retries on 429 and transient errors with delays [1 s, 3 s]; non-retryable errors (auth, bad request) fail immediately
 - **Timing-safe password check** — bcrypt via `passlib`; constant-time even on missing users (avoids email enumeration)
 - **Security headers** — `X-Content-Type-Options`, `X-Frame-Options: DENY`, `X-XSS-Protection`, `Referrer-Policy`, `Strict-Transport-Security` (production only)
-- **Structured AI error handling** — Mistral 429 → HTTP 429; parse failures → HTTP 502; no raw stack traces
 - **Strict CORS** — only origins listed in `ALLOWED_ORIGINS`
 - **No stack traces in responses** — global exception handler returns a generic 500 message in production
 - **Secrets via environment only** — no hardcoded keys in source
@@ -493,23 +525,22 @@ Fetches the page, strips HTML, and returns structured `{ title, company, descrip
 ## Production Deployment
 
 ```bash
-# Build and start
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
-
-# Apply migrations
 docker compose exec backend alembic upgrade head
 ```
 
 Checklist before going live:
+
 - [ ] `ENVIRONMENT=production` in `.env`
 - [ ] `SECRET_KEY` is a cryptographically random 64+ character string
 - [ ] `ALLOWED_ORIGINS` set to your actual domain
 - [ ] `APP_URL` set to your actual domain (for reset-password links)
 - [ ] SMTP credentials configured for real email delivery
 - [ ] PostgreSQL password is strong
-- [ ] HTTPS / TLS termination in front of nginx (e.g. via Caddy or Nginx Proxy Manager)
+- [ ] HTTPS / TLS termination in front (e.g. Caddy or Nginx Proxy Manager)
 - [ ] Redis is reachable (included automatically in docker-compose)
-- [ ] Prometheus scraping `/metrics` (or restrict the endpoint to internal network only)
+- [ ] S3 bucket configured if running multiple replicas or using persistent storage
+- [ ] Prometheus scraping `/metrics` (or restrict to internal network)
 - [ ] Pre-commit hooks installed (`pre-commit install`)
 
 ---

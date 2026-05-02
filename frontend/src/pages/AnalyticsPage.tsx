@@ -1,0 +1,144 @@
+import { useQuery } from '@tanstack/react-query'
+import { BarChart2, TrendingUp, Clock, Building2 } from 'lucide-react'
+import { applicationsApi } from '../api/applications'
+
+function StatCard({ label, value, sub, icon: Icon, color }: {
+  label: string; value: string | number; sub?: string; icon: React.ElementType; color: string
+}) {
+  return (
+    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-5">
+      <div className="flex items-center gap-3 mb-3">
+        <span className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: `${color}20` }}>
+          <Icon className="h-4 w-4" style={{ color }} />
+        </span>
+        <span className="text-xs font-medium text-white/40 uppercase tracking-wider">{label}</span>
+      </div>
+      <div className="text-3xl font-bold text-white">{value}</div>
+      {sub && <div className="text-xs text-white/40 mt-1">{sub}</div>}
+    </div>
+  )
+}
+
+export function AnalyticsPage() {
+  const { data, isLoading } = useQuery({
+    queryKey: ['application-analytics'],
+    queryFn: applicationsApi.analytics,
+  })
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-white/30 text-sm">Loading analytics…</div>
+      </div>
+    )
+  }
+
+  if (!data) return null
+
+  const statusLabels: Record<string, string> = {
+    saved: 'Saved', applied: 'Applied', phone_screen: 'Phone Screen',
+    interview: 'Interview', offer: 'Offer', rejected: 'Rejected', withdrawn: 'Withdrawn',
+  }
+
+  const statusColors: Record<string, string> = {
+    saved: '#8b5cf6', applied: '#38bdf8', phone_screen: '#f59e0b',
+    interview: '#34d399', offer: '#10b981', rejected: '#ef4444', withdrawn: '#6b7280',
+  }
+
+  const maxMonthCount = Math.max(...data.applications_per_month.map((m) => m.count), 1)
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-2xl font-bold text-white">Application Analytics</h1>
+        <p className="text-white/50 text-sm mt-1">Insights from your job search pipeline.</p>
+      </div>
+
+      {/* Stats row */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard label="Total" value={data.total} icon={BarChart2} color="#8b5cf6" />
+        <StatCard label="Response Rate" value={`${data.response_rate}%`} sub="of applied jobs" icon={TrendingUp} color="#34d399" />
+        <StatCard
+          label="Avg Days to Response"
+          value={data.avg_days_to_response != null ? `${data.avg_days_to_response}d` : '—'}
+          sub="from applied date"
+          icon={Clock}
+          color="#38bdf8"
+        />
+        <StatCard
+          label="Top Company"
+          value={data.top_companies[0]?.company ?? '—'}
+          sub={data.top_companies[0] ? `${data.top_companies[0].count} application(s)` : undefined}
+          icon={Building2}
+          color="#f472b6"
+        />
+      </div>
+
+      {/* Status breakdown */}
+      <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6">
+        <h3 className="text-sm font-semibold text-white/80 mb-5">Pipeline Breakdown</h3>
+        <div className="space-y-3">
+          {Object.entries(data.by_status)
+            .filter(([, count]) => count > 0)
+            .sort(([, a], [, b]) => b - a)
+            .map(([status, count]) => (
+              <div key={status}>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="text-white/60">{statusLabels[status] ?? status}</span>
+                  <span className="text-white/40">{count}</span>
+                </div>
+                <div className="h-2 bg-white/[0.06] rounded-full overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all"
+                    style={{
+                      width: `${(count / data.total) * 100}%`,
+                      background: statusColors[status] ?? '#8b5cf6',
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+        </div>
+      </div>
+
+      {/* Applications over time */}
+      {data.applications_per_month.length > 0 && (
+        <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6">
+          <h3 className="text-sm font-semibold text-white/80 mb-5">Applications Per Month</h3>
+          <div className="flex items-end gap-3 h-32">
+            {data.applications_per_month.map(({ month, count }) => (
+              <div key={month} className="flex-1 flex flex-col items-center gap-1.5 min-w-0">
+                <span className="text-xs text-white/40">{count}</span>
+                <div
+                  className="w-full rounded-t-lg transition-all"
+                  style={{
+                    height: `${(count / maxMonthCount) * 96}px`,
+                    background: 'linear-gradient(180deg, #7c3aed, #4f46e5)',
+                    minHeight: '4px',
+                  }}
+                />
+                <span className="text-[10px] text-white/30 truncate w-full text-center">{month.slice(5)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Top companies */}
+      {data.top_companies.length > 0 && (
+        <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6">
+          <h3 className="text-sm font-semibold text-white/80 mb-4">Most Applied Companies</h3>
+          <div className="space-y-2">
+            {data.top_companies.map(({ company, count }, i) => (
+              <div key={company} className="flex items-center gap-3">
+                <span className="text-xs text-white/20 w-5 text-right">{i + 1}</span>
+                <span className="flex-1 text-sm text-white/70">{company}</span>
+                <span className="text-xs font-medium text-white/40">{count}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

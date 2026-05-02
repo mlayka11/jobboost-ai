@@ -33,7 +33,12 @@
     "viewReports": "Browse",
     "skillGaps": "Skill Gaps",
     "history": "History",
-    "profile": "Profile"
+    "profile": "Profile",
+    "atsScanner": "ATS Scanner",
+    "analytics": "Analytics",
+    "offerCompare": "Offer Compare",
+    "linkedin": "LinkedIn",
+    "cvDiff": "CV Diff"
   },
   "landing": {
     "features": "Features",
@@ -59,6 +64,14 @@
     "feat_cvBuilderDesc": "No CV? No problem. Fill in your details, let AI rewrite your experience as action-verb bullets, then export a polished PDF or DOCX.",
     "feat_multilang": "Multi-language Output",
     "feat_multilangDesc": "Generate all AI content — analyses, cover letters, interview questions — in English, French, Spanish, German, Arabic, Portuguese, or Italian.",
+    "feat_atsScanner": "ATS Scanner",
+    "feat_atsScannerDesc": "Check if your CV passes Applicant Tracking System filters before sending — score, keyword gaps, and formatting fixes.",
+    "feat_linkedinOptimizer": "LinkedIn Optimizer",
+    "feat_linkedinOptimizerDesc": "Rewrite your headline, About section, and experience bullets to maximize profile visibility and recruiter views.",
+    "feat_offerCompare": "Offer Comparison",
+    "feat_offerCompareDesc": "Compare up to 5 job offers side-by-side with AI-powered scoring, pros/cons, and negotiation tips.",
+    "feat_analytics": "Application Analytics",
+    "feat_analyticsDesc": "Track response rates, time-to-reply, and monthly application trends with a visual pipeline dashboard.",
     "feat_cvAnalysis": "CV Analysis",
     "feat_cvAnalysisDesc": "Get a detailed 0–100 score with strengths, weaknesses, keyword gaps, and actionable improvements.",
     "feat_coverLetter": "Cover Letter Generator",

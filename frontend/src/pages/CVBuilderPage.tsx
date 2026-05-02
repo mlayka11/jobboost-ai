@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Button } from '../components/ui/Button'
 import type { CVBuilderData, SavedCV } from '../types'
-import { ChevronLeft, ChevronRight, Check, Save, FolderOpen, X, Trash2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Check, Save, FolderOpen, X, Trash2, Share2, Copy, Link } from 'lucide-react'
+import { cvBuilderApi } from '../api/cvBuilder'
+import toast from 'react-hot-toast'
 import { clsx } from 'clsx'
 import { STEPS, EMPTY_DATA, PersonalStep, ExperienceStep, EducationStep, ExtrasStep, ExportStep } from './CVBuilderPage.steps'
 import { useSavedCVs, useSaveCV, useUpdateSavedCV, useDeleteSavedCV } from '../hooks/useCVBuilder'
@@ -17,6 +19,9 @@ export function CVBuilderPage() {
   const [savedName, setSavedName] = useState('')
   const [showSaveForm, setShowSaveForm] = useState(false)
   const [showPanel, setShowPanel] = useState(false)
+  const [shareToken, setShareToken] = useState<string | null>(null)
+  const [shareLoading, setShareLoading] = useState(false)
+  const [copiedLink, setCopiedLink] = useState(false)
 
   const canGoNext = step < STEPS.length - 1
   const canGoPrev = step > 0
@@ -51,8 +56,36 @@ export function CVBuilderPage() {
     setData(saved.data as CVBuilderData)
     setSavedId(saved.id)
     setSavedName(saved.name)
+    setShareToken(saved.share_token ?? null)
     setShowPanel(false)
     setStep(0)
+  }
+
+  const handleShare = async () => {
+    if (!savedId) return
+    setShareLoading(true)
+    try {
+      if (shareToken) {
+        await cvBuilderApi.unshareCV(savedId)
+        setShareToken(null)
+        toast.success('Sharing disabled')
+      } else {
+        const res = await cvBuilderApi.shareCV(savedId)
+        setShareToken(res.share_token)
+        toast.success('Share link created!')
+      }
+    } catch {
+      toast.error('Failed to update sharing')
+    } finally {
+      setShareLoading(false)
+    }
+  }
+
+  const copyShareLink = async () => {
+    if (!shareToken) return
+    await navigator.clipboard.writeText(`${window.location.origin}/cv/${shareToken}`)
+    setCopiedLink(true)
+    setTimeout(() => setCopiedLink(false), 2000)
   }
 
   const startNewCV = () => {
@@ -107,6 +140,21 @@ export function CVBuilderPage() {
               {saveMut.isPending || updateMut.isPending ? '…' : savedId ? t('cvBuilder.update') : t('cvBuilder.save')}
             </span>
           </button>
+          {savedId && (
+            <button
+              onClick={handleShare}
+              disabled={shareLoading}
+              className={clsx(
+                'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all disabled:opacity-50',
+                shareToken
+                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+                  : 'border-edge text-white/40 hover:text-white/70 hover:border-edge',
+              )}
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{shareToken ? 'Shared' : 'Share'}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -139,6 +187,31 @@ export function CVBuilderPage() {
               className="p-2 rounded-lg text-white/30 hover:text-white/60 transition-colors"
             >
               <X className="h-4 w-4" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Share link banner */}
+      <AnimatePresence>
+        {shareToken && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.15 }}
+            className="flex items-center gap-3 rounded-2xl bg-emerald-500/[0.06] border border-emerald-500/20 p-3"
+          >
+            <Link className="h-4 w-4 text-emerald-400 flex-shrink-0" />
+            <p className="flex-1 text-xs text-emerald-300 truncate">
+              {`${window.location.origin}/cv/${shareToken}`}
+            </p>
+            <button
+              onClick={copyShareLink}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-emerald-500/20 text-xs text-emerald-300 hover:bg-emerald-500/10 transition-colors flex-shrink-0"
+            >
+              {copiedLink ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+              {copiedLink ? 'Copied' : 'Copy'}
             </button>
           </motion.div>
         )}

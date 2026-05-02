@@ -6,6 +6,15 @@ from pydantic import BaseModel, field_validator
 from app.models.application import ApplicationStatus
 
 
+class ApplicationAnalytics(BaseModel):
+    total: int
+    by_status: dict[str, int]
+    response_rate: float  # % of applications that moved past "applied"
+    avg_days_to_response: float | None  # avg days from applied_at to first status change
+    top_companies: list[dict]  # [{"company": str, "count": int}]
+    applications_per_month: list[dict]  # [{"month": str, "count": int}]
+
+
 class ApplicationCreate(BaseModel):
     company_name: str
     job_title: str

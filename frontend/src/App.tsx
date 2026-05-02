@@ -26,6 +26,12 @@ import { CVBuilderPage }         from './pages/CVBuilderPage'
 import { InterviewReportsPage }  from './pages/InterviewReportsPage'
 import { SkillGapsPage }         from './pages/SkillGapsPage'
 import { PublicInterviewsPage }  from './pages/PublicInterviewsPage'
+import { ATSScannerPage }        from './pages/ATSScannerPage'
+import { AnalyticsPage }         from './pages/AnalyticsPage'
+import { OfferComparePage }      from './pages/OfferComparePage'
+import { LinkedInOptimizerPage } from './pages/LinkedInOptimizerPage'
+import { CVDiffPage }            from './pages/CVDiffPage'
+import { PublicCVPage }          from './pages/PublicCVPage'
 import { NotFoundPage }     from './pages/NotFoundPage'
 
 const queryClient = new QueryClient({
@@ -46,6 +52,7 @@ function AppRoutes() {
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password"  element={<ResetPasswordPage />} />
       <Route path="/interviews"      element={<PublicInterviewsPage />} />
+      <Route path="/cv/:token"       element={<PublicCVPage />} />
 
       {/* Authenticated pages — Layout.tsx handles content transitions via its own AnimatePresence */}
       <Route element={<ProtectedRoute />}>
@@ -58,6 +65,11 @@ function AppRoutes() {
           <Route path="/interview-sim"     element={<InterviewSimPage />} />
           <Route path="/interview-reports" element={<InterviewReportsPage />} />
           <Route path="/skill-gaps"        element={<SkillGapsPage />} />
+          <Route path="/ats-scanner"       element={<ATSScannerPage />} />
+          <Route path="/analytics"         element={<AnalyticsPage />} />
+          <Route path="/offer-compare"     element={<OfferComparePage />} />
+          <Route path="/linkedin"          element={<LinkedInOptimizerPage />} />
+          <Route path="/cv-diff"           element={<CVDiffPage />} />
           <Route path="/history"           element={<HistoryPage />} />
           <Route path="/profile"           element={<ProfilePage />} />
         </Route>

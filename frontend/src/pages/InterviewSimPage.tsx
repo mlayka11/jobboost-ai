@@ -9,7 +9,7 @@ import { CodingChallenge } from '../components/CodingChallenge'
 import type { CodingProblem } from '../components/CodingChallenge'
 import type { InterviewPrepResult, AnswerEvalResult } from '../types'
 import toast from 'react-hot-toast'
-import { RotateCcw, Trophy, Send, Bot, User, Lightbulb, Code2, MessageSquare } from 'lucide-react'
+import { RotateCcw, Trophy, Send, Bot, User, Lightbulb, Code2, MessageSquare, Mic, MicOff } from 'lucide-react'
 import { clsx } from 'clsx'
 import { OutputLanguageSelect } from '../components/ui/OutputLanguageSelect'
 
@@ -421,9 +421,12 @@ function ChatSession({
   const [currentQ, setCurrentQ] = useState(0)
   const [draft, setDraft] = useState('')
   const [isEvaluating, setIsEvaluating] = useState(false)
+  const [isListening, setIsListening] = useState(false)
   const [sessionResults, setSessionResults] = useState<{ question: Question; answer: string; eval: AnswerEvalResult }[]>([])
   const bottomRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const recognitionRef = useRef<any>(null)
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -482,6 +485,36 @@ function ChatSession({
     }
   }
 
+  const toggleVoice = () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+    if (!SR) {
+      toast.error('Voice input not supported in this browser')
+      return
+    }
+    if (isListening) {
+      recognitionRef.current?.stop()
+      setIsListening(false)
+      return
+    }
+    const recognition = new SR()
+    recognition.continuous = true
+    recognition.interimResults = false
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    recognition.onresult = (e: any) => {
+      const transcript = Array.from(e.results)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        .map((r: any) => r[0].transcript)
+        .join(' ')
+      setDraft((prev) => prev + (prev ? ' ' : '') + transcript)
+    }
+    recognition.onend = () => setIsListening(false)
+    recognition.onerror = () => { setIsListening(false); toast.error('Voice recognition error') }
+    recognition.start()
+    recognitionRef.current = recognition
+    setIsListening(true)
+  }
+
   const answered = currentQ > 0 || messages.some((m) => m.role === 'candidate')
 
   return (
@@ -538,7 +571,23 @@ function ChatSession({
           className="w-full bg-transparent px-5 pt-4 pb-2 text-sm text-white placeholder-white/20 resize-none focus:outline-none"
         />
         <div className="flex items-center justify-between px-4 pb-3">
-          <span className="text-xs text-white/20">⌘↵ {t('interview.toSend')}</span>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-white/20">⌘↵ {t('interview.toSend')}</span>
+            <button
+              type="button"
+              onClick={toggleVoice}
+              disabled={isEvaluating}
+              className={clsx(
+                'p-1.5 rounded-lg transition-colors disabled:opacity-40',
+                isListening
+                  ? 'text-red-400 bg-red-500/10 animate-pulse'
+                  : 'text-white/20 hover:text-white/60 hover:bg-white/[0.05]',
+              )}
+              title={isListening ? 'Stop recording' : 'Voice input'}
+            >
+              {isListening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+            </button>
+          </div>
           <Button
             onClick={submit}
             disabled={!draft.trim() || isEvaluating}

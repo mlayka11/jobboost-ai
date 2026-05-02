@@ -9,7 +9,7 @@ import { analysesApi } from '../api/analyses'
 import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
 import { ScoreRing } from '../components/ui/ScoreRing'
-import { FileSearch, FileEdit, MessageSquare, Target, Zap, Copy, Check, Upload, Printer, FileCode, ChevronDown, Link2, Mail, Loader2, X } from 'lucide-react'
+import { FileSearch, FileEdit, MessageSquare, Target, Zap, Copy, Check, Upload, Printer, FileCode, ChevronDown, Link2, Mail, Loader2, X, ScanText, Linkedin, Scale, GitMerge, ArrowRight } from 'lucide-react'
 import type { Analysis, CVAnalysisResult, ColdEmailResult, CoverLetterResult, InterviewPrepResult, CVMatchResult } from '../types'
 import { OutputLanguageSelect } from '../components/ui/OutputLanguageSelect'
 import toast from 'react-hot-toast'
@@ -629,6 +629,34 @@ export function AnalysePage() {
           </div>
         </>
       )}
+
+      {/* ── Standalone AI tools ─────────────────────────────────────────────── */}
+      <div>
+        <p className="text-xs font-semibold text-white/30 uppercase tracking-wider mb-3">More AI Tools</p>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {([
+            { to: '/ats-scanner',   icon: ScanText,  label: 'ATS Scanner',        desc: 'Check resume vs job ATS filters', color: 'text-orange-400', accent: '#fb923c' },
+            { to: '/linkedin',      icon: Linkedin,  label: 'LinkedIn Optimizer', desc: 'Rewrite your LinkedIn profile',   color: 'text-sky-400',    accent: '#0a66c2' },
+            { to: '/offer-compare', icon: Scale,     label: 'Offer Compare',      desc: 'AI-rank competing job offers',    color: 'text-lime-400',   accent: '#a3e635' },
+            { to: '/cv-diff',       icon: GitMerge,  label: 'CV Diff',            desc: 'Compare two saved CV versions',   color: 'text-fuchsia-400',accent: '#c084fc' },
+          ] as const).map(({ to, icon: Icon, label, desc, color, accent }) => (
+            <Link
+              key={to}
+              to={to}
+              className="group flex flex-col gap-2 p-4 rounded-2xl border border-edge bg-surface-1 hover:bg-surface-2 hover:border-white/[0.12] transition-all"
+            >
+              <div className="flex items-center justify-between">
+                <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: `${accent}18` }}>
+                  <Icon className={`h-4 w-4 ${color}`} />
+                </div>
+                <ArrowRight className="h-3.5 w-3.5 text-white/20 group-hover:text-white/50 transition-colors" />
+              </div>
+              <p className="text-sm font-semibold text-white/80">{label}</p>
+              <p className="text-xs text-white/30 leading-snug">{desc}</p>
+            </Link>
+          ))}
+        </div>
+      </div>
 
       <div ref={resultRef}>
         <AnimatePresence mode="wait">

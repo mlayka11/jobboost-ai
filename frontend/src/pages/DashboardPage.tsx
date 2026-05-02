@@ -13,6 +13,7 @@ import { CountUp } from '../components/ui/CountUp'
 import {
   Briefcase, FileText, History, MessageSquare,
   Upload, Zap, ArrowRight, Star, TrendingUp, Sparkles, Users, BarChart2,
+  ScanText, Scale, Linkedin,
 } from 'lucide-react'
 import { SpotlightCard } from '../components/ui/SpotlightCard'
 
@@ -104,6 +105,10 @@ export function DashboardPage() {
     { to: '/applications',       icon: Briefcase, accent: '#fbbf24', title: t('dashboard.applications'),        desc: t('dashboard.applicationsDesc'),          btn: t('common.viewAll'),          variant: 'outline' as const },
     { to: '/interview-reports',  icon: Users,     accent: '#60a5fa', title: t('nav.interviewReports'),          desc: t('nav.interviewReportsDesc'),            btn: t('nav.viewReports'),         variant: 'outline' as const },
     { to: '/skill-gaps',         icon: TrendingUp, accent: '#34d399', title: t('nav.skillGaps', 'Skill Gaps'),  desc: 'See which skills are most missing',      btn: 'Analyse',                    variant: 'outline' as const },
+    { to: '/ats-scanner',        icon: ScanText,   accent: '#fb923c', title: 'ATS Scanner',                     desc: 'Check if your CV passes ATS filters',    btn: 'Scan',                       variant: 'outline' as const },
+    { to: '/analytics',          icon: BarChart2,  accent: '#22d3ee', title: 'Job Analytics',                   desc: 'Visualize your application pipeline',    btn: 'View',                       variant: 'outline' as const },
+    { to: '/offer-compare',      icon: Scale,      accent: '#a3e635', title: 'Offer Compare',                   desc: 'AI-rank competing job offers',           btn: 'Compare',                    variant: 'outline' as const },
+    { to: '/linkedin',           icon: Linkedin,   accent: '#0a66c2', title: 'LinkedIn Optimizer',              desc: 'Rewrite your profile for more views',    btn: 'Optimize',                   variant: 'outline' as const },
   ]
 
   const barColors: Record<string, string> = {

@@ -33,7 +33,12 @@
     "viewReports": "Parcourir",
     "skillGaps": "Lacunes",
     "history": "Historique",
-    "profile": "Profil"
+    "profile": "Profil",
+    "atsScanner": "Scanner ATS",
+    "analytics": "Analytiques",
+    "offerCompare": "Comparer offres",
+    "linkedin": "LinkedIn",
+    "cvDiff": "Diff CV"
   },
   "landing": {
     "features": "Fonctionnalités",
@@ -59,6 +64,14 @@
     "feat_cvBuilderDesc": "Pas de CV ? Aucun problème. Remplissez vos informations, laissez l'IA réécrire votre expérience en points d'action, puis exportez en PDF ou DOCX.",
     "feat_multilang": "Sortie multilingue",
     "feat_multilangDesc": "Générez tout le contenu IA — analyses, lettres de motivation, questions d'entretien — en français, anglais, espagnol, allemand, arabe, portugais ou italien.",
+    "feat_atsScanner": "Scanner ATS",
+    "feat_atsScannerDesc": "Vérifiez si votre CV passe les filtres ATS avant envoi — score, mots-clés manquants et corrections de mise en forme.",
+    "feat_linkedinOptimizer": "Optimiseur LinkedIn",
+    "feat_linkedinOptimizerDesc": "Réécrivez votre titre, section À propos et expériences pour maximiser votre visibilité auprès des recruteurs.",
+    "feat_offerCompare": "Comparaison d'offres",
+    "feat_offerCompareDesc": "Comparez jusqu'à 5 offres d'emploi avec score IA, avantages/inconvénients et conseils de négociation.",
+    "feat_analytics": "Analytiques candidatures",
+    "feat_analyticsDesc": "Suivez vos taux de réponse, délais et tendances mensuelles avec un tableau de bord visuel.",
     "feat_cvAnalysis": "Analyse de CV",
     "feat_cvAnalysisDesc": "Obtenez un score détaillé de 0 à 100 avec forces, faiblesses, mots-clés manquants et améliorations concrètes.",
     "feat_coverLetter": "Générateur de lettre de motivation",
