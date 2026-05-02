@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { analysesApi } from '../api/analyses'
 import { Badge } from '../components/ui/Badge'
+import { EmptyState } from '../components/ui/EmptyState'
 import { SkeletonRow } from '../components/ui/Skeleton'
 import { ScoreRing } from '../components/ui/ScoreRing'
 import { Clock, ChevronDown, ChevronUp, Copy, Check, ChevronLeft, ChevronRight } from 'lucide-react'
@@ -308,11 +309,12 @@ export function HistoryPage() {
             {Array.from({ length: PAGE_SIZE }).map((_, i) => <SkeletonRow key={i} />)}
           </div>
         ) : (analyses?.length ?? 0) === 0 ? (
-          <div className="py-16 text-center">
-            <Clock className="h-10 w-10 text-white/10 mx-auto mb-3" />
-            <p className="text-white/40 text-sm">{t('history.noAnalysesYet')}</p>
-            <p className="text-white/25 text-xs mt-1">{t('history.noAnalysesSub')}</p>
-          </div>
+          <EmptyState
+            icon={Clock}
+            title={t('history.noAnalysesYet')}
+            description={t('history.noAnalysesSub')}
+            action={{ label: 'Run your first analysis', to: '/analyse' }}
+          />
         ) : (
           analyses!.map((a) => <ExpandableAnalysis key={a.id} analysis={a} />)
         )}

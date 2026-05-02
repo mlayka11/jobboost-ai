@@ -12,6 +12,7 @@ from fastapi import HTTPException, status
 from mistralai import Mistral, SDKError
 
 from app.core.config import settings
+from app.services.cache_service import get_cached, make_cache_key, set_cached
 
 logger = logging.getLogger(__name__)
 
@@ -129,10 +130,16 @@ with the following structure (no extra text, no markdown outside the JSON):
 def analyze_cv(cv_text: str, job_description: str | None = None, output_language: str = "en") -> dict[str, Any]:
     cv_text = _sanitize(cv_text, _MAX_CV_CHARS)
     jd = _sanitize(job_description, _MAX_TEXT_CHARS) if job_description else None
+    key = make_cache_key("cv_analysis", cv=cv_text, jd=jd, lang=output_language)
+    if cached := get_cached(key):
+        return cached
     context = f"\n\nJob Description (for context):\n{jd}" if jd else ""
     message = f"CV Content:\n{cv_text}{context}{_lang_instruction(output_language)}"
     raw = _chat(CV_ANALYSIS_SYSTEM, message, max_tokens=1500)
-    return {**_parse_json_response(raw), "_model": MODEL}
+    result = {**_parse_json_response(raw), "_model": MODEL}
+    if "parse_error" not in result:
+        set_cached(key, result)
+    return result
 
 
 # ─────────────────────────────────────────────
@@ -152,14 +159,22 @@ Return ONLY a valid JSON object with this structure:
 
 
 def generate_cover_letter(cv_text: str, job_description: str, tone: str = "professional", output_language: str = "en") -> dict[str, Any]:
+    cv_text = _sanitize(cv_text, _MAX_CV_CHARS)
+    jd = _sanitize(job_description, _MAX_TEXT_CHARS)
+    key = make_cache_key("cover_letter", cv=cv_text, jd=jd, tone=tone, lang=output_language)
+    if cached := get_cached(key):
+        return cached
     message = (
         f"Tone requested: {tone}\n\n"
-        f"CV Content:\n{_sanitize(cv_text, _MAX_CV_CHARS)}\n\n"
-        f"Job Description:\n{_sanitize(job_description, _MAX_TEXT_CHARS)}"
+        f"CV Content:\n{cv_text}\n\n"
+        f"Job Description:\n{jd}"
         f"{_lang_instruction(output_language)}"
     )
     raw = _chat(COVER_LETTER_SYSTEM, message, max_tokens=2000)
-    return {**_parse_json_response(raw), "_model": MODEL}
+    result = {**_parse_json_response(raw), "_model": MODEL}
+    if "parse_error" not in result:
+        set_cached(key, result)
+    return result
 
 
 # ─────────────────────────────────────────────
@@ -188,14 +203,22 @@ Return ONLY a valid JSON object with this structure:
 
 
 def prepare_interview(cv_text: str, job_description: str, num_questions: int = 10, output_language: str = "en") -> dict[str, Any]:
+    cv_text = _sanitize(cv_text, _MAX_CV_CHARS)
+    jd = _sanitize(job_description, _MAX_TEXT_CHARS)
+    key = make_cache_key("interview_prep", cv=cv_text, jd=jd, n=num_questions, lang=output_language)
+    if cached := get_cached(key):
+        return cached
     message = (
         f"Generate exactly {num_questions} interview questions, at least 70% technical.\n\n"
-        f"CV Content:\n{_sanitize(cv_text, _MAX_CV_CHARS)}\n\n"
-        f"Job Description:\n{_sanitize(job_description, _MAX_TEXT_CHARS)}"
+        f"CV Content:\n{cv_text}\n\n"
+        f"Job Description:\n{jd}"
         f"{_lang_instruction(output_language)}"
     )
     raw = _chat(INTERVIEW_PREP_SYSTEM, message, max_tokens=3000)
-    return {**_parse_json_response(raw), "_model": MODEL}
+    result = {**_parse_json_response(raw), "_model": MODEL}
+    if "parse_error" not in result:
+        set_cached(key, result)
+    return result
 
 
 TOPIC_INTERVIEW_SYSTEM = """
@@ -221,11 +244,18 @@ Return ONLY valid JSON:
 
 
 def prepare_topic_interview(topic: str, context: str | None, num_questions: int = 10, output_language: str = "en") -> dict[str, Any]:
+    safe_topic = _sanitize(topic, _MAX_SHORT_CHARS)
     safe_ctx = _sanitize(context, _MAX_TEXT_CHARS) if context else None
+    key = make_cache_key("topic_interview", topic=safe_topic, ctx=safe_ctx, n=num_questions, lang=output_language)
+    if cached := get_cached(key):
+        return cached
     ctx = f"\n\nAdditional context (job description / level):\n{safe_ctx}" if safe_ctx else ""
-    message = f"Topic / Technology / Position: {_sanitize(topic, _MAX_SHORT_CHARS)}\nGenerate exactly {num_questions} questions.{ctx}{_lang_instruction(output_language)}"
+    message = f"Topic / Technology / Position: {safe_topic}\nGenerate exactly {num_questions} questions.{ctx}{_lang_instruction(output_language)}"
     raw = _chat(TOPIC_INTERVIEW_SYSTEM, message, max_tokens=3000)
-    return {**_parse_json_response(raw), "_model": MODEL}
+    result = {**_parse_json_response(raw), "_model": MODEL}
+    if "parse_error" not in result:
+        set_cached(key, result)
+    return result
 
 
 # ─────────────────────────────────────────────
@@ -262,6 +292,9 @@ Return ONLY a valid JSON object — no markdown, no extra text:
 
 def generate_coding_challenge(topic: str, difficulty: str = "medium") -> dict[str, Any]:
     safe_topic = _sanitize(topic, _MAX_SHORT_CHARS)
+    key = make_cache_key("coding_challenge", topic=safe_topic, difficulty=difficulty)
+    if cached := get_cached(key):
+        return cached
     message = (
         f"Difficulty level: {difficulty}\n\n"
         f"Topic / Data Structure / Algorithm: {safe_topic}\n\n"
@@ -269,7 +302,10 @@ def generate_coding_challenge(topic: str, difficulty: str = "medium") -> dict[st
         f"The problem should be a realistic algorithmic challenge at the {difficulty} level."
     )
     raw = _chat(CODING_CHALLENGE_SYSTEM, message, max_tokens=2500)
-    return {**_parse_json_response(raw), "_model": MODEL}
+    result = {**_parse_json_response(raw), "_model": MODEL}
+    if "parse_error" not in result:
+        set_cached(key, result)
+    return result
 
 
 # ─────────────────────────────────────────────
@@ -338,9 +374,17 @@ Return ONLY a valid JSON object with this structure:
 
 
 def match_cv_to_job(cv_text: str, job_description: str, output_language: str = "en") -> dict[str, Any]:
-    message = f"CV Content:\n{_sanitize(cv_text, _MAX_CV_CHARS)}\n\nJob Description:\n{_sanitize(job_description, _MAX_TEXT_CHARS)}{_lang_instruction(output_language)}"
+    cv_text = _sanitize(cv_text, _MAX_CV_CHARS)
+    jd = _sanitize(job_description, _MAX_TEXT_CHARS)
+    key = make_cache_key("cv_match", cv=cv_text, jd=jd, lang=output_language)
+    if cached := get_cached(key):
+        return cached
+    message = f"CV Content:\n{cv_text}\n\nJob Description:\n{jd}{_lang_instruction(output_language)}"
     raw = _chat(CV_MATCH_SYSTEM, message, max_tokens=1500)
-    return {**_parse_json_response(raw), "_model": MODEL}
+    result = {**_parse_json_response(raw), "_model": MODEL}
+    if "parse_error" not in result:
+        set_cached(key, result)
+    return result
 
 
 # ─────────────────────────────────────────────
@@ -432,13 +476,21 @@ Return ONLY a valid JSON object:
 
 
 def generate_cold_email(cv_text: str, job_description: str, output_language: str = "en") -> dict[str, Any]:
+    cv_text = _sanitize(cv_text, _MAX_CV_CHARS)
+    jd = _sanitize(job_description, _MAX_TEXT_CHARS)
+    key = make_cache_key("cold_email", cv=cv_text, jd=jd, lang=output_language)
+    if cached := get_cached(key):
+        return cached
     message = (
-        f"CV Content:\n{_sanitize(cv_text, _MAX_CV_CHARS)}\n\n"
-        f"Target Job / Company Description:\n{_sanitize(job_description, _MAX_TEXT_CHARS)}"
+        f"CV Content:\n{cv_text}\n\n"
+        f"Target Job / Company Description:\n{jd}"
         f"{_lang_instruction(output_language)}"
     )
     raw = _chat(COLD_EMAIL_SYSTEM, message, max_tokens=1000)
-    return {**_parse_json_response(raw), "_model": MODEL}
+    result = {**_parse_json_response(raw), "_model": MODEL}
+    if "parse_error" not in result:
+        set_cached(key, result)
+    return result
 
 
 # ─────────────────────────────────────────────

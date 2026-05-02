@@ -145,6 +145,16 @@
     background-image: radial-gradient(circle at 1px 1px, rgba(255,255,255,0.04) 1px, transparent 0);
     background-size: 32px 32px;
   }
+
+  /* Consistent interactive card hover: border brightens + subtle lift */
+  .card-interactive {
+    transition: border-color 200ms ease, transform 200ms ease, box-shadow 200ms ease;
+  }
+  .card-interactive:hover {
+    border-color: rgba(255, 255, 255, 0.12);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  }
 }
 
 /* ── Keyframes ────────────────────────────────────────────────────────────── */

@@ -40,6 +40,7 @@ An AI-powered job application assistant platform built as part of the SMART acad
 | Backend | FastAPI 0.115 · Python 3.12 |
 | Frontend | React 18 · Vite · TypeScript · TailwindCSS |
 | Database | PostgreSQL 16 · SQLAlchemy 2 · Alembic |
+| Cache | Redis 7 — AI response cache (TTL 1 h, LRU eviction, optional) |
 | Auth | JWT (30-min access + 7-day silent refresh) · bcrypt |
 | AI | Mistral AI (`mistral-small-latest`) |
 | State | Zustand (auth) · TanStack Query (server cache) |
@@ -48,8 +49,10 @@ An AI-powered job application assistant platform built as part of the SMART acad
 | HTML scraping | httpx · BeautifulSoup4 · lxml |
 | Rate limiting | SlowAPI — 5/min AI · 10/min uploads · 200/min global |
 | Email | SMTP (configurable) — falls back to dev-mode URL logging |
+| Observability | Prometheus metrics (`/metrics`) · JSON structured logging (production) |
 | Containerisation | Docker · Docker Compose |
-| Testing | pytest · FastAPI TestClient |
+| Testing | pytest · Vitest · React Testing Library |
+| Code quality | pre-commit — ruff · ruff-format · mypy · prettier |
 
 ---
 
@@ -70,12 +73,18 @@ Browser
        (silent refresh)     │  /api/v1/applications        │
                             │  /api/v1/cv-builder          │
                             │  /api/v1/interview-reports   │
+                            │  /metrics  (Prometheus)      │
                             └──────────┬───────────────────┘
                                        │
-                    ┌──────────────────┼──────────────────┐
-                    ▼                  ▼                  ▼
-             PostgreSQL 16      Mistral AI API      Local uploads/
-             (SQLAlchemy 2)     (REST over TLS)     (PDF / DOCX)
+          ┌────────────────────────────┼──────────────────────┐
+          ▼                            ▼                       ▼
+   PostgreSQL 16               Mistral AI API           Local uploads/
+   (SQLAlchemy 2)              (REST over TLS)          (PDF / DOCX)
+          │
+          ▼
+      Redis 7
+   (AI response cache)
+   TTL 1 h · LRU eviction
 ```
 
 ---
@@ -90,10 +99,11 @@ PLD-SMART/
 │   │   ├── core/                 # config, database, security
 │   │   ├── models/               # SQLAlchemy ORM (User, Document, Analysis, Application, SavedCV, InterviewReport)
 │   │   ├── schemas/              # Pydantic request / response schemas
-│   │   └── services/             # ai_service, cv_service, file_service, email_service
+│   │   └── services/             # ai_service, cv_service, file_service, email_service, cache_service
 │   ├── alembic/versions/         # DB migrations (0001 → 0007)
 │   ├── tests/                    # pytest suite (auth, users, analyses, documents, applications, …)
 │   └── requirements.txt
+├── .pre-commit-config.yaml       # ruff · ruff-format · mypy · prettier
 ├── frontend/
 │   └── src/
 │       ├── api/                  # Axios clients (analyses, cvBuilder, documents, applications, interviewReports, …)
@@ -190,8 +200,11 @@ Copy `.env.example` to `.env` and set the values below.
 | `SMTP_PASSWORD` | | `""` | SMTP login password |
 | `SMTP_FROM` | | `noreply@jobboost.ai` | Sender address |
 | `SMTP_TLS` | | `true` | Enable STARTTLS |
+| `REDIS_URL` | | `""` | Redis connection string — enables AI response caching when set |
 
 > **Email:** If `SMTP_HOST` / `SMTP_USER` are empty, password-reset links are only logged to the backend console and shown in the UI (dev mode). Set the SMTP variables to enable real email delivery.
+
+> **Redis caching:** When `REDIS_URL` is not set, the app runs normally with every AI call going directly to Mistral. With Redis enabled, identical requests (same CV, same job description, same language) are served from cache (TTL 1 hour), dramatically reducing Mistral API usage. When running via docker-compose, `REDIS_URL` is set automatically to `redis://redis:6379/0`.
 
 ### Gmail example
 
@@ -206,7 +219,69 @@ SMTP_TLS=true
 
 ---
 
+## Observability
+
+### Prometheus metrics
+
+The backend exposes a `/metrics` endpoint in Prometheus text format. Scrape it with a Prometheus server or `curl`:
+
+```bash
+curl http://localhost:8001/metrics
+```
+
+Key metrics automatically collected by `prometheus-fastapi-instrumentator`:
+
+| Metric | Description |
+|---|---|
+| `http_requests_total` | Request count by method, path, and status code |
+| `http_request_duration_seconds` | Response time histogram |
+| `http_requests_in_progress` | In-flight requests gauge |
+
+### Structured logging
+
+In `ENVIRONMENT=production`, the backend emits JSON log lines (via `python-json-logger`):
+
+```json
+{"asctime": "2026-05-02T10:00:00", "name": "app.services.ai_service", "levelname": "INFO", "message": "Redis cache connected at redis://redis:6379/0"}
+```
+
+In development, logs are plain text for readability.
+
+---
+
+## Code Quality
+
+### Pre-commit hooks
+
+Install hooks once after cloning:
+
+```bash
+pip install pre-commit
+pre-commit install
+```
+
+Hooks run automatically on every `git commit`:
+
+| Hook | What it checks |
+|---|---|
+| `ruff` | Linting + auto-fix for backend Python |
+| `ruff-format` | Code formatting for backend Python |
+| `mypy` | Static type checking for backend (`app/` only) |
+| `prettier` | Formatting for frontend TS/TSX/CSS/JSON |
+| `trailing-whitespace` | No trailing whitespace |
+| `detect-private-key` | No secrets accidentally committed |
+
+Run manually on all files:
+
+```bash
+pre-commit run --all-files
+```
+
+---
+
 ## Running Tests
+
+### Backend
 
 Tests run against the real PostgreSQL container and roll back every transaction automatically.
 
@@ -221,7 +296,15 @@ docker compose exec backend pytest tests/test_auth.py -v
 docker compose exec backend pytest tests/ --cov=app --cov-report=term-missing
 ```
 
-Test files:
+### Frontend
+
+```bash
+cd frontend
+npm test            # run once (CI mode)
+npm run test:watch  # watch mode
+```
+
+Backend test files:
 
 | File | What it covers |
 |---|---|
@@ -425,6 +508,9 @@ Checklist before going live:
 - [ ] SMTP credentials configured for real email delivery
 - [ ] PostgreSQL password is strong
 - [ ] HTTPS / TLS termination in front of nginx (e.g. via Caddy or Nginx Proxy Manager)
+- [ ] Redis is reachable (included automatically in docker-compose)
+- [ ] Prometheus scraping `/metrics` (or restrict the endpoint to internal network only)
+- [ ] Pre-commit hooks installed (`pre-commit install`)
 
 ---
 

@@ -7,6 +7,13 @@ interface Props {
   animate?: boolean
 }
 
+function verdict(score: number) {
+  if (score >= 80) return 'Excellent'
+  if (score >= 65) return 'Good'
+  if (score >= 45) return 'Fair'
+  return 'Needs work'
+}
+
 export function ScoreRing({ score, size = 80, label, animate = true }: Props) {
   const strokeWidth = size < 70 ? 6 : 8
   const radius = (size - strokeWidth * 2) / 2
@@ -17,7 +24,6 @@ export function ScoreRing({ score, size = 80, label, animate = true }: Props) {
   const [displayScore, setDisplayScore] = useState(animate ? 0 : clampedScore)
   const [offset, setOffset] = useState(animate ? circumference : targetOffset)
   const rafRef = useRef<number | null>(null)
-  const startRef = useRef<number | null>(null)
   const DURATION = 1200
 
   useEffect(() => {
@@ -28,12 +34,10 @@ export function ScoreRing({ score, size = 80, label, animate = true }: Props) {
     }
 
     const start = performance.now()
-    startRef.current = start
 
     const tick = (now: number) => {
       const elapsed = now - start
       const t = Math.min(elapsed / DURATION, 1)
-      // Ease: cubic-bezier(0.34, 1.56, 0.64, 1) approximated via overshoot
       const eased = t < 1
         ? 1 - Math.pow(1 - t, 3) * (1 + 1.56 * (1 - t))
         : 1
@@ -67,6 +71,7 @@ export function ScoreRing({ score, size = 80, label, animate = true }: Props) {
                          'rgba(239,68,68,0.4)'
 
   const trackColor = '#1a1730'
+  const showVerdict = size >= 70
 
   return (
     <div className="flex flex-col items-center gap-1 flex-shrink-0">
@@ -77,45 +82,50 @@ export function ScoreRing({ score, size = 80, label, animate = true }: Props) {
           style={{ transform: 'rotate(-90deg)', filter: `drop-shadow(0 0 ${size * 0.1}px ${glowColor})` }}
         >
           {/* Track */}
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={radius}
-            fill="none"
-            stroke={trackColor}
-            strokeWidth={strokeWidth}
-          />
+          <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={trackColor} strokeWidth={strokeWidth} />
           {/* Progress */}
           <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={radius}
-            fill="none"
-            stroke={color}
-            strokeWidth={strokeWidth}
-            strokeDasharray={circumference}
-            strokeDashoffset={offset}
+            cx={size / 2} cy={size / 2} r={radius}
+            fill="none" stroke={color} strokeWidth={strokeWidth}
+            strokeDasharray={circumference} strokeDashoffset={offset}
             strokeLinecap="round"
           />
         </svg>
-        {/* Score label */}
+
+        {/* Score + optional verdict */}
         <span
           style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
+            position: 'absolute', inset: 0,
+            display: 'flex', flexDirection: 'column',
+            alignItems: 'center', justifyContent: 'center',
+            gap: showVerdict ? 2 : 0,
+          }}
+        >
+          <span style={{
             color,
             fontSize: size < 70 ? 13 : 18,
             fontWeight: 700,
             lineHeight: 1,
             textShadow: `0 0 12px ${glowColor}`,
-          }}
-        >
-          {displayScore}
+          }}>
+            {displayScore}
+          </span>
+          {showVerdict && (
+            <span style={{
+              color,
+              fontSize: 8,
+              fontWeight: 700,
+              opacity: 0.6,
+              lineHeight: 1,
+              letterSpacing: '0.06em',
+              textTransform: 'uppercase',
+            }}>
+              {verdict(displayScore)}
+            </span>
+          )}
         </span>
       </div>
+
       {label && (
         <span className="text-xs text-white/40 font-medium">{label}</span>
       )}

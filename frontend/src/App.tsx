@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from 'react-hot-toast'
-import { AnimatePresence, motion } from 'framer-motion'
 
 import { useAuthStore } from './store/authStore'
 import { ProtectedRoute } from './components/ProtectedRoute'
@@ -33,48 +32,39 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
 })
 
-const pageTransition = {
-  initial: { opacity: 0, y: 10 },
-  animate: { opacity: 1, y: 0 },
-  exit:    { opacity: 0, y: -6 },
-  transition: { duration: 0.2, ease: 'easeOut' as const },
-}
-
 function AppRoutes() {
   const { loadUser } = useAuthStore()
   const location = useLocation()
   useEffect(() => { loadUser() }, [loadUser])
 
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.div key={location.pathname} {...pageTransition} style={{ minHeight: '100vh' }}>
-        <Routes location={location}>
-          <Route path="/"                element={<LandingPage />} />
-          <Route path="/login"           element={<LoginPage />} />
-          <Route path="/register"        element={<RegisterPage />} />
-          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-          <Route path="/reset-password"  element={<ResetPasswordPage />} />
-          <Route path="/interviews"      element={<PublicInterviewsPage />} />
+    <Routes location={location}>
+      {/* Public pages — each handles its own entry animation internally */}
+      <Route path="/"                element={<LandingPage />} />
+      <Route path="/login"           element={<LoginPage />} />
+      <Route path="/register"        element={<RegisterPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password"  element={<ResetPasswordPage />} />
+      <Route path="/interviews"      element={<PublicInterviewsPage />} />
 
-          <Route element={<ProtectedRoute />}>
-            <Route element={<Layout />}>
-              <Route path="/dashboard"    element={<DashboardPage />} />
-              <Route path="/documents"    element={<DocumentsPage />} />
-              <Route path="/analyse"      element={<AnalysePage />} />
-              <Route path="/applications" element={<ApplicationsPage />} />
-              <Route path="/cv-builder"    element={<CVBuilderPage />} />
-              <Route path="/interview-sim"       element={<InterviewSimPage />} />
-              <Route path="/interview-reports"   element={<InterviewReportsPage />} />
-              <Route path="/skill-gaps"          element={<SkillGapsPage />} />
-              <Route path="/history"      element={<HistoryPage />} />
-              <Route path="/profile"      element={<ProfilePage />} />
-            </Route>
-          </Route>
+      {/* Authenticated pages — Layout.tsx handles content transitions via its own AnimatePresence */}
+      <Route element={<ProtectedRoute />}>
+        <Route element={<Layout />}>
+          <Route path="/dashboard"         element={<DashboardPage />} />
+          <Route path="/documents"         element={<DocumentsPage />} />
+          <Route path="/analyse"           element={<AnalysePage />} />
+          <Route path="/applications"      element={<ApplicationsPage />} />
+          <Route path="/cv-builder"        element={<CVBuilderPage />} />
+          <Route path="/interview-sim"     element={<InterviewSimPage />} />
+          <Route path="/interview-reports" element={<InterviewReportsPage />} />
+          <Route path="/skill-gaps"        element={<SkillGapsPage />} />
+          <Route path="/history"           element={<HistoryPage />} />
+          <Route path="/profile"           element={<ProfilePage />} />
+        </Route>
+      </Route>
 
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </motion.div>
-    </AnimatePresence>
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
   )
 }
 
@@ -131,8 +121,14 @@ export default function App() {
               backdropFilter: 'blur(16px)',
               padding: '12px 16px',
             },
-            success: { iconTheme: { primary: '#8b5cf6', secondary: '#f0eeff' } },
-            error:   { iconTheme: { primary: '#f87171', secondary: '#f0eeff' } },
+            success: {
+              iconTheme: { primary: '#10b981', secondary: '#f0eeff' },
+              style: { borderColor: 'rgba(16,185,129,0.25)' },
+            },
+            error: {
+              iconTheme: { primary: '#f87171', secondary: '#f0eeff' },
+              style: { borderColor: 'rgba(248,113,113,0.25)' },
+            },
           }}
         />
       </BrowserRouter>

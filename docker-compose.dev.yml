@@ -24,6 +24,10 @@ services:
     ports:
       - "5432:5432"   # expose en dev pour alembic et backend local
 
+  redis:
+    ports:
+      - "6379:6379"   # expose in dev for redis-cli / debugging
+
   frontend:
     build:
       context: ./frontend

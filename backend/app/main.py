@@ -1,10 +1,13 @@
 import logging
+import sys
 from contextlib import asynccontextmanager
 
 import sentry_sdk
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from prometheus_fastapi_instrumentator import Instrumentator
+from pythonjsonlogger import jsonlogger
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
@@ -13,7 +16,13 @@ from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.rate_limit import limiter
 
-logging.basicConfig(level=logging.INFO)
+# ── Logging ───────────────────────────────────────────────────────────────────
+_handler = logging.StreamHandler(sys.stdout)
+if settings.ENVIRONMENT == "production":
+    _handler.setFormatter(
+        jsonlogger.JsonFormatter("%(asctime)s %(name)s %(levelname)s %(message)s")
+    )
+logging.basicConfig(level=logging.INFO, handlers=[_handler], force=True)
 logger = logging.getLogger(__name__)
 
 # ── Sentry (no-op when DSN is not configured) ─────────────────────────────────
@@ -44,6 +53,12 @@ app = FastAPI(
     redoc_url="/redoc" if settings.ENVIRONMENT == "development" else None,
     lifespan=lifespan,
 )
+
+# ── Prometheus metrics (/metrics) ─────────────────────────────────────────────
+Instrumentator(
+    should_group_status_codes=True,
+    excluded_handlers=["/health", "/metrics"],
+).instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)
 
 # ── Rate limiting ──────────────────────────────────────────────────────────────
 app.state.limiter = limiter

@@ -7,6 +7,7 @@ import { usersApi } from '../api/users'
 import { analysesApi } from '../api/analyses'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
+import { EmptyState } from '../components/ui/EmptyState'
 import { SkeletonCard, SkeletonRow } from '../components/ui/Skeleton'
 import { CountUp } from '../components/ui/CountUp'
 import {
@@ -125,8 +126,8 @@ export function DashboardPage() {
           : (
             <motion.div variants={stagger} initial="hidden" animate="show" style={{ display: 'contents' }}>
               {statCards.map(({ icon: Icon, accent, value, label, suffix }) => (
-                <motion.div key={label} variants={fadeUp} data-sc
-                  className="relative group flex items-center gap-4 p-5 rounded-2xl border border-white/[0.07] hover:border-white/[0.12] transition-all duration-300 overflow-hidden cursor-default"
+                <motion.div key={label} variants={fadeUp} whileHover={{ y: -2 }} data-sc
+                  className="relative group flex items-center gap-4 p-5 rounded-2xl border border-white/[0.07] hover:border-white/[0.12] transition-colors duration-200 overflow-hidden cursor-default"
                   style={{ background: '#0d0b1e' }}>
                   {/* Spotlight overlay */}
                   <div data-sc-ov aria-hidden className="absolute inset-0 rounded-[inherit] pointer-events-none transition-opacity duration-500" style={{ opacity: 0 }} />
@@ -254,13 +255,12 @@ export function DashboardPage() {
               ))}
             </div>
           ) : stats?.total_applications === 0 ? (
-            <div className="flex flex-col items-center justify-center py-8 text-center">
-              <Briefcase className="h-10 w-10 text-white/[0.08] mb-3" />
-              <p className="text-sm text-white/30 mb-3">{t('dashboard.noApplicationsYet')}</p>
-              <Link to="/applications">
-                <Button size="sm" variant="outline">{t('dashboard.addFirst')}</Button>
-              </Link>
-            </div>
+            <EmptyState
+              icon={Briefcase}
+              title={t('dashboard.noApplicationsYet')}
+              description="Track every job you apply to — see your pipeline at a glance."
+              action={{ label: t('dashboard.addFirst'), to: '/applications' }}
+            />
           ) : (
             <>
               <div className="space-y-3">
@@ -338,8 +338,8 @@ export function DashboardPage() {
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
           onMouseMove={spotMove} onMouseLeave={spotLeave}>
           {actions.map(({ to, icon: Icon, accent, title, desc, btn, variant }) => (
-            <motion.div key={to} variants={fadeUp} data-sc
-              className="group relative flex flex-col gap-4 p-5 rounded-2xl border border-white/[0.07] hover:border-white/[0.12] transition-all duration-300 overflow-hidden"
+            <motion.div key={to} variants={fadeUp} whileHover={{ y: -2 }} data-sc
+              className="group relative flex flex-col gap-4 p-5 rounded-2xl border border-white/[0.07] hover:border-white/[0.12] transition-colors duration-200 overflow-hidden"
               style={{ background: '#0d0b1e' }}>
               {/* Spotlight overlay */}
               <div data-sc-ov aria-hidden className="absolute inset-0 rounded-[inherit] pointer-events-none transition-opacity duration-500" style={{ opacity: 0 }} />
@@ -382,14 +382,12 @@ export function DashboardPage() {
               {Array.from({ length: 4 }).map((_, i) => <SkeletonRow key={i} />)}
             </div>
           ) : recentAnalyses.length === 0 ? (
-            <div className="py-16 text-center">
-              <History className="h-12 w-12 text-white/[0.08] mx-auto mb-3" />
-              <p className="text-white/35 text-sm font-medium">{t('dashboard.noAnalysesYet')}</p>
-              <p className="text-white/20 text-xs mt-1">{t('dashboard.noAnalysesSub')}</p>
-              <Link to="/analyse" className="mt-5 inline-block">
-                <Button size="sm" variant="outline"><Zap className="h-3.5 w-3.5" /> {t('dashboard.runFirst')}</Button>
-              </Link>
-            </div>
+            <EmptyState
+              icon={History}
+              title={t('dashboard.noAnalysesYet')}
+              description={t('dashboard.noAnalysesSub')}
+              action={{ label: t('dashboard.runFirst'), to: '/analyse' }}
+            />
           ) : (
             <div className="divide-y divide-white/[0.05]">
               {recentAnalyses.map(a => {

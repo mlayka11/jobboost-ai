@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '../components/ui/Button'
 import type { Application, ApplicationStatus } from '../types'
 import { Plus, Briefcase, Kanban, LayoutList } from 'lucide-react'
+import { EmptyState } from '../components/ui/EmptyState'
 import { SkeletonRow } from '../components/ui/Skeleton'
 import { clsx } from 'clsx'
 import {
@@ -75,13 +76,13 @@ export function ApplicationsPage() {
         </div>
       ) : viewMode === 'kanban' ? (
         applications.length === 0 ? (
-          <div className="rounded-2xl bg-surface-1 border border-edge py-20 text-center">
-            <Briefcase className="h-10 w-10 text-white/20 mx-auto mb-3" />
-            <p className="text-white/40 text-sm">{t('applications.noApplicationsYet')}</p>
-            <button onClick={() => setModal('new')}
-              className="mt-4 text-brand-400 text-sm hover:text-brand-300 transition-colors">
-              + {t('applications.addApplication')}
-            </button>
+          <div className="rounded-2xl bg-surface-1 border border-edge">
+            <EmptyState
+              icon={Briefcase}
+              title={t('applications.noApplicationsYet')}
+              description="Add your first application to start tracking your job search pipeline."
+              action={{ label: t('applications.addApplication'), onClick: () => setModal('new') }}
+            />
           </div>
         ) : (
           <div className="overflow-x-auto pb-4 -mx-1 px-1">
@@ -121,14 +122,11 @@ export function ApplicationsPage() {
 
           <div className="rounded-2xl bg-surface-1 border border-edge overflow-hidden">
             {filtered.length === 0 ? (
-              <div className="py-16 text-center">
-                <Briefcase className="h-10 w-10 text-white/20 mx-auto mb-3" />
-                <p className="text-white/40 text-sm">
-                  {filter === 'all'
-                    ? t('applications.noApplicationsYet')
-                    : t('applications.noApplicationsFilter', { status: statusLabels[filter as ApplicationStatus] })}
-                </p>
-              </div>
+              <EmptyState
+                icon={Briefcase}
+                title={filter === 'all' ? t('applications.noApplicationsYet') : t('applications.noApplicationsFilter', { status: statusLabels[filter as ApplicationStatus] })}
+                action={filter === 'all' ? { label: t('applications.addApplication'), onClick: () => setModal('new') } : undefined}
+              />
             ) : (
               <>
                 <div className="divide-y divide-edge">

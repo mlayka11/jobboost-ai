@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     MAX_FILE_SIZE_MB: int = 5
     UPLOAD_DIR: str = "uploads"
 
+    # Redis — optional. Leave empty to disable AI response caching.
+    REDIS_URL: str = ""
+
     # Sentry — optional. Leave empty to disable.
     SENTRY_DSN: str = ""
 

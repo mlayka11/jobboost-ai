@@ -9,6 +9,7 @@ import {
   Building2, Search, Plus, X, Trash2, ChevronDown,
   Users, Calendar, MessageCircle, Globe,
 } from 'lucide-react'
+import { EmptyState } from '../components/ui/EmptyState'
 import { clsx } from 'clsx'
 
 // ── Config ─────────────────────────────────────────────────────────────────────
@@ -207,7 +208,7 @@ function ReportCard({ report, onDelete }: { report: InterviewReport; onDelete: (
     : new Date(report.created_at).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
 
   return (
-    <div className="rounded-2xl bg-surface-1 border border-edge hover:border-brand-500/15 transition-all overflow-hidden">
+    <div className="rounded-2xl bg-surface-1 border border-edge overflow-hidden card-interactive">
       {/* Card header */}
       <button
         onClick={() => setExpanded((v) => !v)}
@@ -386,13 +387,13 @@ export function InterviewReportsPage() {
             ))}
           </div>
         ) : reports.length === 0 ? (
-          <div className="rounded-2xl bg-surface-1 border border-edge py-16 text-center">
-            <MessageCircle className="h-10 w-10 text-white/10 mx-auto mb-3" />
-            <p className="text-white/40 text-sm">No reports found for this search</p>
-            <button onClick={() => setShowModal(true)}
-              className="mt-4 text-brand-400 text-sm hover:text-brand-300 transition-colors">
-              + Be the first to share your experience
-            </button>
+          <div className="rounded-2xl bg-surface-1 border border-edge">
+            <EmptyState
+              icon={MessageCircle}
+              title="No reports found"
+              description="Nobody has shared an experience for this search yet. Be the first!"
+              action={{ label: 'Share your experience', onClick: () => setShowModal(true) }}
+            />
           </div>
         ) : (
           <div className="space-y-3">
