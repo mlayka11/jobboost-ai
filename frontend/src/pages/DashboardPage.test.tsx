@@ -83,10 +83,10 @@ describe('DashboardPage', () => {
 
   it('renders stat card labels', async () => {
     renderPage()
-    expect(screen.getByText('dashboard.documentsUploaded')).toBeTruthy()
-    expect(screen.getByText('dashboard.analysesCompleted')).toBeTruthy()
-    expect(screen.getByText('dashboard.totalApplications')).toBeTruthy()
-    expect(screen.getByText('dashboard.avgCvScore')).toBeTruthy()
+    expect(await screen.findByText('dashboard.documentsUploaded')).toBeTruthy()
+    expect(await screen.findByText('dashboard.analysesCompleted')).toBeTruthy()
+    expect(await screen.findByText('dashboard.totalApplications')).toBeTruthy()
+    expect(await screen.findByText('dashboard.avgCvScore')).toBeTruthy()
   })
 
   it('renders section headings', () => {
