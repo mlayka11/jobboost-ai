@@ -27,6 +27,14 @@ class Settings(BaseSettings):
     # Redis — optional. Leave empty to disable AI response caching.
     REDIS_URL: str = ""
 
+    # S3-compatible storage — optional. When set, files are stored in S3 instead of local disk.
+    # Compatible with AWS S3, Cloudflare R2, and MinIO.
+    AWS_ACCESS_KEY_ID: str = ""
+    AWS_SECRET_ACCESS_KEY: str = ""
+    AWS_BUCKET_NAME: str = ""
+    AWS_REGION: str = "us-east-1"
+    AWS_ENDPOINT_URL: str = ""  # leave empty for AWS; set for R2/MinIO
+
     # Sentry — optional. Leave empty to disable.
     SENTRY_DSN: str = ""
 
@@ -44,6 +52,10 @@ class Settings(BaseSettings):
         if len(v) < 32:
             raise ValueError("SECRET_KEY must be at least 32 characters long")
         return v
+
+    @property
+    def s3_enabled(self) -> bool:
+        return bool(self.AWS_ACCESS_KEY_ID and self.AWS_SECRET_ACCESS_KEY and self.AWS_BUCKET_NAME)
 
     @property
     def allowed_origins_list(self) -> list[str]:

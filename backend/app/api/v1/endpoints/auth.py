@@ -182,4 +182,5 @@ def reset_password(request: Request, body: ResetPasswordRequest, db: Session = D
     user.hashed_password = hash_password(body.new_password)
     user.reset_token = None
     user.reset_token_expiry = None
+    user.refresh_token_hash = None  # invalidate all active sessions
     db.commit()

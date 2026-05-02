@@ -6,6 +6,7 @@ All prompts instruct the model to return JSON, which we validate before storing.
 
 import json
 import logging
+import time
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -48,41 +49,57 @@ def _lang_instruction(code: str) -> str:
     )
 
 
+_RETRY_DELAYS = [1, 3]  # seconds between attempts; 3 total attempts
+
+
 def _get_client() -> Mistral:
     return Mistral(api_key=settings.MISTRAL_API_KEY)
 
 
 def _chat(system_prompt: str, user_message: str, max_tokens: int = 2048) -> str:
     client = _get_client()
-    try:
-        response = client.chat.complete(
-            model=MODEL,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_message},
-            ],
-            max_tokens=max_tokens,
-            temperature=0.4,
-        )
-        return response.choices[0].message.content or ""
-    except SDKError as e:
-        status_code = getattr(e, "status_code", None)
-        if status_code == 429:
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="AI rate limit reached. Please wait a moment and try again.",
+    last_error: Exception | None = None
+
+    for attempt, delay in enumerate([0] + _RETRY_DELAYS):
+        if delay:
+            time.sleep(delay)
+        try:
+            response = client.chat.complete(
+                model=MODEL,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_message},
+                ],
+                max_tokens=max_tokens,
+                temperature=0.4,
             )
-        logger.error("Mistral API error (status=%s): %s", status_code, e)
+            return response.choices[0].message.content or ""
+        except SDKError as e:
+            status_code = getattr(e, "status_code", None)
+            if status_code == 429:
+                last_error = e
+                logger.warning("Mistral rate limit on attempt %d, retrying...", attempt + 1)
+                continue  # always retry on 429
+            logger.error("Mistral API error (status=%s): %s", status_code, e)
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="AI service temporarily unavailable. Please try again in a few seconds.",
+            )
+        except Exception as e:
+            last_error = e
+            logger.warning("AI service error on attempt %d: %s", attempt + 1, e)
+            continue  # retry on transient errors
+
+    if last_error is not None and getattr(last_error, "status_code", None) == 429:
         raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="AI service temporarily unavailable. Please try again in a few seconds.",
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="AI rate limit reached. Please wait a moment and try again.",
         )
-    except Exception as e:
-        logger.error("Unexpected AI service error: %s", e)
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="AI service temporarily unavailable. Please try again in a few seconds.",
-        )
+    logger.error("AI service failed after %d attempts: %s", len(_RETRY_DELAYS) + 1, last_error)
+    raise HTTPException(
+        status_code=status.HTTP_502_BAD_GATEWAY,
+        detail="AI service temporarily unavailable. Please try again in a few seconds.",
+    )
 
 
 def _parse_json_response(raw: str) -> dict:

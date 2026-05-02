@@ -54,6 +54,7 @@ def change_password(
             detail="Current password is incorrect",
         )
     current_user.hashed_password = hash_password(body.new_password)
+    current_user.refresh_token_hash = None  # invalidate all active sessions
     db.commit()
 
 
