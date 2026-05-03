@@ -93,7 +93,7 @@ class TestLogin:
         assert "refresh_token" in data, "refresh_token not found in login response"
         
         # Check that refresh_token cookie was set in response headers
-        set_cookie_headers = resp.headers.getlist("set-cookie")
+        set_cookie_headers = resp.headers.get_list("set-cookie")
         cookie_line = ";".join(set_cookie_headers)
         assert "refresh_token" in cookie_line, "refresh_token cookie not found in response headers"
         assert "HttpOnly" in cookie_line, "refresh_token cookie missing HttpOnly attribute"
