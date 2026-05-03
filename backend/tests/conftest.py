@@ -3,10 +3,12 @@ Shared fixtures for the test suite.
 
 Uses the real PostgreSQL (same DATABASE_URL) but wraps every test in a
 savepoint that is rolled back afterwards — so the DB stays clean between tests.
+
+Global mocks are set up to prevent actual external service calls (email, AI API, etc.).
 """
 import os
 import pytest
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
@@ -59,7 +61,7 @@ def db(engine):
     connection.close()
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture
 def disable_rate_limits():
     """Disable all SlowAPI rate limiting during tests by making every hit pass."""
     with patch("limits.strategies.FixedWindowRateLimiter.hit", return_value=True), \
@@ -67,9 +69,29 @@ def disable_rate_limits():
         yield
 
 
+@pytest.fixture(autouse=True)
+def mock_external_services():
+    """
+    Mock external services (email, AI API) globally to prevent actual calls during tests.
+    This fixture is automatically used for all tests (autouse=True).
+    """
+    # Mock email service
+    with patch("app.services.email_service.send_password_reset_email", return_value=False):
+        # Mock main Mistral AI service functions to prevent actual API calls
+        with patch("app.services.ai_service.analyze_cv", return_value={"analysis": "mocked"}), \
+             patch("app.services.ai_service.generate_cover_letter", return_value={"letter": "mocked"}), \
+             patch("app.services.ai_service.prepare_interview", return_value={"questions": []}), \
+             patch("app.services.ai_service.match_cv_to_job", return_value={"match": "mocked"}), \
+             patch("app.services.ai_service.generate_cold_email", return_value={"email": "mocked"}), \
+             patch("app.services.ai_service.ats_scan", return_value={"score": 0}):
+            yield
+
+
 @pytest.fixture
-def client(db):
-    """TestClient with DB dependency overridden to the test session."""
+def client(db, disable_rate_limits):
+    """TestClient with DB dependency overridden to the test session.
+    Applies disable_rate_limits by default for most tests.
+    """
     def override_get_db():
         yield db
 
