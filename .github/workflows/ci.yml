@@ -20,7 +20,7 @@ jobs:
     - name: Use Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '20.x'
+        node-version: '22.x'
         cache: 'npm'
         cache-dependency-path: './frontend/package-lock.json'
 
@@ -83,7 +83,6 @@ jobs:
     - name: Run Tests with Pytest
       run: |
         export PYTHONPATH=$(pwd)
-        python -c "from app.core.database import engine, Base; from app.models import user, document, analysis, application, saved_cv, interview_report; Base.metadata.create_all(bind=engine)"
         pytest --cov=app --cov-report=xml --cov-report=term-missing
 
     - name: Upload coverage report
