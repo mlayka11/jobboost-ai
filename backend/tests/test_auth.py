@@ -95,10 +95,11 @@ class TestLogin:
         # Check that refresh_token cookie was set in response headers
         set_cookie_headers = resp.headers.get_list("set-cookie")
         cookie_line = ";".join(set_cookie_headers)
+        cookie_line_lower = cookie_line.lower()
         assert "refresh_token" in cookie_line, "refresh_token cookie not found in response headers"
-        assert "HttpOnly" in cookie_line, "refresh_token cookie missing HttpOnly attribute"
-        assert "SameSite=Strict" in cookie_line, "refresh_token cookie missing SameSite=Strict attribute"
-        assert "Path=/api/v1/auth" in cookie_line, "refresh_token cookie path not set to /api/v1/auth"
+        assert "httponly" in cookie_line_lower, "refresh_token cookie missing HttpOnly attribute"
+        assert "samesite=strict" in cookie_line_lower, "refresh_token cookie missing SameSite=strict attribute"
+        assert "path=/api/v1/auth" in cookie_line_lower, "refresh_token cookie path not set to /api/v1/auth"
 
 
 # ── Token refresh ──────────────────────────────────────────────────────────────
