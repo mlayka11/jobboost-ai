@@ -77,11 +77,13 @@ def mock_external_services():
     """
     # Mock email service
     with patch("app.services.email_service.send_password_reset_email", return_value=False):
-        # Mock Mistral AI service - mock the entire service or specific methods
-        with patch("app.services.ai_service.analyze_resume", return_value={"analysis": "mocked"}), \
-             patch("app.services.ai_service.analyze_job_description", return_value={"analysis": "mocked"}), \
-             patch("app.services.ai_service.generate_interview_analysis", return_value={"analysis": "mocked"}), \
-             patch("app.services.ai_service.generate_cold_email", return_value={"email": "mocked"}):
+        # Mock main Mistral AI service functions to prevent actual API calls
+        with patch("app.services.ai_service.analyze_cv", return_value={"analysis": "mocked"}), \
+             patch("app.services.ai_service.generate_cover_letter", return_value={"letter": "mocked"}), \
+             patch("app.services.ai_service.prepare_interview", return_value={"questions": []}), \
+             patch("app.services.ai_service.match_cv_to_job", return_value={"match": "mocked"}), \
+             patch("app.services.ai_service.generate_cold_email", return_value={"email": "mocked"}), \
+             patch("app.services.ai_service.ats_scan", return_value={"score": 0}):
             yield
 
 
