@@ -180,22 +180,22 @@ class TestTokenDecoding:
         """Verify that an expired token raises JWTError."""
         user_id = "test-user"
         
-        # Create a token with very short expiration
-        with patch("app.core.security.datetime") as mock_datetime:
-            # Make token expire in the past
-            now = datetime.now(timezone.utc)
-            mock_datetime.now.return_value = now
-            
-            token = create_access_token(user_id)
+        # Create a token that will expire in the past by using a negative delta
+        # We'll manually create an expired token with exp in the past
+        from jose import jwt
         
-        # Now decode with time moved forward
-        with patch("jose.jwt.datetime") as mock_jwt_datetime:
-            future = datetime.now(timezone.utc) + timedelta(minutes=60)
-            mock_jwt_datetime.now.return_value = future
-            
-            # Token should be expired
-            with pytest.raises(JWTError):
-                decode_token(token, expected_type="access")
+        past = datetime.now(timezone.utc) - timedelta(hours=1)
+        payload = {
+            "sub": user_id,
+            "exp": past,  # Expired 1 hour ago
+            "type": "access",
+        }
+        
+        token = jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+        
+        # Attempting to decode should raise JWTError
+        with pytest.raises(JWTError):
+            decode_token(token, expected_type="access")
 
     def test_decode_missing_subject_fails(self):
         """Verify that token missing 'sub' claim raises JWTError."""

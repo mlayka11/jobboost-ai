@@ -61,7 +61,7 @@ def db(engine):
     connection.close()
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture
 def disable_rate_limits():
     """Disable all SlowAPI rate limiting during tests by making every hit pass."""
     with patch("limits.strategies.FixedWindowRateLimiter.hit", return_value=True), \
@@ -88,8 +88,10 @@ def mock_external_services():
 
 
 @pytest.fixture
-def client(db):
-    """TestClient with DB dependency overridden to the test session."""
+def client(db, disable_rate_limits):
+    """TestClient with DB dependency overridden to the test session.
+    Applies disable_rate_limits by default for most tests.
+    """
     def override_get_db():
         yield db
 
