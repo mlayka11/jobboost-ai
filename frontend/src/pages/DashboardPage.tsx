@@ -37,7 +37,7 @@ const fadeUp: Variants  = { hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y
 // ── Card shell ─────────────────────────────────────────────────────────────────
 function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
-    <SpotlightCard className={`rounded-2xl border border-white/[0.07] ${className}`} style={{ background: '#0d0b1e' }}>
+    <SpotlightCard className={`rounded-lg border border-edge ${className}`} style={{ background: '#0d1117' }}>
       {children}
     </SpotlightCard>
   )
@@ -116,12 +116,33 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* Header */}
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-        <p className="text-white/35 text-sm mb-1 font-medium">{greeting}</p>
-        <h1 className="text-3xl font-black text-white tracking-tight">{firstName} 👋</h1>
-        <p className="text-white/35 mt-1 text-sm">{t('dashboard.subtitle')}</p>
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4 }}
+        className="rounded-lg border border-edge bg-surface-1 p-5 sm:p-6"
+      >
+        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div>
+            <p className="text-white/45 text-sm mb-1 font-medium">{greeting}</p>
+            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-normal">{firstName}</h1>
+            <p className="text-white/45 mt-1 text-sm max-w-2xl">{t('dashboard.subtitle')}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/documents">
+              <Button size="sm" variant="primary">
+                <Upload className="h-3.5 w-3.5" /> {t('dashboard.upload')}
+              </Button>
+            </Link>
+            <Link to="/analyse">
+              <Button size="sm" variant="secondary">
+                <Zap className="h-3.5 w-3.5" /> {t('dashboard.analyze')}
+              </Button>
+            </Link>
+          </div>
+        </div>
       </motion.div>
 
       {/* Stat cards */}
@@ -132,8 +153,8 @@ export function DashboardPage() {
             <motion.div variants={stagger} initial="hidden" animate="show" style={{ display: 'contents' }}>
               {statCards.map(({ icon: Icon, accent, value, label, suffix }) => (
                 <motion.div key={label} variants={fadeUp} whileHover={{ y: -2 }} data-sc
-                  className="relative group flex items-center gap-4 p-5 rounded-2xl border border-white/[0.07] hover:border-white/[0.12] transition-colors duration-200 overflow-hidden cursor-default"
-                  style={{ background: '#0d0b1e' }}>
+                  className="relative group flex items-center gap-4 p-5 rounded-lg border border-edge hover:border-white/20 transition-colors duration-150 overflow-hidden cursor-default"
+                  style={{ background: '#0d1117' }}>
                   {/* Spotlight overlay */}
                   <div data-sc-ov aria-hidden className="absolute inset-0 rounded-[inherit] pointer-events-none transition-opacity duration-500" style={{ opacity: 0 }} />
                   {/* Hover glow strip */}
@@ -143,12 +164,12 @@ export function DashboardPage() {
                   <div className="absolute left-0 top-4 bottom-4 w-[3px] rounded-r-full transition-all duration-300 opacity-0 group-hover:opacity-100"
                     style={{ background: accent }} />
 
-                  <div className="relative w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform duration-300 group-hover:scale-105"
+                  <div className="relative w-11 h-11 rounded-lg flex items-center justify-center flex-shrink-0 transition-transform duration-300 group-hover:scale-105"
                     style={{ background: `${accent}18` }}>
                     <Icon className="h-5 w-5" style={{ color: accent }} />
                   </div>
                   <div>
-                    <p className="text-2xl font-black text-white leading-none tracking-tight">
+                    <p className="text-2xl font-black text-white leading-none tracking-normal">
                       {value != null ? <CountUp to={value as number} duration={900} /> : '—'}
                       {suffix && <span className="text-sm font-normal text-white/25 ml-0.5">{suffix}</span>}
                     </p>
@@ -165,11 +186,11 @@ export function DashboardPage() {
       {!statsLoading && !stats?.total_documents && (
         <motion.div
           initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.15 }}
-          className="rounded-2xl border border-brand-500/20 p-6"
-          style={{ background: 'linear-gradient(135deg, #0f0d24 0%, #0d0b1e 100%)' }}
+          className="rounded-lg border border-brand-500/25 p-6"
+          style={{ background: 'linear-gradient(135deg, #0d1117 0%, #101821 100%)' }}
         >
           <div className="flex items-start gap-4 mb-5">
-            <div className="w-10 h-10 rounded-xl bg-brand-500/15 flex items-center justify-center flex-shrink-0">
+            <div className="w-10 h-10 rounded-lg bg-brand-500/15 flex items-center justify-center flex-shrink-0">
               <Sparkles className="h-5 w-5 text-brand-400" />
             </div>
             <div>
@@ -184,8 +205,8 @@ export function DashboardPage() {
               { step: '3', title: t('dashboard.mockInterview'),  desc: t('dashboard.mockInterviewDesc'), to: '/interview-sim', accent: '#34d399' },
             ] as const).map(({ step, title, desc, to, accent }) => (
               <Link key={step} to={to}
-                className="group flex items-start gap-3 p-4 rounded-xl border border-white/[0.06] hover:border-white/[0.12] transition-all"
-                style={{ background: '#0d0b1e' }}>
+                className="group flex items-start gap-3 p-4 rounded-lg border border-edge hover:border-white/20 transition-all"
+                style={{ background: '#0d1117' }}>
                 <span className="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-black text-white"
                   style={{ background: `${accent}28`, border: `1px solid ${accent}40`, color: accent }}>
                   {step}
@@ -202,7 +223,7 @@ export function DashboardPage() {
 
       {/* Breakdown + Pipeline */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card className="p-6">
+        <Card className="p-5">
           <h2 className="text-xs font-bold text-white/35 uppercase tracking-widest mb-5">{t('dashboard.analysisBreakdown')}</h2>
           {statsLoading ? (
             <div className="space-y-4">
@@ -242,7 +263,7 @@ export function DashboardPage() {
           )}
         </Card>
 
-        <Card className="p-6">
+        <Card className="p-5">
           <div className="flex items-center justify-between mb-5">
             <h2 className="text-xs font-bold text-white/35 uppercase tracking-widest">{t('dashboard.applicationPipeline')}</h2>
             <Link to="/applications" className="text-xs text-brand-400 hover:text-brand-300 flex items-center gap-1 transition-colors font-medium">
@@ -294,7 +315,7 @@ export function DashboardPage() {
 
       {/* CV Score History */}
       {(scoreHistory?.history?.length ?? 0) > 1 && (
-        <Card className="p-6">
+        <Card className="p-5">
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-2">
               <BarChart2 className="h-4 w-4 text-brand-400" />
@@ -344,14 +365,14 @@ export function DashboardPage() {
           onMouseMove={spotMove} onMouseLeave={spotLeave}>
           {actions.map(({ to, icon: Icon, accent, title, desc, btn, variant }) => (
             <motion.div key={to} variants={fadeUp} whileHover={{ y: -2 }} data-sc
-              className="group relative flex flex-col gap-4 p-5 rounded-2xl border border-white/[0.07] hover:border-white/[0.12] transition-colors duration-200 overflow-hidden"
-              style={{ background: '#0d0b1e' }}>
+              className="group relative flex flex-col gap-4 p-5 rounded-lg border border-edge hover:border-white/20 transition-colors duration-150 overflow-hidden"
+              style={{ background: '#0d1117' }}>
               {/* Spotlight overlay */}
               <div data-sc-ov aria-hidden className="absolute inset-0 rounded-[inherit] pointer-events-none transition-opacity duration-500" style={{ opacity: 0 }} />
               <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-400 pointer-events-none"
                 style={{ background: `linear-gradient(135deg, ${accent}0c 0%, transparent 60%)` }} />
 
-              <div className="relative w-11 h-11 rounded-xl flex items-center justify-center transition-transform duration-300 group-hover:scale-105"
+              <div className="relative w-11 h-11 rounded-lg flex items-center justify-center transition-transform duration-300 group-hover:scale-105"
                 style={{ background: `${accent}18` }}>
                 <Icon className="h-5 w-5" style={{ color: accent }} />
               </div>

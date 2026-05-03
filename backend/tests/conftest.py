@@ -7,6 +7,8 @@ savepoint that is rolled back afterwards — so the DB stays clean between tests
 import os
 import pytest
 from unittest.mock import patch
+from alembic import command
+from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -14,8 +16,15 @@ from sqlalchemy.orm import sessionmaker
 # Set test env vars before importing app modules
 os.environ.setdefault("SECRET_KEY", "test-secret-key-at-least-32-characters-long")
 os.environ.setdefault("MISTRAL_API_KEY", "test-key")
-os.environ.setdefault("DATABASE_URL", os.environ.get("DATABASE_URL", "postgresql://jobboost_user:password@db:5432/jobboost_db"))
-os.environ.setdefault("ENVIRONMENT", "development")
+os.environ["REDIS_URL"] = ""
+os.environ.setdefault(
+    "DATABASE_URL",
+    os.environ.get(
+        "TEST_DATABASE_URL",
+        os.environ.get("DATABASE_URL", "postgresql://jobboost_user:password@db:5432/jobboost_db"),
+    ),
+)
+os.environ.setdefault("ENVIRONMENT", "test")
 
 from app.core.config import settings
 from app.core.database import Base, get_db
@@ -27,7 +36,9 @@ from app.models.user import User
 @pytest.fixture(scope="session")
 def engine():
     _engine = create_engine(settings.DATABASE_URL)
-    # Create tables for CI / fresh databases
+    alembic_cfg = Config("alembic.ini")
+    command.upgrade(alembic_cfg, "head")
+    # Create any metadata-only objects if a test database is partially initialized.
     Base.metadata.create_all(bind=_engine)
     yield _engine
     _engine.dispose()

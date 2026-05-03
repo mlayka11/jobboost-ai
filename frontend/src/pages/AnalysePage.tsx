@@ -470,8 +470,10 @@ export function AnalysePage() {
     },
     onSuccess: (payload) => {
       if (payload._type === 'cold_email') {
-        setColdEmailResult(payload.data as ColdEmailResult)
+        const analysis = payload.data as Analysis
+        setColdEmailResult(analysis.result as unknown as ColdEmailResult)
         setResult(null)
+        qc.invalidateQueries({ queryKey: ['analyses'] })
       } else {
         setResult(payload.data as Analysis)
         setColdEmailResult(null)

@@ -64,26 +64,26 @@ export function Navbar({ mobileOpen, onMobileToggle, onMobileClose }: NavbarProp
   const sidebar = (
     <aside
       className="flex flex-col h-full border-r"
-      style={{ background: '#080618', borderColor: 'rgba(255,255,255,0.06)' }}
+      style={{ background: 'rgba(8, 11, 17, 0.98)', borderColor: 'rgba(180,195,215,0.12)' }}
     >
       {/* Logo */}
-      <div className="flex items-center justify-between px-5 h-16 flex-shrink-0" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+      <div className="flex items-center justify-between px-5 h-16 flex-shrink-0" style={{ borderBottom: '1px solid rgba(180,195,215,0.12)' }}>
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-gradient-brand flex items-center justify-center shadow-lg shadow-brand-900/50">
+          <div className="w-8 h-8 rounded-lg bg-gradient-brand flex items-center justify-center shadow-sm shadow-brand-950/40">
             <Sparkles className="h-4 w-4 text-white" />
           </div>
-          <span className="font-bold text-white tracking-tight">JobBoost AI</span>
+          <span className="font-bold text-white">JobBoost AI</span>
         </div>
         <button
           onClick={onMobileClose}
-          className="md:hidden p-1.5 rounded-xl text-white/30 hover:text-white hover:bg-white/[0.06] transition-colors"
+          className="md:hidden p-1.5 rounded-lg text-white/40 hover:text-white hover:bg-white/[0.06] transition-colors"
         >
           <X className="h-5 w-5" />
         </button>
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 px-3 py-5 space-y-0.5 overflow-y-auto">
+      <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
         {navItems.map(({ to, labelKey, icon: Icon, accent }) => {
           const active = pathname.startsWith(to)
           return (
@@ -91,16 +91,16 @@ export function Navbar({ mobileOpen, onMobileToggle, onMobileClose }: NavbarProp
               key={to}
               to={to}
               className={clsx(
-                'relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200',
-                active ? 'text-white' : 'text-white/40 hover:text-white/80 hover:bg-white/[0.04]',
+                'relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150',
+                active ? 'text-white' : 'text-white/48 hover:text-white/85 hover:bg-white/[0.045]',
               )}
             >
               {/* Active background */}
               {active && (
                 <motion.span
                   layoutId="sidebar-active-bg"
-                  className="absolute inset-0 rounded-xl"
-                  style={{ background: `${accent}18`, border: `1px solid ${accent}30` }}
+                  className="absolute inset-0 rounded-lg"
+                  style={{ background: `${accent}16`, border: `1px solid ${accent}34` }}
                   transition={{ type: 'spring', stiffness: 450, damping: 35 }}
                 />
               )}
@@ -114,7 +114,7 @@ export function Navbar({ mobileOpen, onMobileToggle, onMobileClose }: NavbarProp
                 />
               )}
               <span
-                className="relative flex-shrink-0 w-7 h-7 rounded-lg flex items-center justify-center transition-colors duration-200"
+                className="relative flex-shrink-0 w-7 h-7 rounded-md flex items-center justify-center transition-colors duration-200"
                 style={active ? { background: `${accent}20` } : {}}
               >
                 <Icon
@@ -125,7 +125,7 @@ export function Navbar({ mobileOpen, onMobileToggle, onMobileClose }: NavbarProp
               <span className="relative truncate">{t(labelKey)}</span>
               {to === '/applications' && activeCount > 0 && (
                 <span className="ml-auto flex-shrink-0 min-w-[18px] h-[18px] rounded-full text-white text-[10px] font-bold flex items-center justify-center px-1 tabular-nums animate-badge-pop"
-                  style={{ background: 'linear-gradient(135deg, #7c3aed, #4f46e5)', boxShadow: '0 0 8px rgba(124,58,237,0.5)' }}>
+                  style={{ background: 'linear-gradient(135deg, #1c96d4, #16a34a)', boxShadow: '0 0 8px rgba(28,150,212,0.35)' }}>
                   {activeCount > 99 ? '99+' : activeCount}
                 </span>
               )}
@@ -135,11 +135,11 @@ export function Navbar({ mobileOpen, onMobileToggle, onMobileClose }: NavbarProp
       </nav>
 
       {/* User */}
-      <div className="px-3 py-4 flex-shrink-0" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+      <div className="px-3 py-4 flex-shrink-0" style={{ borderTop: '1px solid rgba(180,195,215,0.12)' }}>
         {/* ⌘K hint */}
         <button
-          className="w-full flex items-center justify-between px-3 py-2 mb-2 rounded-xl border border-white/[0.06] hover:border-white/[0.1] text-white/20 hover:text-white/40 transition-all duration-200 group"
-          style={{ background: 'rgba(255,255,255,0.02)' }}
+          className="w-full flex items-center justify-between px-3 py-2 mb-2 rounded-lg border border-edge hover:border-white/20 text-white/35 hover:text-white/60 transition-all duration-150 group"
+          style={{ background: 'rgba(255,255,255,0.025)' }}
           onClick={() => {
             const e = new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true })
             window.dispatchEvent(e)
@@ -147,16 +147,16 @@ export function Navbar({ mobileOpen, onMobileToggle, onMobileClose }: NavbarProp
         >
           <span className="text-xs font-medium">Quick navigate</span>
           <span className="flex items-center gap-0.5">
-            <kbd className="px-1.5 py-0.5 rounded text-[10px] font-semibold border border-white/[0.08] bg-white/[0.04]">⌘</kbd>
-            <kbd className="px-1.5 py-0.5 rounded text-[10px] font-semibold border border-white/[0.08] bg-white/[0.04]">K</kbd>
+            <kbd className="px-1.5 py-0.5 rounded text-[10px] font-semibold border border-white/[0.1] bg-white/[0.04]">⌘</kbd>
+            <kbd className="px-1.5 py-0.5 rounded text-[10px] font-semibold border border-white/[0.1] bg-white/[0.04]">K</kbd>
           </span>
         </button>
         <LanguageSwitcher className="mb-2 w-full justify-center" />
         <Link
           to="/profile"
-          className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/[0.05] transition-colors group mb-1"
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-white/[0.05] transition-colors group mb-1"
         >
-          <div className="w-8 h-8 rounded-xl bg-gradient-brand flex items-center justify-center text-xs font-bold text-white flex-shrink-0 shadow-sm shadow-brand-900/40">
+          <div className="w-8 h-8 rounded-lg bg-gradient-brand flex items-center justify-center text-xs font-bold text-white flex-shrink-0 shadow-sm shadow-brand-950/30">
             {initials}
           </div>
           <div className="flex-1 min-w-0">
@@ -168,7 +168,7 @@ export function Navbar({ mobileOpen, onMobileToggle, onMobileClose }: NavbarProp
         </Link>
         <button
           onClick={handleLogout}
-          className="flex items-center gap-2.5 w-full px-3 py-2.5 rounded-xl text-sm text-white/30 hover:text-red-400 hover:bg-red-500/[0.08] transition-all duration-200"
+          className="flex items-center gap-2.5 w-full px-3 py-2.5 rounded-lg text-sm text-white/40 hover:text-red-400 hover:bg-red-500/[0.08] transition-all duration-150"
         >
           <LogOut className="h-4 w-4" />
           {t('common.signOut')}
@@ -182,16 +182,16 @@ export function Navbar({ mobileOpen, onMobileToggle, onMobileClose }: NavbarProp
       {/* Mobile top bar */}
       <header
         className="md:hidden fixed top-0 left-0 right-0 z-40 h-14 flex items-center px-4 gap-3 border-b"
-        style={{ background: '#080618', borderColor: 'rgba(255,255,255,0.06)' }}
+        style={{ background: 'rgba(8, 11, 17, 0.98)', borderColor: 'rgba(180,195,215,0.12)' }}
       >
         <button
           onClick={onMobileToggle}
-          className="p-2 rounded-xl text-white/40 hover:text-white hover:bg-white/[0.06] transition-colors"
+          className="p-2 rounded-lg text-white/50 hover:text-white hover:bg-white/[0.06] transition-colors"
         >
           <Menu className="h-5 w-5" />
         </button>
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-lg bg-gradient-brand flex items-center justify-center">
+          <div className="w-6 h-6 rounded-md bg-gradient-brand flex items-center justify-center">
             <Sparkles className="h-3 w-3 text-white" />
           </div>
           <span className="font-bold text-sm text-white">JobBoost AI</span>
@@ -199,7 +199,7 @@ export function Navbar({ mobileOpen, onMobileToggle, onMobileClose }: NavbarProp
       </header>
 
       {/* Desktop sidebar */}
-      <div className="hidden md:block fixed inset-y-0 left-0 w-64 z-40">
+      <div className="hidden md:block fixed inset-y-0 left-0 w-72 z-40">
         {sidebar}
       </div>
 

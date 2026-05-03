@@ -78,7 +78,7 @@ describe('DashboardPage', () => {
 
   it('renders greeting with first name', () => {
     renderPage()
-    expect(screen.getByText('Ada 👋')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Ada' })).toBeTruthy()
   })
 
   it('renders stat card labels', async () => {

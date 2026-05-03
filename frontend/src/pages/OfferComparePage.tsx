@@ -32,9 +32,9 @@ export function OfferComparePage() {
           ...Object.fromEntries(Object.entries(o).filter(([, v]) => v.trim())),
         })) as Parameters<typeof analysesApi.compareOffers>[0]['offers'],
         priorities: priorities.split(',').map((p) => p.trim()).filter(Boolean),
-      }),
+    }),
     onSuccess: (data) => {
-      setResult(data)
+      setResult(data.result as unknown as OfferCompareResult)
       toast.success('Comparison complete!')
     },
     onError: () => toast.error('Comparison failed. Please try again.'),

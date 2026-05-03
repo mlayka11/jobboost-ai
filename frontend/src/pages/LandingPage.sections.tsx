@@ -425,7 +425,7 @@ export function Hero() {
           <div className="relative">
             <HeroCard />
             {[
-              { label: 'CV Builder', sub: '3 templates', icon: Sparkles, color: '#f472b6', pos: '-top-5 -left-10', delay: 1.1 },
+              { label: 'CV Builder', sub: '5 templates', icon: Sparkles, color: '#f472b6', pos: '-top-5 -left-10', delay: 1.1 },
               { label: 'Skill Gaps', sub: "Track what's missing", icon: BarChart2, color: '#34d399', pos: '-bottom-5 -right-10', delay: 1.3 },
             ].map(({ label, sub, icon: Icon, color, pos, delay }) => (
               <motion.div key={label} initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay, type: 'spring', stiffness: 200 }}

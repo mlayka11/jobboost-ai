@@ -16,6 +16,7 @@ class AnalysisType(str, PyEnum):
     CV_JOB_MATCH = "cv_job_match"
     JOB_EXTRACTION = "job_extraction"
     ATS_SCAN = "ats_scan"
+    COLD_EMAIL = "cold_email"
     FOLLOWUP_EMAIL = "followup_email"
     OFFER_COMPARISON = "offer_comparison"
     LINKEDIN_OPTIMIZE = "linkedin_optimize"

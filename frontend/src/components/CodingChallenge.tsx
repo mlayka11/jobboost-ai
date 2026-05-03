@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react'
 import Editor from '@monaco-editor/react'
+import '../monaco-setup'
 import { analysesApi } from '../api/analyses'
 import { Button } from './ui/Button'
 import { Badge } from './ui/Badge'

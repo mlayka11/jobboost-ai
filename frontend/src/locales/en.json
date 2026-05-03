@@ -337,6 +337,8 @@
     "templateModern": "Modern",
     "templateClassic": "Classic",
     "templateMinimal": "Minimal",
+    "templateExecutive": "Executive",
+    "templateTech": "Tech",
     "chooseFormat": "File format",
     "downloadCV": "Download CV",
     "downloading": "Generating file…",

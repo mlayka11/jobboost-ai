@@ -46,19 +46,19 @@ E2E tests live in `frontend/e2e/` and cover auth flow, Kanban application creati
 
 ```bash
 # Via Docker (recommended — uses the real Postgres container)
-docker compose exec backend pytest tests/ -v
-docker compose exec backend pytest tests/ --cov=app --cov-report=term-missing
+docker compose exec -e ENVIRONMENT=test backend pytest tests/ -v
+docker compose exec -e ENVIRONMENT=test backend pytest tests/ --cov=app --cov-report=term-missing
 
 # Locally (requires a running Postgres)
 cd backend
 pip install -r requirements.txt
-export DATABASE_URL="postgresql://user:pass@localhost:5432/db"
+export TEST_DATABASE_URL="postgresql://user:pass@localhost:5432/jobboost_test"
 export SECRET_KEY="local-dev-secret-key-32-chars-min"
 export MISTRAL_API_KEY="your-key"
 pytest
 ```
 
-The backend test suite uses real Postgres and rolls back every transaction automatically — no mocking of the database layer.
+The backend test suite uses real Postgres and rolls back every transaction automatically — no mocking of the database layer. Prefer `TEST_DATABASE_URL` locally so test setup cannot accidentally point at a development database.
 
 ## Code Style
 

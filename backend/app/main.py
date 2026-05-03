@@ -75,16 +75,27 @@ app.add_middleware(
 )
 
 # ── Security + CSP headers ────────────────────────────────────────────────────
-_CSP = (
-    "default-src 'self'; "
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval'; "   # unsafe-eval needed for Monaco
-    "style-src 'self' 'unsafe-inline'; "
-    "img-src 'self' data: blob:; "
-    "font-src 'self' data:; "
-    "connect-src 'self'; "
-    "worker-src blob:; "                                   # Monaco web workers
-    "frame-ancestors 'none';"
-)
+_DEV_SCRIPT_SRC = "script-src 'self' 'unsafe-inline' 'unsafe-eval';"
+_DEV_STYLE_SRC = "style-src 'self' 'unsafe-inline';"
+_PROD_SCRIPT_SRC = "script-src 'self';"
+_PROD_STYLE_SRC = "style-src 'self';"
+
+
+def _content_security_policy() -> str:
+    script_src = _DEV_SCRIPT_SRC if settings.ENVIRONMENT == "development" else _PROD_SCRIPT_SRC
+    style_src = _DEV_STYLE_SRC if settings.ENVIRONMENT == "development" else _PROD_STYLE_SRC
+    return (
+        "default-src 'self'; "
+        f"{script_src} "
+        f"{style_src} "
+        "img-src 'self' data: blob:; "
+        "font-src 'self' data:; "
+        "connect-src 'self'; "
+        "worker-src 'self' blob:; "
+        "object-src 'none'; "
+        "base-uri 'self'; "
+        "frame-ancestors 'none';"
+    )
 
 
 @app.middleware("http")
@@ -94,7 +105,7 @@ async def add_security_headers(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-XSS-Protection"] = "1; mode=block"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Content-Security-Policy"] = _CSP
+    response.headers["Content-Security-Policy"] = _content_security_policy()
     if settings.ENVIRONMENT == "production":
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response

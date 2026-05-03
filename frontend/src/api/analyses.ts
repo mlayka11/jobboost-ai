@@ -1,5 +1,5 @@
 import { api } from './client'
-import type { Analysis, AnswerEvalResult, ColdEmailResult, CVScoreHistory, ExtractedJob, SkillGapsResult } from '../types'
+import type { Analysis, AnswerEvalResult, CVScoreHistory, ExtractedJob, SkillGapsResult } from '../types'
 
 export const analysesApi = {
   list: (skip = 0, limit = 20, analysis_type?: string) =>
@@ -64,7 +64,7 @@ export const analysesApi = {
     api.post<ExtractedJob>('/analyses/extract-job', { url, output_language }).then((r) => r.data),
 
   generateColdEmail: (document_id: string, job_description: string, output_language = 'en') =>
-    api.post<ColdEmailResult>('/analyses/cold-email', { document_id, job_description, output_language }).then((r) => r.data),
+    api.post<Analysis>('/analyses/cold-email', { document_id, job_description, output_language }).then((r) => r.data),
 
   skillGaps: () =>
     api.get<SkillGapsResult>('/analyses/skill-gaps').then((r) => r.data),
@@ -81,7 +81,7 @@ export const analysesApi = {
     days_since_applied: number
     notes?: string
     output_language?: string
-  }) => api.post<{ subject: string; email_body: string; tone_note: string }>('/analyses/followup-email', payload).then((r) => r.data),
+  }) => api.post<Analysis>('/analyses/followup-email', payload).then((r) => r.data),
 
   compareOffers: (payload: {
     offers: Array<{
@@ -97,7 +97,7 @@ export const analysesApi = {
     }>
     priorities: string[]
     output_language?: string
-  }) => api.post<import('../types').OfferCompareResult>('/analyses/compare-offers', payload).then((r) => r.data),
+  }) => api.post<Analysis>('/analyses/compare-offers', payload).then((r) => r.data),
 
   linkedinOptimize: (linkedin_text: string, target_role?: string, output_language = 'en') =>
     api.post<Analysis>('/analyses/linkedin-optimize', { linkedin_text, target_role, output_language }).then((r) => r.data),

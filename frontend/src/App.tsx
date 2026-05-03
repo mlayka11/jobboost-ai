@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from 'react-hot-toast'
@@ -7,32 +7,32 @@ import { useAuthStore } from './store/authStore'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { Layout } from './components/Layout'
 import { ErrorBoundary } from './components/ErrorBoundary'
-import { CursorGlow } from './components/CursorGlow'
 import { CommandPalette } from './components/CommandPalette'
+import { Skeleton } from './components/ui/Skeleton'
 
-import { LandingPage }      from './pages/LandingPage'
-import { LoginPage }        from './pages/LoginPage'
-import { RegisterPage }     from './pages/RegisterPage'
-import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
-import { ResetPasswordPage }  from './pages/ResetPasswordPage'
-import { DashboardPage }    from './pages/DashboardPage'
-import { DocumentsPage }    from './pages/DocumentsPage'
-import { AnalysePage }      from './pages/AnalysePage'
-import { HistoryPage }      from './pages/HistoryPage'
-import { ProfilePage }      from './pages/ProfilePage'
-import { ApplicationsPage } from './pages/ApplicationsPage'
-import { InterviewSimPage }     from './pages/InterviewSimPage'
-import { CVBuilderPage }         from './pages/CVBuilderPage'
-import { InterviewReportsPage }  from './pages/InterviewReportsPage'
-import { SkillGapsPage }         from './pages/SkillGapsPage'
-import { PublicInterviewsPage }  from './pages/PublicInterviewsPage'
-import { ATSScannerPage }        from './pages/ATSScannerPage'
-import { AnalyticsPage }         from './pages/AnalyticsPage'
-import { OfferComparePage }      from './pages/OfferComparePage'
-import { LinkedInOptimizerPage } from './pages/LinkedInOptimizerPage'
-import { CVDiffPage }            from './pages/CVDiffPage'
-import { PublicCVPage }          from './pages/PublicCVPage'
-import { NotFoundPage }     from './pages/NotFoundPage'
+const LandingPage = lazy(() => import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })))
+const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })))
+const RegisterPage = lazy(() => import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })))
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })))
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })))
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })))
+const DocumentsPage = lazy(() => import('./pages/DocumentsPage').then((m) => ({ default: m.DocumentsPage })))
+const AnalysePage = lazy(() => import('./pages/AnalysePage').then((m) => ({ default: m.AnalysePage })))
+const HistoryPage = lazy(() => import('./pages/HistoryPage').then((m) => ({ default: m.HistoryPage })))
+const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })))
+const ApplicationsPage = lazy(() => import('./pages/ApplicationsPage').then((m) => ({ default: m.ApplicationsPage })))
+const InterviewSimPage = lazy(() => import('./pages/InterviewSimPage').then((m) => ({ default: m.InterviewSimPage })))
+const CVBuilderPage = lazy(() => import('./pages/CVBuilderPage').then((m) => ({ default: m.CVBuilderPage })))
+const InterviewReportsPage = lazy(() => import('./pages/InterviewReportsPage').then((m) => ({ default: m.InterviewReportsPage })))
+const SkillGapsPage = lazy(() => import('./pages/SkillGapsPage').then((m) => ({ default: m.SkillGapsPage })))
+const PublicInterviewsPage = lazy(() => import('./pages/PublicInterviewsPage').then((m) => ({ default: m.PublicInterviewsPage })))
+const ATSScannerPage = lazy(() => import('./pages/ATSScannerPage').then((m) => ({ default: m.ATSScannerPage })))
+const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })))
+const OfferComparePage = lazy(() => import('./pages/OfferComparePage').then((m) => ({ default: m.OfferComparePage })))
+const LinkedInOptimizerPage = lazy(() => import('./pages/LinkedInOptimizerPage').then((m) => ({ default: m.LinkedInOptimizerPage })))
+const CVDiffPage = lazy(() => import('./pages/CVDiffPage').then((m) => ({ default: m.CVDiffPage })))
+const PublicCVPage = lazy(() => import('./pages/PublicCVPage').then((m) => ({ default: m.PublicCVPage })))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })))
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
@@ -44,39 +44,53 @@ function AppRoutes() {
   useEffect(() => { loadUser() }, [loadUser])
 
   return (
-    <Routes location={location}>
-      {/* Public pages — each handles its own entry animation internally */}
-      <Route path="/"                element={<LandingPage />} />
-      <Route path="/login"           element={<LoginPage />} />
-      <Route path="/register"        element={<RegisterPage />} />
-      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-      <Route path="/reset-password"  element={<ResetPasswordPage />} />
-      <Route path="/interviews"      element={<PublicInterviewsPage />} />
-      <Route path="/cv/:token"       element={<PublicCVPage />} />
+    <Suspense fallback={<RouteFallback />}>
+      <Routes location={location}>
+        {/* Public pages — each handles its own entry animation internally */}
+        <Route path="/"                element={<LandingPage />} />
+        <Route path="/login"           element={<LoginPage />} />
+        <Route path="/register"        element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password"  element={<ResetPasswordPage />} />
+        <Route path="/interviews"      element={<PublicInterviewsPage />} />
+        <Route path="/cv/:token"       element={<PublicCVPage />} />
 
-      {/* Authenticated pages — Layout.tsx handles content transitions via its own AnimatePresence */}
-      <Route element={<ProtectedRoute />}>
-        <Route element={<Layout />}>
-          <Route path="/dashboard"         element={<DashboardPage />} />
-          <Route path="/documents"         element={<DocumentsPage />} />
-          <Route path="/analyse"           element={<AnalysePage />} />
-          <Route path="/applications"      element={<ApplicationsPage />} />
-          <Route path="/cv-builder"        element={<CVBuilderPage />} />
-          <Route path="/interview-sim"     element={<InterviewSimPage />} />
-          <Route path="/interview-reports" element={<InterviewReportsPage />} />
-          <Route path="/skill-gaps"        element={<SkillGapsPage />} />
-          <Route path="/ats-scanner"       element={<ATSScannerPage />} />
-          <Route path="/analytics"         element={<AnalyticsPage />} />
-          <Route path="/offer-compare"     element={<OfferComparePage />} />
-          <Route path="/linkedin"          element={<LinkedInOptimizerPage />} />
-          <Route path="/cv-diff"           element={<CVDiffPage />} />
-          <Route path="/history"           element={<HistoryPage />} />
-          <Route path="/profile"           element={<ProfilePage />} />
+        {/* Authenticated pages — Layout.tsx handles content transitions via its own AnimatePresence */}
+        <Route element={<ProtectedRoute />}>
+          <Route element={<Layout />}>
+            <Route path="/dashboard"         element={<DashboardPage />} />
+            <Route path="/documents"         element={<DocumentsPage />} />
+            <Route path="/analyse"           element={<AnalysePage />} />
+            <Route path="/applications"      element={<ApplicationsPage />} />
+            <Route path="/cv-builder"        element={<CVBuilderPage />} />
+            <Route path="/interview-sim"     element={<InterviewSimPage />} />
+            <Route path="/interview-reports" element={<InterviewReportsPage />} />
+            <Route path="/skill-gaps"        element={<SkillGapsPage />} />
+            <Route path="/ats-scanner"       element={<ATSScannerPage />} />
+            <Route path="/analytics"         element={<AnalyticsPage />} />
+            <Route path="/offer-compare"     element={<OfferComparePage />} />
+            <Route path="/linkedin"          element={<LinkedInOptimizerPage />} />
+            <Route path="/cv-diff"           element={<CVDiffPage />} />
+            <Route path="/history"           element={<HistoryPage />} />
+            <Route path="/profile"           element={<ProfilePage />} />
+          </Route>
         </Route>
-      </Route>
 
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </Suspense>
+  )
+}
+
+function RouteFallback() {
+  return (
+    <div className="relative z-10 min-h-screen p-6">
+      <div className="mx-auto flex min-h-[60vh] max-w-6xl flex-col gap-5 pt-24">
+        <Skeleton className="h-10 w-64" />
+        <Skeleton className="h-5 w-full max-w-xl" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    </div>
   )
 }
 
@@ -84,33 +98,6 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        {/* ── Animated aurora orbs (behind everything) ── */}
-        <div aria-hidden className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
-          <div className="animate-orb-1 absolute rounded-full opacity-[0.22]"
-            style={{ background: 'radial-gradient(circle, #7c3aed, transparent 70%)', width: '72vw', height: '72vh', top: '-18%', left: '-8%', filter: 'blur(72px)' }} />
-          <div className="animate-orb-2 absolute rounded-full opacity-[0.16]"
-            style={{ background: 'radial-gradient(circle, #4f46e5, transparent 70%)', width: '60vw', height: '62vh', bottom: '-14%', right: '-8%', filter: 'blur(72px)' }} />
-          <div className="animate-orb-3 absolute rounded-full opacity-[0.10]"
-            style={{ background: 'radial-gradient(circle, #0ea5e9, transparent 70%)', width: '50vw', height: '52vh', top: '-8%', right: '-6%', filter: 'blur(80px)' }} />
-        </div>
-
-        {/* ── Noise texture (subtle grain for depth) ── */}
-        <div
-          aria-hidden
-          className="fixed inset-0 pointer-events-none select-none"
-          style={{
-            zIndex: 9999,
-            backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E")`,
-            backgroundRepeat: 'repeat',
-            backgroundSize: '200px 200px',
-            opacity: 0.032,
-            mixBlendMode: 'overlay',
-          }}
-        />
-
-        {/* ── Cursor spotlight (above bg, below content) ── */}
-        <CursorGlow />
-
         <ErrorBoundary>
           <AppRoutes />
         </ErrorBoundary>
@@ -123,22 +110,22 @@ export default function App() {
           toastOptions={{
             duration: 3500,
             style: {
-              background: 'rgba(10,8,24,0.95)',
-              color: '#f0eeff',
-              border: '1px solid rgba(255,255,255,0.09)',
-              borderRadius: '14px',
+              background: 'rgba(13,17,23,0.96)',
+              color: '#f4f7fb',
+              border: '1px solid rgba(180,195,215,0.14)',
+              borderRadius: '8px',
               fontSize: '13px',
               fontWeight: 500,
-              boxShadow: '0 8px 40px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.05)',
-              backdropFilter: 'blur(16px)',
+              boxShadow: '0 12px 32px rgba(0,0,0,0.32)',
+              backdropFilter: 'blur(12px)',
               padding: '12px 16px',
             },
             success: {
-              iconTheme: { primary: '#10b981', secondary: '#f0eeff' },
+              iconTheme: { primary: '#10b981', secondary: '#f4f7fb' },
               style: { borderColor: 'rgba(16,185,129,0.25)' },
             },
             error: {
-              iconTheme: { primary: '#f87171', secondary: '#f0eeff' },
+              iconTheme: { primary: '#f87171', secondary: '#f4f7fb' },
               style: { borderColor: 'rgba(248,113,113,0.25)' },
             },
           }}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { applicationsApi, type ApplicationCreate } from '../api/applications'
 import { analysesApi } from '../api/analyses'
@@ -67,27 +67,29 @@ export function fmtDate(iso: string, locale: string) {
 
 // ── Shared field components ───────────────────────────────────────────────────
 
-export function FieldLabel({ children }: { children: React.ReactNode }) {
-  return <label className="block text-xs font-medium text-white/50 mb-1.5">{children}</label>
+export function FieldLabel({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
+  return <label htmlFor={htmlFor} className="block text-xs font-medium text-white/50 mb-1.5">{children}</label>
 }
 
-export function RawInput({ value, onChange, placeholder, type = 'text', required }: {
+export function RawInput({ id, value, onChange, placeholder, type = 'text', required }: {
+  id?: string
   value: string; onChange: (v: string) => void
   placeholder?: string; type?: string; required?: boolean
 }) {
   return (
-    <input type={type} required={required} value={value} onChange={(e) => onChange(e.target.value)}
+    <input id={id} type={type} required={required} value={value} onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       className="w-full rounded-xl bg-surface-0 border border-edge px-3 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all" />
   )
 }
 
-export function RawSelect({ value, onChange, children }: {
+export function RawSelect({ id, value, onChange, children }: {
+  id?: string
   value: string; onChange: (v: string) => void; children: React.ReactNode
 }) {
   return (
     <div className="relative">
-      <select value={value} onChange={(e) => onChange(e.target.value)}
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}
         className="w-full appearance-none rounded-xl bg-surface-0 border border-edge px-3 py-2.5 pr-9 text-sm text-white focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all cursor-pointer">
         {children}
       </select>
@@ -103,6 +105,7 @@ export function ApplicationModal({ initial, onClose }: { initial?: Application |
   const isEdit = !!initial
   const { t } = useTranslation()
   const statusLabels = useStatusLabels()
+  const fieldId = useId()
 
   const [form, setForm] = useState<ApplicationCreate>({
     company_name: initial?.company_name ?? '',
@@ -141,40 +144,44 @@ export function ApplicationModal({ initial, onClose }: { initial?: Application |
             <X className="h-4 w-4" />
           </button>
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); isEdit ? updateMut.mutate() : createMut.mutate() }} className="p-6 space-y-4">
+        <form onSubmit={(e) => {
+          e.preventDefault()
+          if (isEdit) updateMut.mutate()
+          else createMut.mutate()
+        }} className="p-6 space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <FieldLabel>{t('applications.company')}</FieldLabel>
-              <RawInput required value={form.company_name} onChange={(v) => setField('company_name', v)} placeholder={t('applications.companyPlaceholder')} />
+              <FieldLabel htmlFor={`${fieldId}-company`}>{t('applications.company')}</FieldLabel>
+              <RawInput id={`${fieldId}-company`} required value={form.company_name} onChange={(v) => setField('company_name', v)} placeholder={t('applications.companyPlaceholder')} />
             </div>
             <div>
-              <FieldLabel>{t('applications.jobTitleField')}</FieldLabel>
-              <RawInput required value={form.job_title} onChange={(v) => setField('job_title', v)} placeholder={t('applications.jobTitlePlaceholder')} />
+              <FieldLabel htmlFor={`${fieldId}-job-title`}>{t('applications.jobTitleField')}</FieldLabel>
+              <RawInput id={`${fieldId}-job-title`} required value={form.job_title} onChange={(v) => setField('job_title', v)} placeholder={t('applications.jobTitlePlaceholder')} />
             </div>
           </div>
           <div>
-            <FieldLabel>{t('applications.jobUrl')}</FieldLabel>
-            <RawInput type="url" value={form.job_url ?? ''} onChange={(v) => setField('job_url', v)} placeholder="https://…" />
+            <FieldLabel htmlFor={`${fieldId}-job-url`}>{t('applications.jobUrl')}</FieldLabel>
+            <RawInput id={`${fieldId}-job-url`} type="url" value={form.job_url ?? ''} onChange={(v) => setField('job_url', v)} placeholder="https://…" />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <FieldLabel>{t('applications.status')}</FieldLabel>
-              <RawSelect value={form.status ?? ''} onChange={(v) => setField('status', v as ApplicationStatus)}>
+              <FieldLabel htmlFor={`${fieldId}-status`}>{t('applications.status')}</FieldLabel>
+              <RawSelect id={`${fieldId}-status`} value={form.status ?? ''} onChange={(v) => setField('status', v as ApplicationStatus)}>
                 {STATUS_ORDER.map((s) => <option key={s} value={s}>{statusLabels[s]}</option>)}
               </RawSelect>
             </div>
             <div>
-              <FieldLabel>{t('applications.appliedOn')}</FieldLabel>
-              <RawInput type="date" value={form.applied_at ?? ''} onChange={(v) => setField('applied_at', v)} />
+              <FieldLabel htmlFor={`${fieldId}-applied-on`}>{t('applications.appliedOn')}</FieldLabel>
+              <RawInput id={`${fieldId}-applied-on`} type="date" value={form.applied_at ?? ''} onChange={(v) => setField('applied_at', v)} />
             </div>
           </div>
           <div>
-            <FieldLabel>Follow-up reminder date</FieldLabel>
-            <RawInput type="date" value={form.follow_up_date ?? ''} onChange={(v) => setField('follow_up_date', v)} />
+            <FieldLabel htmlFor={`${fieldId}-follow-up`}>Follow-up reminder date</FieldLabel>
+            <RawInput id={`${fieldId}-follow-up`} type="date" value={form.follow_up_date ?? ''} onChange={(v) => setField('follow_up_date', v)} />
           </div>
           <div>
-            <FieldLabel>{t('applications.notes')}</FieldLabel>
-            <textarea rows={3} value={form.notes ?? ''} onChange={(e) => setField('notes', e.target.value)}
+            <FieldLabel htmlFor={`${fieldId}-notes`}>{t('applications.notes')}</FieldLabel>
+            <textarea id={`${fieldId}-notes`} rows={3} value={form.notes ?? ''} onChange={(e) => setField('notes', e.target.value)}
               placeholder={t('applications.notesPlaceholder')}
               className="w-full rounded-xl bg-surface-0 border border-edge px-3 py-2.5 text-sm text-white placeholder-white/20 resize-none focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all" />
           </div>
@@ -339,7 +346,7 @@ export function KanbanColumn({ col, apps, onDrop, onEdit, onDelete, onFollowup }
 // ── Follow-up email modal ─────────────────────────────────────────────────────
 
 export function FollowupEmailModal({ app, onClose }: { app: Application; onClose: () => void }) {
-  const [result, setResult] = useState<{ subject: string; email_body: string } | null>(null)
+  const [result, setResult] = useState<{ subject: string; email_body: string; tone_note?: string } | null>(null)
   const [copied, setCopied] = useState(false)
 
   const daysSince = app.applied_at
@@ -354,7 +361,7 @@ export function FollowupEmailModal({ app, onClose }: { app: Application; onClose
         days_since_applied: daysSince,
         notes: app.notes || undefined,
       }),
-    onSuccess: (data) => setResult(data),
+    onSuccess: (data) => setResult(data.result as { subject: string; email_body: string; tone_note?: string }),
     onError: () => toast.error('Failed to generate email'),
   })
 

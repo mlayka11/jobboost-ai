@@ -58,7 +58,7 @@ export function ScoreRing({ score, size = 80, label, animate = true }: Props) {
     return () => {
       if (rafRef.current != null) cancelAnimationFrame(rafRef.current)
     }
-  }, [score]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [score])
 
   const color =
     clampedScore >= 75 ? '#10b981' :

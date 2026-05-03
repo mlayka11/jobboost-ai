@@ -34,6 +34,7 @@ export type AnalysisType =
   | 'cv_job_match'
   | 'job_extraction'
   | 'ats_scan'
+  | 'cold_email'
   | 'followup_email'
   | 'offer_comparison'
   | 'linkedin_optimize'

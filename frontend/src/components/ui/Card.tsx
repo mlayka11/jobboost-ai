@@ -11,9 +11,9 @@ export function Card({ className, variant = 'default', ...props }: Props) {
     <SpotlightCard
       {...props}
       className={clsx(
-        'rounded-2xl p-6',
+        'rounded-lg p-5',
         variant === 'default'  && 'bg-surface-1 border border-edge',
-        variant === 'elevated' && 'bg-surface-2 border border-edge shadow-xl shadow-black/30',
+        variant === 'elevated' && 'bg-surface-2 border border-edge shadow-lg shadow-black/20',
         variant === 'ghost'    && 'bg-transparent border border-edge/50',
         className,
       )}

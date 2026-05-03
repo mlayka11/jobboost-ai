@@ -387,7 +387,7 @@ export function ExportStep({ data, onOptimized }: { data: CVBuilderData; onOptim
   const { t } = useTranslation()
   const [targetJob, setTargetJob] = useState('')
   const [outputLanguage, setOutputLanguage] = useState('en')
-  const [template, setTemplate] = useState<'modern' | 'classic' | 'minimal'>('modern')
+  const [template, setTemplate] = useState<'modern' | 'classic' | 'minimal' | 'executive' | 'tech'>('modern')
   const [format, setFormat] = useState<'pdf' | 'docx'>('pdf')
   const [optimized, setOptimized] = useState<CVBuilderData | null>(null)
 
@@ -408,9 +408,11 @@ export function ExportStep({ data, onOptimized }: { data: CVBuilderData; onOptim
   })
 
   const TEMPLATES = [
-    { id: 'modern',  label: t('cvBuilder.templateModern'),  color: 'text-brand-400', accent: '#7c3aed' },
-    { id: 'classic', label: t('cvBuilder.templateClassic'), color: 'text-white/70',  accent: '#555' },
-    { id: 'minimal', label: t('cvBuilder.templateMinimal'), color: 'text-slate-400', accent: '#888' },
+    { id: 'modern',    label: t('cvBuilder.templateModern'),    color: 'text-brand-400',   accent: '#7c3aed' },
+    { id: 'classic',   label: t('cvBuilder.templateClassic'),   color: 'text-white/70',    accent: '#555' },
+    { id: 'minimal',   label: t('cvBuilder.templateMinimal'),   color: 'text-slate-400',   accent: '#888' },
+    { id: 'executive', label: t('cvBuilder.templateExecutive'), color: 'text-blue-400',    accent: '#0f3478' },
+    { id: 'tech',      label: t('cvBuilder.templateTech'),      color: 'text-emerald-400', accent: '#009460' },
   ] as const
 
   return (
@@ -451,7 +453,7 @@ export function ExportStep({ data, onOptimized }: { data: CVBuilderData; onOptim
       {/* Template */}
       <div className="space-y-3">
         <p className="text-sm font-semibold text-white/70">{t('cvBuilder.chooseTemplate')}</p>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
           {TEMPLATES.map(({ id, label, color, accent }) => (
             <button
               key={id}

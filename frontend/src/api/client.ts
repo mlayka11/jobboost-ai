@@ -35,10 +35,12 @@ api.interceptors.response.use(
   async (error: AxiosError) => {
     const original = error.config as InternalAxiosRequestConfig & { _retry?: boolean }
 
-    // Only retry once; skip refresh/logout to avoid infinite loops
+    // Only retry once; skip auth endpoints to avoid masking invalid credentials
     if (
       error.response?.status === 401 &&
       !original._retry &&
+      original.url !== '/auth/login' &&
+      original.url !== '/auth/register' &&
       original.url !== '/auth/refresh' &&
       original.url !== '/auth/logout'
     ) {

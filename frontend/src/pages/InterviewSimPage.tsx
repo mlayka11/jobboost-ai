@@ -1,11 +1,10 @@
-import { useState, useRef, useEffect } from 'react'
+import { lazy, Suspense, useState, useRef, useEffect } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { analysesApi } from '../api/analyses'
 import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
 import { ScoreRing } from '../components/ui/ScoreRing'
-import { CodingChallenge } from '../components/CodingChallenge'
 import type { CodingProblem } from '../components/CodingChallenge'
 import type { InterviewPrepResult, AnswerEvalResult } from '../types'
 import toast from 'react-hot-toast'
@@ -14,6 +13,7 @@ import { clsx } from 'clsx'
 import { OutputLanguageSelect } from '../components/ui/OutputLanguageSelect'
 
 type Mode = 'interview' | 'coding'
+const CodingChallenge = lazy(() => import('../components/CodingChallenge').then((m) => ({ default: m.CodingChallenge })))
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -425,7 +425,6 @@ function ChatSession({
   const [sessionResults, setSessionResults] = useState<{ question: Question; answer: string; eval: AnswerEvalResult }[]>([])
   const bottomRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const recognitionRef = useRef<any>(null)
 
   useEffect(() => {
@@ -486,7 +485,6 @@ function ChatSession({
   }
 
   const toggleVoice = () => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
     if (!SR) {
       toast.error('Voice input not supported in this browser')
@@ -500,10 +498,8 @@ function ChatSession({
     const recognition = new SR()
     recognition.continuous = true
     recognition.interimResults = false
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     recognition.onresult = (e: any) => {
       const transcript = Array.from(e.results)
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         .map((r: any) => r[0].transcript)
         .join(' ')
       setDraft((prev) => prev + (prev ? ' ' : '') + transcript)
@@ -692,7 +688,13 @@ export function InterviewSimPage() {
     setCodingProblem(null)
   }
 
-  if (codingProblem) return <CodingChallenge problem={codingProblem} onFinish={handleRestart} />
+  if (codingProblem) {
+    return (
+      <Suspense fallback={<div className="min-h-[60vh] animate-pulse rounded-2xl bg-surface-1 border border-edge" />}>
+        <CodingChallenge problem={codingProblem} onFinish={handleRestart} />
+      </Suspense>
+    )
+  }
   if (questions.length === 0) return <Setup onStartInterview={handleStartInterview} onStartCoding={handleStartCoding} />
   if (done) return <Summary results={results} onRestart={handleRestart} />
   return <ChatSession questions={questions} docId="" onFinish={handleFinish} />

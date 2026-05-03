@@ -11,9 +11,9 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variants = {
   primary:
-    'bg-gradient-brand text-white shadow-lg shadow-brand-900/40 hover:brightness-110 hover:shadow-brand-800/50 border border-brand-500/20',
+    'bg-brand-500 text-white shadow-sm shadow-brand-950/30 hover:bg-brand-400 border border-brand-300/20',
   secondary:
-    'bg-surface-2 text-white/80 hover:bg-surface-3 hover:text-white border border-edge',
+    'bg-surface-2 text-white/85 hover:bg-surface-3 hover:text-white border border-edge',
   danger:
     'bg-red-500/10 text-red-400 hover:bg-red-500/20 hover:text-red-300 border border-red-500/25',
   ghost:
@@ -23,9 +23,9 @@ const variants = {
 }
 
 const sizes = {
-  sm: 'h-8  px-3.5 text-xs  gap-1.5 rounded-xl',
-  md: 'h-10 px-5   text-sm  gap-2   rounded-2xl',
-  lg: 'h-12 px-7   text-sm  gap-2.5 rounded-2xl',
+  sm: 'h-8  px-3.5 text-xs  gap-1.5 rounded-lg',
+  md: 'h-10 px-5   text-sm  gap-2   rounded-lg',
+  lg: 'h-12 px-7   text-sm  gap-2.5 rounded-lg',
 }
 
 interface Ripple { id: number; x: number; y: number }
@@ -51,23 +51,12 @@ export function Button({
       disabled={disabled || loading}
       className={clsx(
         'relative inline-flex items-center justify-center font-semibold overflow-hidden',
-        'transition-all duration-200 active:scale-[0.96]',
+        'transition-all duration-150 active:scale-[0.98]',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-1',
         'disabled:opacity-40 disabled:cursor-not-allowed',
         variants[variant], sizes[size], className,
       )}
     >
-      {/* Shimmer (primary only) — pointer-events:none keeps clicks working */}
-      {variant === 'primary' && (
-        <span
-          aria-hidden
-          className="absolute inset-0 overflow-hidden rounded-[inherit] pointer-events-none"
-          style={{ zIndex: 0 }}
-        >
-          <span className="absolute top-0 left-0 h-full w-[55%] animate-shimmer bg-gradient-to-r from-transparent via-white/20 to-transparent" />
-        </span>
-      )}
-
       {/* Click ripples */}
       {ripples.map(({ id, x, y }) => (
         <span

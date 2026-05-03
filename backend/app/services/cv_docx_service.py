@@ -14,9 +14,11 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
 TEMPLATES: dict[str, dict[str, Any]] = {
-    "modern":  {"accent": (124, 58,  237), "text": (15,  12,  40),  "muted": (100, 90, 130)},
-    "classic": {"accent": (20,  20,   20), "text": (20,  20,  20),  "muted": (100, 100, 100)},
-    "minimal": {"accent": (60,  60,   60), "text": (30,  30,  30),  "muted": (130, 130, 130)},
+    "modern":    {"accent": (124, 58,  237), "text": (15,  12,  40),  "muted": (100, 90,  130)},
+    "classic":   {"accent": (20,  20,   20), "text": (20,  20,  20),  "muted": (100, 100, 100)},
+    "minimal":   {"accent": (60,  60,   60), "text": (30,  30,  30),  "muted": (130, 130, 130)},
+    "executive": {"accent": (15,  52,  110), "text": (20,  20,  20),  "muted": (90,  100, 120)},
+    "tech":      {"accent": (0,   148,  95), "text": (20,  20,  20),  "muted": (80,  115, 100)},
 }
 
 
