@@ -201,8 +201,9 @@ export function ApplicationModal({ initial, onClose }: { initial?: Application |
 
 // ── Kanban card ───────────────────────────────────────────────────────────────
 
-export function KanbanCard({ app, onEdit, onDelete, onFollowup }: {
+export function KanbanCard({ app, onEdit, onDelete, onFollowup, onSelect }: {
   app: Application; onEdit: () => void; onDelete: () => void; onFollowup: () => void
+  onSelect?: () => void
 }) {
   const { i18n, t } = useTranslation()
   const [confirming, setConfirming] = useState(false)
@@ -210,6 +211,7 @@ export function KanbanCard({ app, onEdit, onDelete, onFollowup }: {
   return (
     <div
       draggable
+      onClick={onSelect}
       onDragStart={(e) => {
         e.dataTransfer.setData('applicationId', app.id)
         e.dataTransfer.effectAllowed = 'move'
@@ -261,18 +263,18 @@ export function KanbanCard({ app, onEdit, onDelete, onFollowup }: {
         )}>
           {confirming ? (
             <>
-              <button onClick={() => { onDelete(); setConfirming(false) }}
+              <button onClick={(e) => { e.stopPropagation(); onDelete(); setConfirming(false) }}
                 className="text-xs text-red-400 px-1.5 py-0.5 rounded bg-red-500/10 border border-red-500/20 hover:bg-red-500/20 transition-all">
                 {t('common.delete')}
               </button>
-              <button onClick={() => setConfirming(false)}
+              <button onClick={(e) => { e.stopPropagation(); setConfirming(false) }}
                 className="p-0.5 text-white/30 hover:text-white transition-colors">
                 <X className="h-3 w-3" />
               </button>
             </>
           ) : (
             <>
-              <button onClick={onEdit}
+              <button onClick={(e) => { e.stopPropagation(); onEdit() }}
                 className="p-1 rounded text-white/20 hover:text-white hover:bg-surface-3 transition-all">
                 <Pencil className="h-3 w-3" />
               </button>
@@ -280,7 +282,7 @@ export function KanbanCard({ app, onEdit, onDelete, onFollowup }: {
                 className="p-1 rounded text-white/20 hover:text-blue-400 hover:bg-blue-500/5 transition-all">
                 <Mail className="h-3 w-3" />
               </button>
-              <button onClick={() => setConfirming(true)}
+              <button onClick={(e) => { e.stopPropagation(); setConfirming(true) }}
                 className="p-1 rounded text-white/20 hover:text-red-400 hover:bg-red-500/5 transition-all">
                 <Trash2 className="h-3 w-3" />
               </button>
@@ -294,13 +296,14 @@ export function KanbanCard({ app, onEdit, onDelete, onFollowup }: {
 
 // ── Kanban column ─────────────────────────────────────────────────────────────
 
-export function KanbanColumn({ col, apps, onDrop, onEdit, onDelete, onFollowup }: {
+export function KanbanColumn({ col, apps, onDrop, onEdit, onDelete, onFollowup, onSelect }: {
   col: typeof KANBAN_COLS[number]
   apps: Application[]
   onDrop: (id: string, status: ApplicationStatus) => void
   onEdit: (app: Application) => void
   onDelete: (id: string) => void
   onFollowup: (app: Application) => void
+  onSelect?: (app: Application) => void
 }) {
   const [dragOver, setDragOver] = useState(false)
   const statusLabels = useStatusLabels()
@@ -333,6 +336,7 @@ export function KanbanColumn({ col, apps, onDrop, onEdit, onDelete, onFollowup }
       <div className="flex-1 overflow-y-auto p-3 space-y-2.5 min-h-[80px]">
         {apps.map((app) => (
           <KanbanCard key={app.id} app={app}
+            onSelect={() => onSelect?.(app)}
             onEdit={() => onEdit(app)}
             onDelete={() => onDelete(app.id)}
             onFollowup={() => onFollowup(app)}
@@ -468,21 +472,21 @@ export function ApplicationRow({ app, onEdit, onDelete }: {
       <div className="flex items-center gap-1 flex-shrink-0">
         {confirming ? (
           <>
-            <button onClick={() => { onDelete(); setConfirming(false) }}
+            <button onClick={(e) => { e.stopPropagation(); onDelete(); setConfirming(false) }}
               className="px-2.5 py-1 rounded-lg text-xs font-medium text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 transition-all">
               {t('common.delete')}
             </button>
-            <button onClick={() => setConfirming(false)}
+            <button onClick={(e) => { e.stopPropagation(); setConfirming(false) }}
               className="p-1.5 rounded-lg text-white/30 hover:text-white hover:bg-surface-3 transition-all">
               <X className="h-3.5 w-3.5" />
             </button>
           </>
         ) : (
           <>
-            <button onClick={onEdit} className="p-1.5 rounded-lg text-white/30 hover:text-white hover:bg-surface-3 transition-all">
+            <button onClick={(e) => { e.stopPropagation(); onEdit() }} className="p-1.5 rounded-lg text-white/30 hover:text-white hover:bg-surface-3 transition-all">
               <Pencil className="h-3.5 w-3.5" />
             </button>
-            <button onClick={() => setConfirming(true)} className="p-1.5 rounded-lg text-white/30 hover:text-red-400 hover:bg-red-500/5 transition-all">
+            <button onClick={(e) => { e.stopPropagation(); setConfirming(true) }} className="p-1.5 rounded-lg text-white/30 hover:text-red-400 hover:bg-red-500/5 transition-all">
               <Trash2 className="h-3.5 w-3.5" />
             </button>
           </>

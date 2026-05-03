@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { interviewReportsApi } from '../api/interviewReports'
+import { ExperienceBackground } from '../components/ExperienceBackground'
 import { Sparkles, Search, ChevronDown, Users, Calendar, BookOpen, LogIn } from 'lucide-react'
 import type { InterviewReportPublic } from '../types'
 
@@ -28,7 +29,7 @@ function ReportCard({ report }: { report: InterviewReportPublic }) {
   return (
     <motion.div
       layout
-      className="rounded-2xl bg-white/[0.03] border border-white/[0.07] hover:border-white/[0.12] transition-colors overflow-hidden"
+      className="magnetic-card rounded-2xl bg-white/[0.035] border border-white/[0.08] hover:border-white/[0.14] transition-colors overflow-hidden"
     >
       <button
         className="w-full text-left p-5"
@@ -126,10 +127,11 @@ export function PublicInterviewsPage() {
   }
 
   return (
-    <div className="min-h-screen" style={{ background: '#07051a' }}>
+    <div className="relative min-h-screen overflow-hidden bg-surface-0">
+      <ExperienceBackground />
       {/* Header */}
-      <header className="border-b" style={{ borderColor: 'rgba(255,255,255,0.06)', background: '#080618' }}>
-        <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+      <header className="relative z-10 border-b border-white/[0.06] bg-black/25 backdrop-blur-xl">
+        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-brand-500 to-indigo-600 flex items-center justify-center">
               <Sparkles className="h-3.5 w-3.5 text-white" />
@@ -146,17 +148,29 @@ export function PublicInterviewsPage() {
         </div>
       </header>
 
-      <div className="max-w-4xl mx-auto px-4 py-12 space-y-10">
+      <div className="relative z-10 max-w-5xl mx-auto px-4 py-12 space-y-10">
         {/* Hero */}
         <div className="text-center space-y-3">
-          <h1 className="text-3xl font-black text-white">Interview Experiences</h1>
+          <h1 className="text-cinematic text-4xl font-black text-white sm:text-5xl">Interview Experiences</h1>
           <p className="text-white/40 max-w-lg mx-auto text-sm leading-relaxed">
             Real interview questions shared by the community. No sign-up needed to browse.
           </p>
+          <div className="mx-auto grid max-w-2xl grid-cols-3 gap-3 pt-4">
+            {[
+              { label: 'Reports', value: reports.length },
+              { label: 'Difficulty', value: difficulty || 'Any' },
+              { label: 'Outcome', value: outcome || 'Any' },
+            ].map((metric) => (
+              <div key={metric.label} className="surface-panel rounded-xl p-3">
+                <p className="text-lg font-black text-white">{metric.value}</p>
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-white/28">{metric.label}</p>
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* Search form */}
-        <form onSubmit={handleSearch} className="rounded-2xl bg-white/[0.03] border border-white/[0.08] p-6 space-y-4">
+        <form onSubmit={handleSearch} className="surface-panel rounded-2xl p-6 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-white/40 mb-1.5">Job title or keyword</label>
@@ -164,7 +178,7 @@ export function PublicInterviewsPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="e.g. Software Engineer"
-                className="w-full rounded-xl bg-white/[0.04] border border-white/[0.08] px-3 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
+                className="w-full rounded-xl bg-black/20 border border-white/[0.08] px-3 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
               />
             </div>
             <div>
@@ -173,7 +187,7 @@ export function PublicInterviewsPage() {
                 value={company}
                 onChange={(e) => setCompany(e.target.value)}
                 placeholder="e.g. Google"
-                className="w-full rounded-xl bg-white/[0.04] border border-white/[0.08] px-3 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
+                className="w-full rounded-xl bg-black/20 border border-white/[0.08] px-3 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
               />
             </div>
           </div>
@@ -188,7 +202,7 @@ export function PublicInterviewsPage() {
                   <select
                     value={value}
                     onChange={(e) => onChange(e.target.value)}
-                    className="w-full appearance-none rounded-xl bg-white/[0.04] border border-white/[0.08] px-3 py-2.5 pr-8 text-sm text-white focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all cursor-pointer"
+                    className="w-full appearance-none rounded-xl bg-black/20 border border-white/[0.08] px-3 py-2.5 pr-8 text-sm text-white focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all cursor-pointer"
                   >
                     {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                   </select>
@@ -211,11 +225,11 @@ export function PublicInterviewsPage() {
         {isLoading ? (
           <div className="space-y-3">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-24 rounded-2xl bg-white/[0.03] border border-white/[0.07] animate-pulse" />
+              <div key={i} className="h-24 rounded-2xl bg-white/[0.035] border border-white/[0.08] animate-pulse" />
             ))}
           </div>
         ) : reports.length === 0 ? (
-          <div className="py-20 text-center">
+          <div className="surface-panel rounded-2xl py-20 text-center">
             <Users className="h-12 w-12 text-white/[0.08] mx-auto mb-3" />
             <p className="text-white/40 text-sm">
               {submitted ? 'No reports matching your search' : 'Search above to browse interview experiences'}
@@ -240,8 +254,7 @@ export function PublicInterviewsPage() {
         )}
 
         {/* CTA */}
-        <div className="rounded-2xl border border-brand-500/20 p-6 text-center space-y-3"
-          style={{ background: 'linear-gradient(135deg, rgba(124,58,237,0.06), rgba(79,70,229,0.04))' }}>
+        <div className="surface-panel rounded-2xl p-6 text-center space-y-3">
           <p className="text-sm font-semibold text-white">Had an interview recently?</p>
           <p className="text-xs text-white/40">Share your experience to help others prepare.</p>
           <Link

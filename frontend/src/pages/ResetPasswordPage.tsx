@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
+import { ExperienceBackground } from '../components/ExperienceBackground'
 import { Sparkles, Eye, EyeOff } from 'lucide-react'
 import toast from 'react-hot-toast'
 import type { AxiosError } from 'axios'
@@ -38,8 +39,9 @@ export function ResetPasswordPage() {
 
   if (!token) {
     return (
-      <div className="min-h-screen bg-surface-0 flex items-center justify-center p-6">
-        <div className="text-center">
+      <div className="experience-shell min-h-screen flex items-center justify-center p-6 text-white">
+        <ExperienceBackground variant="auth" />
+        <div className="surface-panel rounded-2xl p-8 text-center">
           <p className="text-white/50 mb-4">{t('login.invalidResetLink')}</p>
           <Link to="/forgot-password" className="text-brand-400 hover:text-brand-300 text-sm">{t('login.requestNewLink')}</Link>
         </div>
@@ -48,16 +50,17 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-surface-0 flex items-center justify-center p-6">
-      <div className="w-full max-w-md animate-slide-up">
+    <div className="experience-shell min-h-screen flex items-center justify-center overflow-hidden p-6 text-white">
+      <ExperienceBackground variant="auth" />
+      <div className="surface-panel w-full max-w-md rounded-2xl p-7 animate-slide-up sm:p-8">
         <div className="flex items-center gap-2.5 mb-8">
-          <div className="w-8 h-8 rounded-lg bg-gradient-brand flex items-center justify-center">
-            <Sparkles className="h-4 w-4 text-white" />
+          <div className="w-9 h-9 rounded-lg border border-white/10 bg-white/[0.06] flex items-center justify-center">
+            <Sparkles className="h-4 w-4 text-cyan-200" />
           </div>
           <span className="font-bold text-white tracking-tight">JobBoost AI</span>
         </div>
 
-        <h1 className="text-2xl font-bold text-white mb-1.5">{t('login.newPassword')}</h1>
+        <h1 className="text-3xl font-black tracking-normal text-white mb-1.5">{t('login.newPassword')}</h1>
         <p className="text-white/40 text-sm mb-8">{t('login.newPasswordSub')}</p>
 
         <form onSubmit={handleSubmit} className="space-y-4">

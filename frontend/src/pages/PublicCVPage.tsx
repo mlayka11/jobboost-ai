@@ -1,10 +1,12 @@
 import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import { cvBuilderApi } from '../api/cvBuilder'
+import { ExperienceBackground } from '../components/ExperienceBackground'
 import type { CVBuilderData } from '../types'
 import { Mail, Phone, MapPin, Globe, Github, Linkedin } from 'lucide-react'
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mb-6">
       <h2 className="text-xs font-bold uppercase tracking-widest text-violet-400 mb-3 pb-1 border-b border-white/[0.08]">{title}</h2>
@@ -24,16 +26,18 @@ export function PublicCVPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-white/40 text-sm">Loading CV…</p>
+      <div className="relative min-h-screen flex items-center justify-center bg-surface-0">
+        <ExperienceBackground />
+        <p className="relative z-10 text-white/40 text-sm">Loading CV...</p>
       </div>
     )
   }
 
   if (isError || !data) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
+      <div className="relative min-h-screen flex items-center justify-center bg-surface-0 p-4">
+        <ExperienceBackground />
+        <div className="surface-panel relative z-10 rounded-2xl p-8 text-center">
           <p className="text-white/60 text-lg font-semibold mb-2">CV not found</p>
           <p className="text-white/30 text-sm">This link may have expired or the owner disabled sharing.</p>
         </div>
@@ -44,10 +48,11 @@ export function PublicCVPage() {
   const cv: CVBuilderData = data.data
 
   return (
-    <div className="min-h-screen py-10 px-4">
-      <div className="max-w-3xl mx-auto">
+    <div className="relative min-h-screen overflow-hidden bg-surface-0 py-10 px-4">
+      <ExperienceBackground />
+      <div className="relative z-10 max-w-3xl mx-auto">
         {/* Header */}
-        <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-8 mb-6">
+        <div className="surface-panel rounded-2xl p-8 mb-6">
           <h1 className="text-3xl font-bold text-white">{cv.full_name}</h1>
           <div className="flex flex-wrap gap-4 mt-3 text-sm text-white/50">
             {cv.email && (
@@ -76,7 +81,7 @@ export function PublicCVPage() {
           {cv.summary && <p className="mt-4 text-sm text-white/60 leading-relaxed">{cv.summary}</p>}
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-8 space-y-0">
+        <div className="surface-panel rounded-2xl p-8 space-y-0">
           {cv.experience.length > 0 && (
             <Section title="Experience">
               <div className="space-y-5">
@@ -88,7 +93,7 @@ export function PublicCVPage() {
                         <p className="text-sm text-violet-400">{exp.company}{exp.location ? ` · ${exp.location}` : ''}</p>
                       </div>
                       <span className="text-xs text-white/30 whitespace-nowrap ml-4">
-                        {exp.start_date} – {exp.end_date ?? 'Present'}
+                        {exp.start_date} - {exp.end_date ?? 'Present'}
                       </span>
                     </div>
                     {exp.bullets.length > 0 ? (
@@ -118,7 +123,7 @@ export function PublicCVPage() {
                       <p className="text-sm text-violet-400">{edu.institution}</p>
                     </div>
                     <span className="text-xs text-white/30 whitespace-nowrap ml-4">
-                      {edu.start_date} – {edu.end_date ?? 'Present'}
+                      {edu.start_date} - {edu.end_date ?? 'Present'}
                     </span>
                   </div>
                 ))}

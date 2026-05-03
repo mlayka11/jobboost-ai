@@ -2,13 +2,15 @@ import { useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Navbar } from './Navbar'
+import { ExperienceBackground } from './ExperienceBackground'
 
 export function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
 
   return (
-    <div className="min-h-screen flex">
+    <div className="experience-shell min-h-screen flex">
+      <ExperienceBackground variant="app" />
       <Navbar
         mobileOpen={mobileOpen}
         onMobileToggle={() => setMobileOpen(v => !v)}
@@ -19,10 +21,11 @@ export function Layout() {
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={location.pathname}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.22, ease: [0.4, 0, 0.2, 1] }}
+              initial={{ opacity: 0, y: 18, scale: 0.985, filter: 'blur(8px)' }}
+              animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+              exit={{ opacity: 0, y: -12, scale: 0.99, filter: 'blur(6px)' }}
+              transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+              className="reveal-in"
             >
               <Outlet />
             </motion.div>

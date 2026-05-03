@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
-import { Linkedin, Copy, Check } from 'lucide-react'
+import { Linkedin, Copy, Check, Sparkles } from 'lucide-react'
 import { analysesApi } from '../api/analyses'
+import { Button } from '../components/ui/Button'
+import { PageGrid, PageHero } from '../components/PageChrome'
 import type { LinkedInOptimizeResult, Analysis } from '../types'
 
 export function LinkedInOptimizerPage() {
@@ -30,25 +32,29 @@ export function LinkedInOptimizerPage() {
     s >= 70 ? 'text-emerald-400' : s >= 40 ? 'text-amber-400' : 'text-red-400'
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center gap-3">
-        <Linkedin className="h-6 w-6 text-[#0a66c2]" />
-        <div>
-          <h1 className="text-2xl font-bold text-white">LinkedIn Optimizer</h1>
-          <p className="text-white/50 text-sm mt-0.5">
-            Paste your LinkedIn profile text and get AI-powered improvements.
-          </p>
-        </div>
-      </div>
+    <PageGrid wide>
+      <PageHero
+        eyebrow="Public signal studio"
+        title="LinkedIn Optimizer"
+        subtitle="Paste your LinkedIn profile text and get AI-powered improvements."
+        icon={Linkedin}
+        accent="#0a66c2"
+        metrics={[
+          { label: 'Profile text', value: `${text.length}/10000` },
+          { label: 'Target role', value: targetRole.trim() ? 'Defined' : 'Optional' },
+          { label: 'Score', value: result ? `${result.overall_score}/100` : '-' },
+          { label: 'Keyword gaps', value: result?.keyword_gaps.length ?? 0 },
+        ]}
+      />
 
-      <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6 space-y-5">
+      <div className="surface-panel rounded-2xl p-6 space-y-5">
         <div>
           <label className="block text-sm font-medium text-white/70 mb-1.5">Target role (optional)</label>
           <input
             value={targetRole}
             onChange={(e) => setTargetRole(e.target.value)}
             placeholder="e.g. Senior Product Manager at a SaaS company"
-            className="w-full bg-white/[0.05] border border-white/[0.1] rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500/50"
+            className="w-full bg-black/20 border border-white/[0.1] rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500/50"
           />
         </div>
         <div>
@@ -59,27 +65,29 @@ export function LinkedInOptimizerPage() {
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={10}
-            placeholder="Copy your LinkedIn profile text here — headline, About section, experience descriptions, skills…"
-            className="w-full bg-white/[0.05] border border-white/[0.1] rounded-xl px-3 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:border-violet-500/50 resize-none"
+            placeholder="Copy your LinkedIn profile text here - headline, About section, experience descriptions, skills..."
+            className="w-full bg-black/20 border border-white/[0.1] rounded-xl px-3 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:border-violet-500/50 resize-none"
           />
           <p className="text-xs text-white/30 mt-1">{text.length} / 10000 chars</p>
         </div>
-        <button
+        <Button
           onClick={() => {
             if (!text.trim()) return toast.error('Paste your LinkedIn profile text first')
             mutation.mutate()
           }}
-          disabled={mutation.isPending}
-          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#0a66c2] to-violet-600 text-white font-semibold text-sm hover:opacity-90 disabled:opacity-50 transition-opacity"
+          loading={mutation.isPending}
+          size="lg"
+          className="w-full bg-[#0a66c2] hover:bg-[#0b72d7]"
         >
-          {mutation.isPending ? 'Optimizing…' : 'Optimize LinkedIn Profile'}
-        </button>
+          <Sparkles className="h-4 w-4" />
+          Optimize LinkedIn Profile
+        </Button>
       </div>
 
       {result && (
         <div className="space-y-5">
           {/* Overall score */}
-          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6 flex items-center gap-6">
+          <div className="surface-panel rounded-2xl p-6 flex flex-col gap-6 sm:flex-row sm:items-center">
             <div className="w-20 h-20 rounded-full border-4 border-violet-500/60 flex items-center justify-center flex-shrink-0">
               <span className="text-2xl font-bold text-white">{result.overall_score}</span>
             </div>
@@ -99,7 +107,7 @@ export function LinkedInOptimizerPage() {
           </div>
 
           {/* Headline rewrite */}
-          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6">
+          <div className="surface-panel rounded-2xl p-6">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-semibold text-white/80">Improved Headline</h3>
               <button onClick={() => copy(result.headline_rewrite, 'headline')} className="p-1.5 rounded-lg text-white/30 hover:text-white hover:bg-white/[0.06] transition-colors">
@@ -110,7 +118,7 @@ export function LinkedInOptimizerPage() {
           </div>
 
           {/* Summary rewrite */}
-          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6">
+          <div className="surface-panel rounded-2xl p-6">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-semibold text-white/80">Improved About Section</h3>
               <button onClick={() => copy(result.summary_rewrite, 'summary')} className="p-1.5 rounded-lg text-white/30 hover:text-white hover:bg-white/[0.06] transition-colors">
@@ -134,7 +142,7 @@ export function LinkedInOptimizerPage() {
 
           {/* Quick wins */}
           {result.quick_wins.length > 0 && (
-            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6">
+            <div className="surface-panel rounded-2xl p-6">
               <h3 className="text-sm font-semibold text-white/80 mb-3">Quick Wins</h3>
               <ul className="space-y-2">
                 {result.quick_wins.map((tip, i) => (
@@ -161,6 +169,6 @@ export function LinkedInOptimizerPage() {
           )}
         </div>
       )}
-    </div>
+    </PageGrid>
   )
 }

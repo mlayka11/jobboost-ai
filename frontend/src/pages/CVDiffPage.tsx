@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { GitBranch } from 'lucide-react'
 import { cvBuilderApi } from '../api/cvBuilder'
+import { Button } from '../components/ui/Button'
+import { PageGrid, PageHero } from '../components/PageChrome'
 import type { SavedCV, CVBuilderData } from '../types'
 
 function diffValue(a: unknown, b: unknown): boolean {
@@ -39,22 +42,31 @@ export function CVDiffPage() {
     : 0
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-white">CV Diff Viewer</h1>
-        <p className="text-white/50 text-sm mt-1">Compare any two saved CV versions side by side.</p>
-      </div>
+    <PageGrid wide>
+      <PageHero
+        eyebrow="Career version control"
+        title="CV Diff Viewer"
+        subtitle="Compare any two saved CV versions side by side."
+        icon={GitBranch}
+        accent="#22d3ee"
+        metrics={[
+          { label: 'Saved CVs', value: savedCVs.length },
+          { label: 'Version A', value: idA ? 'Selected' : '-' },
+          { label: 'Version B', value: idB ? 'Selected' : '-' },
+          { label: 'Changed sections', value: changedCount },
+        ]}
+      />
 
-      <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6 space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+      <div className="surface-panel rounded-2xl p-6 space-y-4">
+        <div className="grid gap-4 md:grid-cols-2">
           <div>
             <label className="block text-xs text-white/40 mb-1.5">Version A (base)</label>
             <select
               value={idA}
               onChange={(e) => { setIdA(e.target.value); setShowDiff(false) }}
-              className="w-full bg-white/[0.05] border border-white/[0.1] rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500/50"
+              className="w-full bg-black/20 border border-white/[0.1] rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500/50"
             >
-              <option value="">— select —</option>
+              <option value="">- select -</option>
               {savedCVs.map((cv) => (
                 <option key={cv.id} value={cv.id} disabled={cv.id === idB}>{cv.name}</option>
               ))}
@@ -65,27 +77,29 @@ export function CVDiffPage() {
             <select
               value={idB}
               onChange={(e) => { setIdB(e.target.value); setShowDiff(false) }}
-              className="w-full bg-white/[0.05] border border-white/[0.1] rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500/50"
+              className="w-full bg-black/20 border border-white/[0.1] rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500/50"
             >
-              <option value="">— select —</option>
+              <option value="">- select -</option>
               {savedCVs.map((cv) => (
                 <option key={cv.id} value={cv.id} disabled={cv.id === idA}>{cv.name}</option>
               ))}
             </select>
           </div>
         </div>
-        <button
+        <Button
           onClick={() => setShowDiff(true)}
           disabled={!idA || !idB || idA === idB}
-          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-semibold text-sm hover:opacity-90 disabled:opacity-50 transition-opacity"
+          size="lg"
+          className="w-full"
         >
+          <GitBranch className="h-4 w-4" />
           Compare
-        </button>
+        </Button>
       </div>
 
       {isLoading && (
-        <div className="flex items-center justify-center h-32">
-          <p className="text-white/30 text-sm">Loading diff…</p>
+        <div className="surface-panel flex h-32 items-center justify-center rounded-2xl">
+          <p className="text-white/30 text-sm">Loading diff...</p>
         </div>
       )}
 
@@ -117,11 +131,11 @@ export function CVDiffPage() {
             if (!a && !b) return null
             const changed = diffValue(a, b)
             return (
-              <div key={field} className={`rounded-2xl border p-4 ${changed ? 'border-amber-500/20' : 'border-white/[0.06]'}`}>
+              <div key={field} className={`rounded-2xl border bg-white/[0.025] p-4 ${changed ? 'border-amber-500/20' : 'border-white/[0.06]'}`}>
                 <p className="text-xs font-medium text-white/40 capitalize mb-2">{field.replace(/_/g, ' ')}</p>
                 <div className="grid grid-cols-2 gap-4">
-                  <p className={`text-sm ${changed ? 'text-red-300/80' : 'text-white/60'} break-words`}>{a || '—'}</p>
-                  <p className={`text-sm ${changed ? 'text-emerald-300/80' : 'text-white/60'} break-words`}>{b || '—'}</p>
+                  <p className={`text-sm ${changed ? 'text-red-300/80' : 'text-white/60'} break-words`}>{a || '-'}</p>
+                  <p className={`text-sm ${changed ? 'text-emerald-300/80' : 'text-white/60'} break-words`}>{b || '-'}</p>
                 </div>
               </div>
             )
@@ -133,7 +147,7 @@ export function CVDiffPage() {
             const added = cvB.skills.filter((s) => !cvA.skills.includes(s))
             const removed = cvA.skills.filter((s) => !cvB.skills.includes(s))
             return (
-              <div className={`rounded-2xl border p-4 ${changed ? 'border-amber-500/20' : 'border-white/[0.06]'}`}>
+              <div className={`rounded-2xl border bg-white/[0.025] p-4 ${changed ? 'border-amber-500/20' : 'border-white/[0.06]'}`}>
                 <p className="text-xs font-medium text-white/40 mb-2">Skills</p>
                 {changed ? (
                   <div className="space-y-2">
@@ -159,7 +173,7 @@ export function CVDiffPage() {
 
           {/* Experience count */}
           {diffValue(cvA.experience.length, cvB.experience.length) && (
-            <div className="rounded-2xl border border-amber-500/20 p-4">
+            <div className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.03] p-4">
               <p className="text-xs font-medium text-white/40 mb-2">Experience entries</p>
               <div className="grid grid-cols-2 gap-4">
                 <p className="text-sm text-red-300/80">{cvA.experience.length} entries</p>
@@ -169,6 +183,6 @@ export function CVDiffPage() {
           )}
         </div>
       )}
-    </div>
+    </PageGrid>
   )
 }

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
+import { ExperienceBackground } from '../components/ExperienceBackground'
 import { Sparkles, ArrowLeft, CheckCircle2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import type { AxiosError } from 'axios'
@@ -31,22 +32,23 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-surface-0 flex items-center justify-center p-6">
-      <div className="w-full max-w-md animate-slide-up">
+    <div className="experience-shell min-h-screen flex items-center justify-center overflow-hidden p-6 text-white">
+      <ExperienceBackground variant="auth" />
+      <div className="surface-panel w-full max-w-md rounded-2xl p-7 animate-slide-up sm:p-8">
         <Link to="/login" className="inline-flex items-center gap-1.5 text-sm text-white/40 hover:text-white/70 transition-colors mb-8">
           <ArrowLeft className="h-4 w-4" /> {t('login.backToLogin')}
         </Link>
 
         <div className="flex items-center gap-2.5 mb-8">
-          <div className="w-8 h-8 rounded-lg bg-gradient-brand flex items-center justify-center">
-            <Sparkles className="h-4 w-4 text-white" />
+          <div className="w-9 h-9 rounded-lg border border-white/10 bg-white/[0.06] flex items-center justify-center">
+            <Sparkles className="h-4 w-4 text-cyan-200" />
           </div>
           <span className="font-bold text-white tracking-tight">JobBoost AI</span>
         </div>
 
         {sent ? (
           <div className="text-center">
-            <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 flex items-center justify-center mx-auto mb-5">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-300/20 flex items-center justify-center mx-auto mb-5">
               <CheckCircle2 className="h-7 w-7 text-emerald-400" />
             </div>
             <h1 className="text-xl font-bold text-white mb-2">{t('login.resetSent')}</h1>
@@ -66,7 +68,7 @@ export function ForgotPasswordPage() {
           </div>
         ) : (
           <>
-            <h1 className="text-2xl font-bold text-white mb-1.5">{t('login.forgotPassword')}</h1>
+            <h1 className="text-3xl font-black tracking-normal text-white mb-1.5">{t('login.forgotPassword')}</h1>
             <p className="text-white/40 text-sm mb-8">{t('login.forgotSub')}</p>
 
             <form onSubmit={handleSubmit} className="space-y-4">

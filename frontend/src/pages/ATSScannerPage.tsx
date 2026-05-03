@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
-import { ShieldCheck, AlertTriangle, XCircle, ChevronDown, ChevronUp } from 'lucide-react'
+import { ShieldCheck, AlertTriangle, XCircle, ChevronDown, ChevronUp, Target } from 'lucide-react'
 import { analysesApi } from '../api/analyses'
 import { documentsApi } from '../api/documents'
+import { Button } from '../components/ui/Button'
+import { PageGrid, PageHero } from '../components/PageChrome'
 import type { ATSScanResult, Analysis } from '../types'
 
 export function ATSScannerPage() {
@@ -32,62 +34,106 @@ export function ATSScannerPage() {
   const importanceColor = (imp: string) =>
     imp === 'high' ? 'text-red-400' : imp === 'medium' ? 'text-amber-400' : 'text-white/40'
 
+  const cvDocs = docs.filter((d) => d.document_type === 'cv')
+
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-white">ATS Scanner</h1>
-        <p className="text-white/50 text-sm mt-1">
-          Simulate exactly how an Applicant Tracking System reads your CV against a job posting.
-        </p>
-      </div>
+    <PageGrid wide>
+      <PageHero
+        eyebrow="Recruiter machine room"
+        title="ATS Scanner"
+        subtitle="Simulate exactly how an Applicant Tracking System reads your CV against a job posting."
+        icon={ShieldCheck}
+        accent="#8b5cf6"
+        metrics={[
+          { label: 'CVs ready', value: cvDocs.length },
+          { label: 'Job signal', value: jd.trim() ? `${jd.trim().length} chars` : 'Waiting' },
+          { label: 'Verdict', value: result?.verdict ?? 'Pending' },
+          { label: 'Score', value: result ? `${result.ats_score}/100` : '-' },
+        ]}
+      />
 
       {/* Form */}
-      <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6 space-y-5">
-        <div>
-          <label className="block text-sm font-medium text-white/70 mb-1.5">CV document</label>
-          <select
-            value={documentId}
-            onChange={(e) => setDocumentId(e.target.value)}
-            className="w-full bg-white/[0.05] border border-white/[0.1] rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500/50"
+      <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="surface-panel rounded-2xl p-6 space-y-5">
+          <div>
+            <label className="block text-sm font-medium text-white/70 mb-1.5">CV document</label>
+            <select
+              value={documentId}
+              onChange={(e) => setDocumentId(e.target.value)}
+              className="w-full bg-black/20 border border-white/[0.1] rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500/50"
+            >
+              <option value="">- select a document -</option>
+              {cvDocs.map((d) => (
+                <option key={d.id} value={d.id}>{d.filename}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-white/70 mb-1.5">
+              Job description <span className="text-white/30">(required)</span>
+            </label>
+            <textarea
+              value={jd}
+              onChange={(e) => setJd(e.target.value)}
+              rows={8}
+              placeholder="Paste the full job description here..."
+              className="w-full bg-black/20 border border-white/[0.1] rounded-xl px-3 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:border-violet-500/50 resize-none"
+            />
+          </div>
+
+          <Button
+            onClick={() => {
+              if (!documentId) return toast.error('Select a CV document')
+              if (!jd.trim()) return toast.error('Paste a job description')
+              mutation.mutate()
+            }}
+            loading={mutation.isPending}
+            size="lg"
+            className="w-full"
           >
-            <option value="">— select a document —</option>
-            {docs.filter((d) => d.document_type === 'cv').map((d) => (
-              <option key={d.id} value={d.id}>{d.filename}</option>
+            <ShieldCheck className="h-4 w-4" />
+            Run ATS Scan
+          </Button>
+        </div>
+
+        <div className="surface-panel relative overflow-hidden rounded-2xl p-6">
+          <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-violet-300/50 to-transparent" />
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/10 text-violet-300">
+              <Target className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-sm font-black text-white">Signal gauntlet</p>
+              <p className="text-xs text-white/35">Parsing, keyword density, readability, and format risk.</p>
+            </div>
+          </div>
+          <div className="mt-6 space-y-3">
+            {[
+              { label: 'Document structure', value: documentId ? 'Loaded' : 'Select CV', color: '#60a5fa' },
+              { label: 'Role language', value: jd.trim() ? 'Captured' : 'Waiting', color: '#a78bfa' },
+              { label: 'Keyword matrix', value: result ? `${result.matched_keywords.length} matched` : 'Pending', color: '#34d399' },
+              { label: 'Risk flags', value: result ? result.formatting_flags.length : 'Pending', color: '#f59e0b' },
+            ].map((item) => (
+              <div key={item.label} className="rounded-xl border border-white/[0.08] bg-black/20 p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm font-semibold text-white/65">{item.label}</span>
+                  <span className="text-xs font-black uppercase tracking-widest" style={{ color: item.color }}>{item.value}</span>
+                </div>
+                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+                  <div className="h-full rounded-full transition-all duration-700" style={{ width: item.value === 'Pending' || item.value === 'Waiting' || item.value === 'Select CV' ? '22%' : '82%', background: item.color }} />
+                </div>
+              </div>
             ))}
-          </select>
+          </div>
         </div>
-
-        <div>
-          <label className="block text-sm font-medium text-white/70 mb-1.5">
-            Job description <span className="text-white/30">(required)</span>
-          </label>
-          <textarea
-            value={jd}
-            onChange={(e) => setJd(e.target.value)}
-            rows={6}
-            placeholder="Paste the full job description here…"
-            className="w-full bg-white/[0.05] border border-white/[0.1] rounded-xl px-3 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:border-violet-500/50 resize-none"
-          />
-        </div>
-
-        <button
-          onClick={() => {
-            if (!documentId) return toast.error('Select a CV document')
-            if (!jd.trim()) return toast.error('Paste a job description')
-            mutation.mutate()
-          }}
-          disabled={mutation.isPending}
-          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-semibold text-sm hover:opacity-90 disabled:opacity-50 transition-opacity"
-        >
-          {mutation.isPending ? 'Scanning…' : 'Run ATS Scan'}
-        </button>
       </div>
 
       {/* Result */}
       {result && (
         <div className="space-y-5">
           {/* Score + verdict */}
-          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6 flex items-center gap-6">
+          <div className="surface-panel rounded-2xl p-6 flex flex-col gap-6 sm:flex-row sm:items-center">
             <div className="flex-shrink-0 w-24 h-24 rounded-full border-4 flex items-center justify-center"
               style={{ borderColor: result.verdict === 'Pass' ? '#10b981' : result.verdict === 'Borderline' ? '#f59e0b' : '#ef4444' }}>
               <span className="text-3xl font-bold text-white">{result.ats_score}</span>
@@ -107,7 +153,7 @@ export function ATSScannerPage() {
           </div>
 
           {/* Section scores */}
-          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6">
+          <div className="surface-panel rounded-2xl p-6">
             <h3 className="text-sm font-semibold text-white/80 mb-4">Section Scores</h3>
             <div className="space-y-3">
               {Object.entries(result.section_scores).map(([section, score]) => (
@@ -172,7 +218,7 @@ export function ATSScannerPage() {
 
           {/* Quick wins */}
           {result.quick_wins.length > 0 && (
-            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6">
+            <div className="surface-panel rounded-2xl p-6">
               <h3 className="text-sm font-semibold text-white/80 mb-3">Quick Wins</h3>
               <ul className="space-y-2">
                 {result.quick_wins.map((tip, i) => (
@@ -201,6 +247,6 @@ export function ATSScannerPage() {
           )}
         </div>
       )}
-    </div>
+    </PageGrid>
   )
 }

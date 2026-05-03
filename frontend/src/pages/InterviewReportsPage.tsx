@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { interviewReportsApi, type InterviewReportCreate, type InterviewReport } from '../api/interviewReports'
 import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
+import { PageGrid, PageHero } from '../components/PageChrome'
 import toast from 'react-hot-toast'
 import {
   Building2, Search, Plus, X, Trash2, ChevronDown,
@@ -70,13 +71,13 @@ function SubmitModal({ onClose }: { onClose: () => void }) {
     onError: () => toast.error('Failed to submit — check all fields'),
   })
 
-  const inputCls = 'w-full rounded-xl bg-surface-0 border border-edge px-3 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all'
+  const inputCls = 'w-full rounded-xl bg-black/20 border border-white/[0.08] px-3 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all'
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="w-full max-w-xl rounded-2xl bg-surface-1 border border-edge shadow-2xl animate-slide-up max-h-[90vh] flex flex-col">
+      <div className="surface-panel w-full max-w-xl rounded-2xl shadow-2xl animate-slide-up max-h-[90vh] flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-edge flex-shrink-0">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-white/[0.08] flex-shrink-0">
           <h2 className="text-base font-semibold text-white">Share your interview experience</h2>
           <button onClick={onClose} className="p-1.5 rounded-lg text-white/40 hover:text-white hover:bg-surface-2 transition-all">
             <X className="h-4 w-4" />
@@ -88,7 +89,7 @@ function SubmitModal({ onClose }: { onClose: () => void }) {
           className="overflow-y-auto p-6 space-y-5 flex-1"
         >
           {/* Company + Position */}
-          <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-medium text-white/50 mb-1.5">Company *</label>
               <input required value={form.company_name} onChange={(e) => set('company_name', e.target.value)}
@@ -102,7 +103,7 @@ function SubmitModal({ onClose }: { onClose: () => void }) {
           </div>
 
           {/* Difficulty + Outcome */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-medium text-white/50 mb-1.5">Difficulty</label>
               <div className="relative">
@@ -208,7 +209,7 @@ function ReportCard({ report, onDelete }: { report: InterviewReport; onDelete: (
     : new Date(report.created_at).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
 
   return (
-    <div className="rounded-2xl bg-surface-1 border border-edge overflow-hidden card-interactive">
+    <div className="magnetic-card rounded-2xl border border-white/[0.08] bg-white/[0.035] overflow-hidden">
       {/* Card header */}
       <button
         onClick={() => setExpanded((v) => !v)}
@@ -258,7 +259,7 @@ function ReportCard({ report, onDelete }: { report: InterviewReport; onDelete: (
 
       {/* Questions */}
       {expanded && (
-        <div className="px-5 pb-5 border-t border-edge pt-4 space-y-2">
+        <div className="px-5 pb-5 border-t border-white/[0.08] pt-4 space-y-2">
           <p className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-3">Questions asked</p>
           <ol className="space-y-2.5">
             {report.questions.map((q, i) => (
@@ -329,19 +330,24 @@ export function InterviewReportsPage() {
     refetch()
   }
 
-  const inputCls = 'flex-1 rounded-xl bg-surface-1 border border-edge px-4 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all'
+  const inputCls = 'flex-1 rounded-xl bg-black/20 border border-white/[0.08] px-4 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all'
 
   return (
-    <div className="animate-fade-in space-y-8 max-w-3xl">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-white">Interview Experiences</h1>
-          <p className="text-white/40 text-sm mt-1">
-            Real questions shared by the community — search by company or position
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+    <PageGrid>
+      <PageHero
+        eyebrow="Shared intelligence"
+        title="Interview Experiences"
+        subtitle="Real questions shared by the community - search by company or position"
+        icon={MessageCircle}
+        accent="#a78bfa"
+        metrics={[
+          { label: 'Reports found', value: reports.length },
+          { label: 'Search state', value: searched ? 'Active' : 'Idle' },
+          { label: 'Filters', value: [company, job].filter(Boolean).length },
+          { label: 'Sharing', value: 'Open' },
+        ]}
+        actions={
+          <>
           <Link
             to="/interviews"
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-white/50 hover:text-white border border-edge hover:border-white/20 transition-all"
@@ -352,22 +358,23 @@ export function InterviewReportsPage() {
           <Button onClick={() => setShowModal(true)}>
             <Plus className="h-4 w-4" /> Share mine
           </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Search */}
-      <form onSubmit={handleSearch} className="rounded-2xl bg-surface-1 border border-edge p-5 space-y-4">
-        <div className="flex gap-3">
+      <form onSubmit={handleSearch} className="surface-panel rounded-2xl p-5 space-y-4">
+        <div className="grid gap-3 lg:grid-cols-[1fr_1fr_auto]">
           <input
             value={company}
             onChange={(e) => setCompany(e.target.value)}
-            placeholder="Company name (e.g. Google, Stripe…)"
+            placeholder="Company name (e.g. Google, Stripe...)"
             className={inputCls}
           />
           <input
             value={job}
             onChange={(e) => setJob(e.target.value)}
-            placeholder="Position (e.g. Software Engineer…)"
+            placeholder="Position (e.g. Software Engineer...)"
             className={inputCls}
           />
           <Button type="submit" loading={isLoading}>
@@ -383,11 +390,11 @@ export function InterviewReportsPage() {
         isLoading ? (
           <div className="space-y-3">
             {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="h-20 rounded-2xl bg-surface-1 border border-edge animate-pulse" />
+              <div key={i} className="h-20 rounded-2xl border border-white/[0.08] bg-white/[0.035] animate-pulse" />
             ))}
           </div>
         ) : reports.length === 0 ? (
-          <div className="rounded-2xl bg-surface-1 border border-edge">
+          <div className="surface-panel rounded-2xl">
             <EmptyState
               icon={MessageCircle}
               title="No reports found"
@@ -406,6 +413,6 @@ export function InterviewReportsPage() {
       )}
 
       {showModal && <SubmitModal onClose={() => setShowModal(false)} />}
-    </div>
+    </PageGrid>
   )
 }

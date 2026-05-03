@@ -1,9 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
 import { analysesApi } from '../api/analyses'
+import { Button } from '../components/ui/Button'
+import { PageGrid, PageHero } from '../components/PageChrome'
 import { SkeletonRow } from '../components/ui/Skeleton'
-import { TrendingUp, Target, Info } from 'lucide-react'
+import { TrendingUp, Target, Info, FileSearch } from 'lucide-react'
 
 const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.04 } } }
 const fadeUp = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }
@@ -23,18 +26,35 @@ export function SkillGapsPage() {
 
   const gaps = data?.gaps ?? []
   const totalAnalyses = data?.total_analyses ?? 0
+  const criticalGaps = gaps.filter(g => g.percentage >= 70).length
+  const topGap = gaps[0]?.skill ?? '-'
 
   return (
-    <div className="animate-fade-in space-y-8 max-w-3xl">
-      <div>
-        <h1 className="text-2xl font-bold text-white">{t('skillGaps.title', 'Skill Gap Tracker')}</h1>
-        <p className="text-white/40 text-sm mt-1">
-          {t('skillGaps.subtitle', 'Skills most frequently missing across your job match analyses')}
-        </p>
-      </div>
+    <PageGrid>
+      <PageHero
+        eyebrow="Capability radar"
+        title={t('skillGaps.title', 'Skill Gap Tracker')}
+        subtitle={t('skillGaps.subtitle', 'Skills most frequently missing across your job match analyses')}
+        icon={Target}
+        accent="#38bdf8"
+        metrics={[
+          { label: t('skillGaps.totalGaps', 'Unique gaps'), value: gaps.length },
+          { label: t('skillGaps.criticalGaps', 'Critical gaps'), value: criticalGaps },
+          { label: t('skillGaps.analyses', 'Analyses'), value: totalAnalyses },
+          { label: 'Top signal', value: topGap },
+        ]}
+        actions={
+          <Link to="/analyse">
+            <Button variant="secondary" size="sm">
+              <FileSearch className="h-3.5 w-3.5" />
+              Run match
+            </Button>
+          </Link>
+        }
+      />
 
       {/* Info banner */}
-      <div className="flex items-start gap-3 p-4 rounded-xl border border-sky-500/20 bg-sky-500/5">
+      <div className="surface-panel flex items-start gap-3 rounded-2xl p-4">
         <Info className="h-4 w-4 text-sky-400 flex-shrink-0 mt-0.5" />
         <p className="text-xs text-white/50 leading-relaxed">
           {totalAnalyses === 0
@@ -44,11 +64,11 @@ export function SkillGapsPage() {
       </div>
 
       {isLoading ? (
-        <div className="rounded-2xl bg-surface-1 border border-edge overflow-hidden divide-y divide-edge">
+        <div className="surface-panel rounded-2xl overflow-hidden divide-y divide-white/[0.08]">
           {Array.from({ length: 8 }).map((_, i) => <SkeletonRow key={i} />)}
         </div>
       ) : gaps.length === 0 ? (
-        <div className="rounded-2xl bg-surface-1 border border-edge py-20 text-center">
+        <div className="surface-panel rounded-2xl py-20 text-center">
           <Target className="h-12 w-12 text-white/[0.08] mx-auto mb-3" />
           <p className="text-white/40 text-sm font-medium">
             {t('skillGaps.empty', 'No skill gap data yet')}
@@ -66,7 +86,7 @@ export function SkillGapsPage() {
               { label: t('skillGaps.criticalGaps', 'Critical (≥70%)'), value: gaps.filter(g => g.percentage >= 70).length, color: '#f87171' },
               { label: t('skillGaps.analyses', 'Analyses'), value: totalAnalyses, color: '#38bdf8' },
             ].map(({ label, value, color }) => (
-              <div key={label} className="rounded-xl bg-surface-1 border border-edge p-4 text-center">
+              <div key={label} className="magnetic-card rounded-xl border border-white/[0.08] bg-white/[0.035] p-4 text-center">
                 <p className="text-2xl font-black text-white" style={{ color }}>{value}</p>
                 <p className="text-xs text-white/35 mt-1">{label}</p>
               </div>
@@ -74,7 +94,7 @@ export function SkillGapsPage() {
           </div>
 
           {/* Skill gap bars */}
-          <div className="rounded-2xl bg-surface-1 border border-edge p-6">
+          <div className="surface-panel rounded-2xl p-6">
             <div className="flex items-center gap-2 mb-6">
               <TrendingUp className="h-4 w-4 text-brand-400" />
               <h2 className="text-sm font-semibold text-white">
@@ -122,7 +142,7 @@ export function SkillGapsPage() {
           </div>
 
           {/* Legend */}
-          <div className="flex items-center gap-6 text-xs text-white/30">
+          <div className="surface-panel flex flex-col gap-3 rounded-2xl p-4 text-xs text-white/35 sm:flex-row sm:items-center sm:gap-6">
             {[
               { color: '#f87171', label: 'Critical: ≥70% of your target jobs require this' },
               { color: '#fbbf24', label: 'Important: 40–70%' },
@@ -136,6 +156,6 @@ export function SkillGapsPage() {
           </div>
         </>
       )}
-    </div>
+    </PageGrid>
   )
 }

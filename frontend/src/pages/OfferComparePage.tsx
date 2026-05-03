@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
-import { Plus, Trash2, Star } from 'lucide-react'
+import { Plus, Trash2, Star, Scale } from 'lucide-react'
 import { analysesApi } from '../api/analyses'
+import { Button } from '../components/ui/Button'
+import { PageGrid, PageHero } from '../components/PageChrome'
 import type { OfferCompareResult } from '../types'
 
 interface OfferFormItem {
@@ -57,31 +59,38 @@ export function OfferComparePage() {
   )
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-white">Offer Comparison</h1>
-        <p className="text-white/50 text-sm mt-1">
-          Compare up to 5 job offers objectively with AI coaching.
-        </p>
-      </div>
+    <PageGrid wide>
+      <PageHero
+        eyebrow="Decision war room"
+        title="Offer Comparison"
+        subtitle="Compare up to 5 job offers objectively with AI coaching."
+        icon={Scale}
+        accent="#f59e0b"
+        metrics={[
+          { label: 'Offers loaded', value: offers.length },
+          { label: 'Max offers', value: 5 },
+          { label: 'Priorities', value: priorities.split(',').map((p) => p.trim()).filter(Boolean).length },
+          { label: 'Winner', value: result?.recommendation ?? 'Pending' },
+        ]}
+      />
 
       {/* Priorities */}
-      <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-5">
+      <div className="surface-panel rounded-2xl p-5">
         <label className="block text-sm font-medium text-white/70 mb-1.5">
           Your priorities <span className="text-white/30">(comma-separated, most important first)</span>
         </label>
         <input
           value={priorities}
           onChange={(e) => setPrioritiesRaw(e.target.value)}
-          className="w-full bg-white/[0.05] border border-white/[0.1] rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500/50"
-          placeholder="compensation, growth, remote, work-life balance…"
+          className="w-full bg-black/20 border border-white/[0.1] rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500/50"
+          placeholder="compensation, growth, remote, work-life balance..."
         />
       </div>
 
       {/* Offer cards */}
       <div className="grid gap-4 md:grid-cols-2">
         {offers.map((offer, i) => (
-          <div key={i} className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-5 space-y-3">
+          <div key={i} className="magnetic-card rounded-2xl border border-white/[0.08] bg-white/[0.035] p-5 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-white/40 uppercase tracking-wider">Offer {i + 1}</span>
               {offers.length > 2 && (
@@ -108,7 +117,7 @@ export function OfferComparePage() {
                 <input
                   value={offer[field]}
                   onChange={(e) => updateOffer(i, field, e.target.value)}
-                  className="w-full bg-white/[0.05] border border-white/[0.08] rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-violet-500/50"
+                  className="w-full bg-black/20 border border-white/[0.08] rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-violet-500/50"
                 />
               </div>
             ))}
@@ -118,24 +127,25 @@ export function OfferComparePage() {
 
       <div className="flex gap-3">
         {offers.length < 5 && (
-          <button
+          <Button
+            variant="secondary"
             onClick={() => setOffers((prev) => [...prev, emptyOffer()])}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl border border-white/[0.1] text-white/60 hover:text-white hover:border-white/20 text-sm transition-colors"
           >
             <Plus className="h-4 w-4" />
             Add offer
-          </button>
+          </Button>
         )}
-        <button
+        <Button
           onClick={() => {
             if (offers.some((o) => !o.name.trim())) return toast.error('Give each offer a name')
             mutation.mutate()
           }}
-          disabled={mutation.isPending}
-          className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-semibold text-sm hover:opacity-90 disabled:opacity-50 transition-opacity"
+          loading={mutation.isPending}
+          className="flex-1"
         >
-          {mutation.isPending ? 'Comparing…' : 'Compare Offers'}
-        </button>
+          <Scale className="h-4 w-4" />
+          Compare Offers
+        </Button>
       </div>
 
       {/* Results */}
@@ -157,7 +167,7 @@ export function OfferComparePage() {
             {result.offers.map((offer) => (
               <div
                 key={offer.name}
-                className={`rounded-2xl border p-5 space-y-4 ${offer.name === result.recommendation ? 'border-violet-500/40 bg-violet-500/[0.05]' : 'border-white/[0.08] bg-white/[0.03]'}`}
+                className={`magnetic-card rounded-2xl border p-5 space-y-4 ${offer.name === result.recommendation ? 'border-violet-500/40 bg-violet-500/[0.05]' : 'border-white/[0.08] bg-white/[0.035]'}`}
               >
                 <div className="flex items-center justify-between">
                   <h3 className="font-semibold text-white">{offer.name}</h3>
@@ -229,6 +239,6 @@ export function OfferComparePage() {
           )}
         </div>
       )}
-    </div>
+    </PageGrid>
   )
 }

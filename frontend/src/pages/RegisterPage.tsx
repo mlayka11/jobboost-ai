@@ -4,7 +4,11 @@ import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '../store/authStore'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
-import { Sparkles, ArrowRight, CheckCircle2, Eye, EyeOff } from 'lucide-react'
+import { ExperienceBackground } from '../components/ExperienceBackground'
+import {
+  ArrowRight, CheckCircle2, Eye, EyeOff, FileText, MessageSquare,
+  ScanText, Sparkles, Target, TrendingUp,
+} from 'lucide-react'
 import toast from 'react-hot-toast'
 import { AxiosError } from 'axios'
 
@@ -66,160 +70,175 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-surface-0 flex">
-      {/* Left — branding panel */}
-      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden flex-col justify-between p-12">
-        <div className="absolute inset-0 bg-gradient-to-br from-brand-900/60 via-surface-1 to-surface-0" />
-        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-brand-600/15 rounded-full blur-[100px] pointer-events-none" />
-
-        <Link to="/" className="relative flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-gradient-brand flex items-center justify-center">
-            <Sparkles className="h-4 w-4 text-white" />
-          </div>
-          <span className="font-bold text-white tracking-tight">JobBoost AI</span>
-        </Link>
-
-        <div className="relative">
-          <h2 className="text-2xl font-bold text-white mb-6">
-            {t('register.perksTitle')}
-          </h2>
-          <ul className="space-y-3">
-            {perks.map((p) => (
-              <li key={p} className="flex items-center gap-3 text-sm text-white/70">
-                <CheckCircle2 className="h-4 w-4 text-brand-400 flex-shrink-0" />
-                {p}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <p className="relative text-xs text-white/25">
-          {t('register.freeSub')}
-        </p>
-      </div>
-
-      {/* Right — form panel */}
-      <div className="flex-1 flex items-center justify-center p-6">
-        <div className="w-full max-w-md animate-slide-up">
-          {/* Mobile logo */}
-          <Link to="/" className="lg:hidden flex items-center gap-2 justify-center mb-10">
-            <div className="w-8 h-8 rounded-lg bg-gradient-brand flex items-center justify-center">
-              <Sparkles className="h-4 w-4 text-white" />
-            </div>
-            <span className="font-bold text-white">JobBoost AI</span>
+    <div className="experience-shell min-h-screen overflow-hidden text-white">
+      <ExperienceBackground variant="auth" />
+      <div className="grid min-h-screen lg:grid-cols-[0.95fr_1.05fr]">
+        <div className="hidden min-h-screen flex-col justify-between border-r border-white/[0.08] p-10 lg:flex">
+          <Link to="/" className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.06]">
+              <Sparkles className="h-4 w-4 text-cyan-200" />
+            </span>
+            <span className="text-sm font-black text-white">JobBoost AI</span>
           </Link>
 
-          <h1 className="text-2xl font-bold text-white mb-1.5">{t('register.createAccount')}</h1>
-          <p className="text-white/40 text-sm mb-8">{t('register.createAccountSub')}</p>
+          <div className="max-w-xl reveal-in">
+            <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-emerald-100">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+              Build your command center
+            </p>
+            <h2 className="text-5xl font-black leading-[1.02] tracking-normal text-white">
+              {t('register.perksTitle')}
+            </h2>
+            <ul className="mt-8 grid gap-3">
+              {perks.map((p) => (
+                <li key={p} className="surface-panel flex items-center gap-3 rounded-xl p-4 text-sm font-semibold text-white/70">
+                  <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-emerald-300" />
+                  {p}
+                </li>
+              ))}
+            </ul>
+          </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <Input
-              label={t('common.fullName')}
-              type="text"
-              placeholder={t('register.fullNamePlaceholder')}
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              required
-              autoComplete="name"
-            />
-            <Input
-              label={t('common.email')}
-              type="email"
-              placeholder={t('register.emailPlaceholder')}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoComplete="email"
-            />
-
-            {/* Password with show/hide toggle */}
-            <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-white/70">{t('common.password')}</label>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder={t('register.passwordPlaceholder')}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  autoComplete="new-password"
-                  className="w-full rounded-xl bg-surface-2 border border-edge px-4 py-2.5 pr-11 text-sm text-white placeholder-white/25 outline-none transition-all duration-200 focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500/50"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/70 transition-colors"
-                  tabIndex={-1}
-                  aria-label={showPassword ? t('register.hidePassword') : t('register.showPassword')}
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { icon: FileText, label: 'CV Studio', color: '#60a5fa' },
+              { icon: ScanText, label: 'ATS Scanner', color: '#fb923c' },
+              { icon: MessageSquare, label: 'Interview Prep', color: '#34d399' },
+              { icon: TrendingUp, label: 'Career Signal', color: '#fbbf24' },
+            ].map(({ icon: Icon, label, color }) => (
+              <div key={label} className="rounded-xl border border-white/[0.08] bg-white/[0.035] p-4">
+                <Icon className="mb-3 h-4 w-4" style={{ color }} />
+                <p className="text-xs font-bold text-white/62">{label}</p>
               </div>
-              {password.length > 0 && (
-                <div className="flex gap-3 flex-wrap mt-1">
-                  {[
-                    { ok: pwRules.length, label: t('register.pwLength') },
-                    { ok: pwRules.upper, label: t('register.pwUpper') },
-                    { ok: pwRules.digit, label: t('register.pwDigit') },
-                  ].map(({ ok, label }) => (
-                    <span key={label} className={`flex items-center gap-1 text-xs transition-colors ${ok ? 'text-green-400' : 'text-white/30'}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${ok ? 'bg-green-400' : 'bg-white/20'}`} />
-                      {label}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
+            ))}
+          </div>
+        </div>
 
-            {/* Confirm Password */}
-            <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-white/70">{t('register.confirmPassword')}</label>
-              <div className="relative">
-                <input
-                  type={showConfirm ? 'text' : 'password'}
-                  placeholder={t('register.confirmPasswordPlaceholder')}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
-                  autoComplete="new-password"
-                  className={`w-full rounded-xl bg-surface-2 border px-4 py-2.5 pr-11 text-sm text-white placeholder-white/25 outline-none transition-all duration-200 focus:ring-2 focus:ring-brand-500/40 ${passwordMismatch
-                      ? 'border-red-500/60 focus:border-red-500/50'
-                      : 'border-edge focus:border-brand-500/50'
-                    }`}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirm((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/70 transition-colors"
-                  tabIndex={-1}
-                  aria-label={showConfirm ? t('register.hidePassword') : t('register.showPassword')}
-                >
-                  {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-              {passwordMismatch && (
-                <p className="text-xs text-red-400">{t('register.passwordMismatch')}</p>
-              )}
-            </div>
-
-            <Button
-              type="submit"
-              loading={loading}
-              disabled={passwordMismatch || (password.length > 0 && !passwordValid)}
-              size="lg"
-              className="w-full mt-2"
-            >
-              {!loading && <ArrowRight className="h-4 w-4" />}
-              {t('register.createBtn')}
-            </Button>
-          </form>
-
-          <p className="mt-6 text-center text-sm text-white/40">
-            {t('register.alreadyHaveAccount')}{' '}
-            <Link to="/login" className="text-brand-400 hover:text-brand-300 font-medium transition-colors">
-              {t('common.signIn')}
+        <div className="flex items-center justify-center px-5 py-10 sm:px-8 lg:px-12">
+          <div className="w-full max-w-md reveal-in">
+            <Link to="/" className="mb-10 flex items-center justify-center gap-2 lg:hidden">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.06]">
+                <Sparkles className="h-4 w-4 text-cyan-200" />
+              </span>
+              <span className="text-sm font-black text-white">JobBoost AI</span>
             </Link>
-          </p>
+
+            <div className="surface-panel rounded-2xl p-7 sm:p-8">
+              <h1 className="text-3xl font-black tracking-normal text-white">{t('register.createAccount')}</h1>
+              <p className="mt-2 text-sm text-white/42">{t('register.createAccountSub')}</p>
+
+              <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+                <Input
+                  label={t('common.fullName')}
+                  type="text"
+                  placeholder={t('register.fullNamePlaceholder')}
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  required
+                  autoComplete="name"
+                />
+                <Input
+                  label={t('common.email')}
+                  type="email"
+                  placeholder={t('register.emailPlaceholder')}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  autoComplete="email"
+                />
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-white/60">{t('common.password')}</label>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder={t('register.passwordPlaceholder')}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      autoComplete="new-password"
+                      className="w-full rounded-lg border border-white/[0.08] bg-surface-1 px-3.5 py-2.5 pr-11 text-sm text-white outline-none transition-all duration-200 placeholder-white/25 hover:border-white/[0.16] focus:border-brand-500/50 focus:bg-white/[0.07] focus:ring-2 focus:ring-brand-500/20"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-white/35 transition-colors hover:bg-white/[0.06] hover:text-white/70"
+                      tabIndex={-1}
+                      aria-label={showPassword ? t('register.hidePassword') : t('register.showPassword')}
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                  {password.length > 0 && (
+                    <div className="mt-1 flex flex-wrap gap-3">
+                      {[
+                        { ok: pwRules.length, label: t('register.pwLength') },
+                        { ok: pwRules.upper, label: t('register.pwUpper') },
+                        { ok: pwRules.digit, label: t('register.pwDigit') },
+                      ].map(({ ok, label }) => (
+                        <span key={label} className={`flex items-center gap-1 text-xs transition-colors ${ok ? 'text-emerald-300' : 'text-white/30'}`}>
+                          <span className={`h-1.5 w-1.5 rounded-full ${ok ? 'bg-emerald-300' : 'bg-white/20'}`} />
+                          {label}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-white/60">{t('register.confirmPassword')}</label>
+                  <div className="relative">
+                    <input
+                      type={showConfirm ? 'text' : 'password'}
+                      placeholder={t('register.confirmPasswordPlaceholder')}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      required
+                      autoComplete="new-password"
+                      className={`w-full rounded-lg border bg-surface-1 px-3.5 py-2.5 pr-11 text-sm text-white outline-none transition-all duration-200 placeholder-white/25 hover:border-white/[0.16] focus:ring-2 focus:ring-brand-500/20 ${
+                        passwordMismatch ? 'border-red-500/60 focus:border-red-500/50' : 'border-white/[0.08] focus:border-brand-500/50 focus:bg-white/[0.07]'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirm((v) => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-white/35 transition-colors hover:bg-white/[0.06] hover:text-white/70"
+                      tabIndex={-1}
+                      aria-label={showConfirm ? t('register.hidePassword') : t('register.showPassword')}
+                    >
+                      {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                  {passwordMismatch && (
+                    <p className="text-xs text-red-400">{t('register.passwordMismatch')}</p>
+                  )}
+                </div>
+
+                <Button
+                  type="submit"
+                  loading={loading}
+                  disabled={passwordMismatch || (password.length > 0 && !passwordValid)}
+                  size="lg"
+                  className="w-full"
+                >
+                  {!loading && <ArrowRight className="h-4 w-4" />}
+                  {t('register.createBtn')}
+                </Button>
+              </form>
+
+              <p className="mt-7 text-center text-sm text-white/40">
+                {t('register.alreadyHaveAccount')}{' '}
+                <Link to="/login" className="font-bold text-cyan-200 transition-colors hover:text-cyan-100">
+                  {t('common.signIn')}
+                </Link>
+              </p>
+            </div>
+
+            <div className="mt-5 flex items-center justify-center gap-2 text-xs text-white/25">
+              <Target className="h-3.5 w-3.5 text-cyan-200/70" />
+              {t('register.freeSub')}
+            </div>
+          </div>
         </div>
       </div>
     </div>

@@ -5,6 +5,7 @@ import { analysesApi } from '../api/analyses'
 import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
 import { ScoreRing } from '../components/ui/ScoreRing'
+import { PageGrid, PageHero } from '../components/PageChrome'
 import type { CodingProblem } from '../components/CodingChallenge'
 import type { InterviewPrepResult, AnswerEvalResult } from '../types'
 import toast from 'react-hot-toast'
@@ -239,11 +240,20 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
   const isPending = interviewMut.isPending || codingMut.isPending
 
   return (
-    <div className="animate-fade-in max-w-2xl space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-white">{t('interview.title')}</h1>
-        <p className="text-white/40 text-sm mt-1">{t('interview.subtitle')}</p>
-      </div>
+    <PageGrid>
+      <PageHero
+        eyebrow="Practice arena"
+        title={t('interview.title')}
+        subtitle={t('interview.subtitle')}
+        icon={mode === 'interview' ? MessageSquare : Code2}
+        accent={mode === 'interview' ? '#a78bfa' : '#34d399'}
+        metrics={[
+          { label: 'Mode', value: mode === 'interview' ? t('interview.modeInterviewLabel') : t('interview.modeCodingLabel') },
+          { label: 'Topic', value: mode === 'interview' ? topic || '-' : codingTopic || '-' },
+          { label: mode === 'interview' ? 'Questions' : 'Difficulty', value: mode === 'interview' ? numQ : difficulty },
+          { label: 'Language', value: outputLanguage.toUpperCase() },
+        ]}
+      />
 
       {/* Mode selector */}
       <div className="grid grid-cols-2 gap-3">
@@ -254,7 +264,7 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
           <button key={id} onClick={() => setMode(id)}
             className={clsx(
               'text-left p-4 rounded-2xl border transition-all flex flex-col gap-2',
-              mode === id ? 'border-brand-500/40 bg-brand-500/5 ring-1 ring-brand-500/20' : 'border-edge bg-surface-1 hover:border-brand-500/20',
+              mode === id ? 'border-brand-500/40 bg-brand-500/5 ring-1 ring-brand-500/20' : 'border-white/[0.08] bg-white/[0.035] hover:border-brand-500/20',
             )}>
             <Icon className={clsx('h-5 w-5', mode === id ? 'text-brand-400' : 'text-white/30')} />
             <p className={clsx('text-sm font-semibold', mode === id ? 'text-white' : 'text-white/60')}>{label}</p>
@@ -263,7 +273,7 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
         ))}
       </div>
 
-      <div className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-5">
+      <div className="surface-panel rounded-2xl p-6 space-y-5">
 
         {/* ── INTERVIEW mode ── */}
         {mode === 'interview' && (<>
@@ -277,7 +287,7 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
               placeholder={t('interview.topicPlaceholder')}
-              className="w-full rounded-xl bg-surface-2 border border-edge px-4 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
+              className="w-full rounded-xl bg-black/20 border border-white/[0.08] px-4 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
             />
           </div>
 
@@ -309,7 +319,7 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
               value={context}
               onChange={(e) => setContext(e.target.value)}
               placeholder={t('interview.contextPlaceholder')}
-              className="w-full rounded-xl bg-surface-2 border border-edge px-4 py-3 text-sm text-white placeholder-white/20 resize-none focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
+              className="w-full rounded-xl bg-black/20 border border-white/[0.08] px-4 py-3 text-sm text-white placeholder-white/20 resize-none focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
             />
           </div>
 
@@ -338,7 +348,7 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
               value={codingTopic}
               onChange={(e) => setCodingTopic(e.target.value)}
               placeholder={t('interview.codingTopicPlaceholder')}
-              className="w-full rounded-xl bg-surface-2 border border-edge px-4 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
+              className="w-full rounded-xl bg-black/20 border border-white/[0.08] px-4 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
             />
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -395,7 +405,7 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
           }
         </Button>
       </div>
-    </div>
+    </PageGrid>
   )
 }
 
@@ -514,14 +524,14 @@ function ChatSession({
   const answered = currentQ > 0 || messages.some((m) => m.role === 'candidate')
 
   return (
-    <div className="flex flex-col h-[calc(100vh-8rem)] max-w-2xl animate-fade-in">
+    <div className="flex h-[calc(100vh-8rem)] max-w-4xl flex-col animate-fade-in">
       {/* Progress bar */}
-      <div className="mb-4 space-y-1.5 flex-shrink-0">
+      <div className="surface-panel mb-4 flex-shrink-0 space-y-1.5 rounded-2xl p-4">
         <div className="flex justify-between text-xs text-white/30">
           <span>{t('interview.questionOf', { current: Math.min(currentQ + 1, questions.length), total: questions.length })}</span>
           {answered && <span>{Math.round(progress)}%</span>}
         </div>
-        <div className="h-1 rounded-full bg-surface-3 overflow-hidden">
+        <div className="h-1 rounded-full bg-white/[0.06] overflow-hidden">
           <div
             className="h-full rounded-full bg-gradient-brand transition-all duration-700"
             style={{ width: `${progress}%` }}
@@ -553,8 +563,8 @@ function ChatSession({
 
       {/* Input */}
       <div className={clsx(
-        'flex-shrink-0 mt-3 rounded-2xl bg-surface-1 border transition-all',
-        isEvaluating ? 'border-edge opacity-60' : 'border-edge focus-within:border-brand-500/40',
+        'surface-panel flex-shrink-0 mt-3 rounded-2xl border transition-all',
+        isEvaluating ? 'border-white/[0.08] opacity-60' : 'border-white/[0.08] focus-within:border-brand-500/40',
       )}>
         <textarea
           ref={textareaRef}
@@ -619,13 +629,22 @@ function Summary({
         : { msg: t('interview.needsPractice'), color: 'text-red-400' }
 
   return (
-    <div className="animate-slide-up max-w-2xl space-y-6">
-      <div className="flex items-center gap-3">
-        <Trophy className="h-6 w-6 text-amber-400" />
-        <h2 className="text-2xl font-bold text-white">{t('interview.sessionComplete')}</h2>
-      </div>
+    <PageGrid>
+      <PageHero
+        eyebrow="Debrief chamber"
+        title={t('interview.sessionComplete')}
+        subtitle={performance.msg}
+        icon={Trophy}
+        accent="#f59e0b"
+        metrics={[
+          { label: t('interview.average'), value: `${avg}%` },
+          { label: t('interview.questionsAnswered'), value: results.length },
+          { label: t('interview.strengths'), value: results.reduce((sum, r) => sum + (r.eval.strengths?.length ?? 0), 0) },
+          { label: t('interview.toImprove'), value: results.reduce((sum, r) => sum + (r.eval.improvements?.length ?? 0), 0) },
+        ]}
+      />
 
-      <div className="rounded-2xl bg-surface-1 border border-edge p-6 flex items-center gap-6">
+      <div className="surface-panel rounded-2xl p-6 flex items-center gap-6">
         <ScoreRing score={avg} size={90} label={t('interview.average')} />
         <div>
           <p className="text-white/60 text-sm mb-1">{results.length} {t('interview.questionsAnswered')}</p>
@@ -635,7 +654,7 @@ function Summary({
 
       <div className="space-y-2.5">
         {results.map((r, i) => (
-          <div key={i} className="flex items-center gap-4 p-4 rounded-2xl bg-surface-1 border border-edge hover:border-brand-500/20 transition-colors">
+          <div key={i} className="magnetic-card flex items-center gap-4 p-4 rounded-2xl border border-white/[0.08] bg-white/[0.035] hover:border-brand-500/20 transition-colors">
             <ScoreRing score={r.eval.score} size={50} />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-white/80 truncate">{r.question.question}</p>
@@ -651,7 +670,7 @@ function Summary({
       <Button onClick={onRestart} variant="outline" size="lg" className="w-full">
         <RotateCcw className="h-4 w-4" /> {t('interview.newSession')}
       </Button>
-    </div>
+    </PageGrid>
   )
 }
 

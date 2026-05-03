@@ -1,12 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
+import type { ElementType } from 'react'
 import { BarChart2, TrendingUp, Clock, Building2 } from 'lucide-react'
 import { applicationsApi } from '../api/applications'
+import { Button } from '../components/ui/Button'
+import { PageGrid, PageHero } from '../components/PageChrome'
 
 function StatCard({ label, value, sub, icon: Icon, color }: {
-  label: string; value: string | number; sub?: string; icon: React.ElementType; color: string
+  label: string; value: string | number; sub?: string; icon: ElementType; color: string
 }) {
   return (
-    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-5">
+    <div className="magnetic-card rounded-2xl border border-white/[0.08] bg-white/[0.035] p-5">
       <div className="flex items-center gap-3 mb-3">
         <span className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: `${color}20` }}>
           <Icon className="h-4 w-4" style={{ color }} />
@@ -27,9 +31,11 @@ export function AnalyticsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-white/30 text-sm">Loading analytics…</div>
-      </div>
+      <PageGrid>
+        <div className="surface-panel flex h-64 items-center justify-center rounded-2xl">
+          <div className="text-white/30 text-sm">Loading analytics...</div>
+        </div>
+      </PageGrid>
     )
   }
 
@@ -48,11 +54,25 @@ export function AnalyticsPage() {
   const maxMonthCount = Math.max(...data.applications_per_month.map((m) => m.count), 1)
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-white">Application Analytics</h1>
-        <p className="text-white/50 text-sm mt-1">Insights from your job search pipeline.</p>
-      </div>
+    <PageGrid wide>
+      <PageHero
+        eyebrow="Pipeline observatory"
+        title="Application Analytics"
+        subtitle="Insights from your job search pipeline."
+        icon={BarChart2}
+        accent="#f472b6"
+        metrics={[
+          { label: 'Total', value: data.total },
+          { label: 'Response rate', value: `${data.response_rate}%` },
+          { label: 'Avg response', value: data.avg_days_to_response != null ? `${data.avg_days_to_response}d` : '-' },
+          { label: 'Companies', value: data.top_companies.length },
+        ]}
+        actions={
+          <Link to="/applications">
+            <Button variant="secondary" size="sm">Open pipeline</Button>
+          </Link>
+        }
+      />
 
       {/* Stats row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -75,7 +95,7 @@ export function AnalyticsPage() {
       </div>
 
       {/* Status breakdown */}
-      <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6">
+      <div className="surface-panel rounded-2xl p-6">
         <h3 className="text-sm font-semibold text-white/80 mb-5">Pipeline Breakdown</h3>
         <div className="space-y-3">
           {Object.entries(data.by_status)
@@ -103,7 +123,7 @@ export function AnalyticsPage() {
 
       {/* Applications over time */}
       {data.applications_per_month.length > 0 && (
-        <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6">
+        <div className="surface-panel rounded-2xl p-6">
           <h3 className="text-sm font-semibold text-white/80 mb-5">Applications Per Month</h3>
           <div className="flex items-end gap-3 h-32">
             {data.applications_per_month.map(({ month, count }) => (
@@ -126,7 +146,7 @@ export function AnalyticsPage() {
 
       {/* Top companies */}
       {data.top_companies.length > 0 && (
-        <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6">
+        <div className="surface-panel rounded-2xl p-6">
           <h3 className="text-sm font-semibold text-white/80 mb-4">Most Applied Companies</h3>
           <div className="space-y-2">
             {data.top_companies.map(({ company, count }, i) => (
@@ -139,6 +159,6 @@ export function AnalyticsPage() {
           </div>
         </div>
       )}
-    </div>
+    </PageGrid>
   )
 }

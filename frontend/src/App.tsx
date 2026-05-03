@@ -8,6 +8,7 @@ import { ProtectedRoute } from './components/ProtectedRoute'
 import { Layout } from './components/Layout'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { CommandPalette } from './components/CommandPalette'
+import { CursorGlow } from './components/CursorGlow'
 import { Skeleton } from './components/ui/Skeleton'
 
 const LandingPage = lazy(() => import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })))
@@ -101,6 +102,8 @@ export default function App() {
         <ErrorBoundary>
           <AppRoutes />
         </ErrorBoundary>
+
+        <CursorGlow />
 
         {/* ── Global command palette ── */}
         <CommandPalette />

@@ -11,7 +11,7 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variants = {
   primary:
-    'bg-brand-500 text-white shadow-sm shadow-brand-950/30 hover:bg-brand-400 border border-brand-300/20',
+    'bg-brand-500 text-white shadow-sm shadow-brand-950/30 hover:bg-brand-400 border border-brand-300/20 hover:shadow-lg hover:shadow-brand-950/40',
   secondary:
     'bg-surface-2 text-white/85 hover:bg-surface-3 hover:text-white border border-edge',
   danger:
@@ -50,13 +50,17 @@ export function Button({
       onClick={addRipple}
       disabled={disabled || loading}
       className={clsx(
-        'relative inline-flex items-center justify-center font-semibold overflow-hidden',
-        'transition-all duration-150 active:scale-[0.98]',
+        'group relative inline-flex items-center justify-center font-semibold overflow-hidden',
+        'transition-all duration-200 active:scale-[0.98] hover:-translate-y-0.5',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-1',
         'disabled:opacity-40 disabled:cursor-not-allowed',
         variants[variant], sizes[size], className,
       )}
     >
+      <span
+        aria-hidden
+        className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/15 to-transparent transition-transform duration-700 group-hover:translate-x-full"
+      />
       {/* Click ripples */}
       {ripples.map(({ id, x, y }) => (
         <span

@@ -9,26 +9,51 @@ import { LanguageSwitcher } from './LanguageSwitcher'
 import {
   Briefcase, FileText, History, LayoutDashboard,
   LogOut, MessageSquare, User, Zap, Sparkles, X, Menu, Users, TrendingUp,
-  ScanText, BarChart2, Scale, Linkedin, GitMerge,
+  ScanText, BarChart2, Scale, Linkedin, GitMerge, CalendarClock,
 } from 'lucide-react'
 import { clsx } from 'clsx'
 
-const navItems = [
-  { to: '/dashboard',     labelKey: 'nav.dashboard',     icon: LayoutDashboard, accent: '#8b5cf6' },
-  { to: '/documents',     labelKey: 'nav.documents',     icon: FileText,         accent: '#38bdf8' },
-  { to: '/analyse',       labelKey: 'nav.aiTools',       icon: Zap,              accent: '#a78bfa' },
-  { to: '/cv-builder',    labelKey: 'nav.cvBuilder',     icon: Sparkles,         accent: '#f472b6' },
-  { to: '/interview-sim', labelKey: 'nav.mockInterview', icon: MessageSquare,    accent: '#34d399' },
-  { to: '/applications',       labelKey: 'nav.applications',     icon: Briefcase,     accent: '#fbbf24' },
-  { to: '/interview-reports',  labelKey: 'nav.interviewReports', icon: Users,         accent: '#60a5fa' },
-  { to: '/skill-gaps',         labelKey: 'nav.skillGaps',        icon: TrendingUp,    accent: '#34d399' },
-  { to: '/ats-scanner',        labelKey: 'nav.atsScanner',       icon: ScanText,      accent: '#fb923c' },
-  { to: '/analytics',          labelKey: 'nav.analytics',        icon: BarChart2,     accent: '#22d3ee' },
-  { to: '/offer-compare',      labelKey: 'nav.offerCompare',     icon: Scale,         accent: '#a3e635' },
-  { to: '/linkedin',           labelKey: 'nav.linkedin',         icon: Linkedin,      accent: '#0a66c2' },
-  { to: '/cv-diff',            labelKey: 'nav.cvDiff',           icon: GitMerge,      accent: '#c084fc' },
-  { to: '/history',       labelKey: 'nav.history',       icon: History,          accent: '#f87171' },
-  { to: '/profile',       labelKey: 'nav.profile',       icon: User,             accent: '#818cf8' },
+const navSections = [
+  {
+    label: 'Command',
+    items: [
+      { to: '/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, accent: '#38bdf8', badge: 'Today' },
+      { to: '/applications', labelKey: 'nav.applications', icon: Briefcase, accent: '#fbbf24' },
+    ],
+  },
+  {
+    label: 'Studio',
+    items: [
+      { to: '/documents', labelKey: 'nav.documents', icon: FileText, accent: '#60a5fa' },
+      { to: '/cv-builder', labelKey: 'nav.cvBuilder', icon: Sparkles, accent: '#f472b6' },
+      { to: '/analyse', labelKey: 'nav.aiTools', icon: Zap, accent: '#a78bfa' },
+      { to: '/ats-scanner', labelKey: 'nav.atsScanner', icon: ScanText, accent: '#fb923c' },
+      { to: '/cv-diff', labelKey: 'nav.cvDiff', icon: GitMerge, accent: '#c084fc' },
+    ],
+  },
+  {
+    label: 'Interviews',
+    items: [
+      { to: '/interview-sim', labelKey: 'nav.mockInterview', icon: MessageSquare, accent: '#34d399' },
+      { to: '/interview-reports', labelKey: 'nav.interviewReports', icon: Users, accent: '#60a5fa' },
+    ],
+  },
+  {
+    label: 'Insights',
+    items: [
+      { to: '/analytics', labelKey: 'nav.analytics', icon: BarChart2, accent: '#22d3ee' },
+      { to: '/skill-gaps', labelKey: 'nav.skillGaps', icon: TrendingUp, accent: '#34d399' },
+      { to: '/offer-compare', labelKey: 'nav.offerCompare', icon: Scale, accent: '#a3e635' },
+      { to: '/linkedin', labelKey: 'nav.linkedin', icon: Linkedin, accent: '#0a66c2' },
+      { to: '/history', labelKey: 'nav.history', icon: History, accent: '#f87171' },
+    ],
+  },
+  {
+    label: 'Account',
+    items: [
+      { to: '/profile', labelKey: 'nav.profile', icon: User, accent: '#818cf8' },
+    ],
+  },
 ]
 
 interface NavbarProps {
@@ -83,55 +108,67 @@ export function Navbar({ mobileOpen, onMobileToggle, onMobileClose }: NavbarProp
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-        {navItems.map(({ to, labelKey, icon: Icon, accent }) => {
-          const active = pathname.startsWith(to)
-          return (
-            <Link
-              key={to}
-              to={to}
-              className={clsx(
-                'relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150',
-                active ? 'text-white' : 'text-white/48 hover:text-white/85 hover:bg-white/[0.045]',
-              )}
-            >
-              {/* Active background */}
-              {active && (
-                <motion.span
-                  layoutId="sidebar-active-bg"
-                  className="absolute inset-0 rounded-lg"
-                  style={{ background: `${accent}16`, border: `1px solid ${accent}34` }}
-                  transition={{ type: 'spring', stiffness: 450, damping: 35 }}
-                />
-              )}
-              {/* Active left bar */}
-              {active && (
-                <motion.span
-                  layoutId="sidebar-active-bar"
-                  className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full"
-                  style={{ background: accent }}
-                  transition={{ type: 'spring', stiffness: 450, damping: 35 }}
-                />
-              )}
-              <span
-                className="relative flex-shrink-0 w-7 h-7 rounded-md flex items-center justify-center transition-colors duration-200"
-                style={active ? { background: `${accent}20` } : {}}
-              >
-                <Icon
-                  className="h-4 w-4 transition-colors duration-200"
-                  style={{ color: active ? accent : undefined }}
-                />
-              </span>
-              <span className="relative truncate">{t(labelKey)}</span>
-              {to === '/applications' && activeCount > 0 && (
-                <span className="ml-auto flex-shrink-0 min-w-[18px] h-[18px] rounded-full text-white text-[10px] font-bold flex items-center justify-center px-1 tabular-nums animate-badge-pop"
-                  style={{ background: 'linear-gradient(135deg, #1c96d4, #16a34a)', boxShadow: '0 0 8px rgba(28,150,212,0.35)' }}>
-                  {activeCount > 99 ? '99+' : activeCount}
-                </span>
-              )}
-            </Link>
-          )
-        })}
+      <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+        {navSections.map((section) => (
+          <div key={section.label}>
+            <div className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-white/22">
+              {section.label}
+            </div>
+            <div className="space-y-0.5">
+              {section.items.map(({ to, labelKey, icon: Icon, accent, badge }) => {
+                const active = pathname.startsWith(to)
+                return (
+                  <Link
+                    key={to}
+                    to={to}
+                    className={clsx(
+                      'relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150',
+                      active ? 'text-white' : 'text-white/48 hover:text-white/85 hover:bg-white/[0.045]',
+                    )}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="sidebar-active-bg"
+                        className="absolute inset-0 rounded-lg"
+                        style={{ background: `${accent}16`, border: `1px solid ${accent}34` }}
+                        transition={{ type: 'spring', stiffness: 450, damping: 35 }}
+                      />
+                    )}
+                    {active && (
+                      <motion.span
+                        layoutId="sidebar-active-bar"
+                        className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full"
+                        style={{ background: accent }}
+                        transition={{ type: 'spring', stiffness: 450, damping: 35 }}
+                      />
+                    )}
+                    <span
+                      className="relative flex-shrink-0 w-7 h-7 rounded-md flex items-center justify-center transition-colors duration-200"
+                      style={active ? { background: `${accent}20` } : {}}
+                    >
+                      <Icon
+                        className="h-4 w-4 transition-colors duration-200"
+                        style={{ color: active ? accent : undefined }}
+                      />
+                    </span>
+                    <span className="relative truncate">{t(labelKey)}</span>
+                    {badge && (
+                      <span className="relative ml-auto rounded-md border border-cyan-400/20 bg-cyan-400/8 px-1.5 py-0.5 text-[10px] font-bold text-cyan-200">
+                        {badge}
+                      </span>
+                    )}
+                    {to === '/applications' && activeCount > 0 && (
+                      <span className="relative ml-auto flex-shrink-0 min-w-[18px] h-[18px] rounded-full text-white text-[10px] font-bold flex items-center justify-center px-1 tabular-nums animate-badge-pop"
+                        style={{ background: 'linear-gradient(135deg, #1c96d4, #16a34a)', boxShadow: '0 0 8px rgba(28,150,212,0.35)' }}>
+                        {activeCount > 99 ? '99+' : activeCount}
+                      </span>
+                    )}
+                  </Link>
+                )
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
 
       {/* User */}
@@ -145,7 +182,7 @@ export function Navbar({ mobileOpen, onMobileToggle, onMobileClose }: NavbarProp
             window.dispatchEvent(e)
           }}
         >
-          <span className="text-xs font-medium">Quick navigate</span>
+          <span className="text-xs font-medium flex items-center gap-2"><CalendarClock className="h-3.5 w-3.5" /> Quick navigate</span>
           <span className="flex items-center gap-0.5">
             <kbd className="px-1.5 py-0.5 rounded text-[10px] font-semibold border border-white/[0.1] bg-white/[0.04]">⌘</kbd>
             <kbd className="px-1.5 py-0.5 rounded text-[10px] font-semibold border border-white/[0.1] bg-white/[0.04]">K</kbd>

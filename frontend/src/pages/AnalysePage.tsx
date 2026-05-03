@@ -9,6 +9,7 @@ import { analysesApi } from '../api/analyses'
 import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
 import { ScoreRing } from '../components/ui/ScoreRing'
+import { PageGrid, PageHero } from '../components/PageChrome'
 import { FileSearch, FileEdit, MessageSquare, Target, Zap, Copy, Check, Upload, Printer, FileCode, ChevronDown, Link2, Mail, Loader2, X, ScanText, Linkedin, Scale, GitMerge, ArrowRight } from 'lucide-react'
 import type { Analysis, CVAnalysisResult, ColdEmailResult, CoverLetterResult, InterviewPrepResult, CVMatchResult } from '../types'
 import { OutputLanguageSelect } from '../components/ui/OutputLanguageSelect'
@@ -165,7 +166,7 @@ function AnalysisResult({ analysis }: { analysis: Analysis }) {
   if (analysis_type === 'cv_analysis') {
     const r = result as unknown as CVAnalysisResult
     return (
-      <div id="print-area" className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-6 animate-slide-up">
+    <div id="print-area" className="surface-panel rounded-2xl p-6 space-y-6 animate-slide-up">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold text-white">{t('analyse.cvResultTitle')}</h2>
           <PrintButton />
@@ -210,7 +211,7 @@ function AnalysisResult({ analysis }: { analysis: Analysis }) {
   if (analysis_type === 'cover_letter') {
     const r = result as unknown as CoverLetterResult
     return (
-      <div id="print-area" className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-4 animate-slide-up">
+    <div id="print-area" className="surface-panel rounded-2xl p-6 space-y-4 animate-slide-up">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold text-white">{t('analyse.generatedCoverLetter')}</h2>
           <div className="flex gap-2">
@@ -249,7 +250,7 @@ function AnalysisResult({ analysis }: { analysis: Analysis }) {
       behavioral: 'blue', technical: 'green', situational: 'yellow', motivational: 'purple',
     }
     return (
-      <div id="print-area" className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-6 animate-slide-up">
+    <div id="print-area" className="surface-panel rounded-2xl p-6 space-y-6 animate-slide-up">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold text-white">{t('analyse.interviewPrepTitle')}</h2>
           <PrintButton />
@@ -278,7 +279,7 @@ function AnalysisResult({ analysis }: { analysis: Analysis }) {
     const r = result as unknown as CVMatchResult
     const color = r.match_score >= 75 ? 'green' : r.match_score >= 50 ? 'yellow' : 'red'
     return (
-      <div id="print-area" className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-5 animate-slide-up">
+      <div id="print-area" className="surface-panel rounded-2xl p-6 space-y-5 animate-slide-up">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold text-white">{t('analyse.cvJobMatch')}</h2>
           <PrintButton />
@@ -303,7 +304,7 @@ function AnalysisResult({ analysis }: { analysis: Analysis }) {
   }
 
   return (
-    <div className="rounded-2xl bg-surface-1 border border-edge p-6">
+    <div className="surface-panel rounded-2xl p-6">
       <pre className="text-xs text-white/40 overflow-auto">{JSON.stringify(result, null, 2)}</pre>
     </div>
   )
@@ -314,7 +315,7 @@ function AnalysisResult({ analysis }: { analysis: Analysis }) {
 function ColdEmailResultView({ result }: { result: ColdEmailResult }) {
   const { t } = useTranslation()
   return (
-    <div id="print-area" className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-5 animate-slide-up">
+    <div id="print-area" className="surface-panel rounded-2xl p-6 space-y-5 animate-slide-up">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold text-white">Cold Outreach Email</h2>
         <div className="flex gap-2">
@@ -492,15 +493,31 @@ export function AnalysePage() {
   const needsJobDesc = activeTool !== 'cv_analysis'
 
   return (
-    <div className="animate-fade-in max-w-3xl space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-white">{t('analyse.title')}</h1>
-        <p className="text-white/40 text-sm mt-1">{t('analyse.subtitle')}</p>
-      </div>
+    <PageGrid>
+      <PageHero
+        eyebrow="AI tool bench"
+        title={t('analyse.title')}
+        subtitle={t('analyse.subtitle')}
+        icon={FileSearch}
+        accent="#a78bfa"
+        metrics={[
+          { label: 'Tool modes', value: TOOLS.length },
+          { label: 'Documents', value: documents?.length ?? 0 },
+          { label: 'Job context', value: `${JOB_DESC_MAX / 1000}k` },
+          { label: 'Language', value: outputLanguage.toUpperCase() },
+        ]}
+        actions={
+          <Link to="/documents">
+            <Button size="sm" variant="outline">
+              <Upload className="h-3.5 w-3.5" /> Sources
+            </Button>
+          </Link>
+        }
+      />
 
       {/* No documents empty state */}
       {!docsLoading && !hasDocuments && (
-        <div className="rounded-2xl bg-surface-1 border border-edge p-10 text-center">
+        <div className="surface-panel rounded-2xl p-10 text-center">
           <div className="w-14 h-14 rounded-2xl bg-brand-500/10 flex items-center justify-center mx-auto mb-4">
             <Upload className="h-6 w-6 text-brand-400" />
           </div>
@@ -552,7 +569,7 @@ export function AnalysePage() {
           </div>
 
           {/* Form */}
-          <div className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-5">
+          <div className="surface-panel rounded-2xl p-6 space-y-5">
             <div>
               <FieldLabel>{t('analyse.selectDocument')}</FieldLabel>
               <Select value={docId} onChange={setDocId}>
@@ -645,7 +662,7 @@ export function AnalysePage() {
             <Link
               key={to}
               to={to}
-              className="group flex flex-col gap-2 p-4 rounded-2xl border border-edge bg-surface-1 hover:bg-surface-2 hover:border-white/[0.12] transition-all"
+            className="surface-panel group flex flex-col gap-2 rounded-2xl p-4 transition-all hover:border-white/[0.18]"
             >
               <div className="flex items-center justify-between">
                 <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: `${accent}18` }}>
@@ -686,6 +703,6 @@ export function AnalysePage() {
           )}
         </AnimatePresence>
       </div>
-    </div>
+    </PageGrid>
   )
 }

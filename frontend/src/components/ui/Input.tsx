@@ -9,7 +9,7 @@ interface Props extends InputHTMLAttributes<HTMLInputElement> {
 export function Input({ label, error, className, id, ...props }: Props) {
   const inputId = id ?? label?.toLowerCase().replace(/\s+/g, '-')
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="group flex flex-col gap-1.5">
       {label && (
         <label htmlFor={inputId} className="text-xs font-semibold text-white/60 uppercase tracking-wider">
           {label}
@@ -19,11 +19,11 @@ export function Input({ label, error, className, id, ...props }: Props) {
         id={inputId}
         {...props}
         className={clsx(
-          'w-full rounded-lg px-3.5 py-2.5 text-sm text-white bg-surface-1 outline-none transition-all duration-150',
+          'w-full rounded-lg px-3.5 py-2.5 text-sm text-white bg-surface-1 outline-none transition-all duration-200',
           'placeholder-white/25 border',
           error
             ? 'border-red-500/40 focus:border-red-500/60 focus:ring-2 focus:ring-red-500/20'
-            : 'border-white/[0.08] focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/20 focus:bg-white/[0.07]',
+            : 'border-white/[0.08] focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/20 focus:bg-white/[0.07] hover:border-white/[0.16]',
           className,
         )}
       />

@@ -8,6 +8,7 @@ import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/EmptyState'
 import { SkeletonRow } from '../components/ui/Skeleton'
+import { PageGrid, PageHero } from '../components/PageChrome'
 import type { DocumentType } from '../types'
 import { FileText, Loader2, Trash2, Upload, FolderOpen, Zap, X } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -102,29 +103,36 @@ export function DocumentsPage() {
   const clCount = documents?.filter((d) => d.document_type === 'cover_letter').length ?? 0
 
   return (
-    <div className="animate-fade-in space-y-8 max-w-3xl">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-white">{t('documents.title')}</h1>
-          <p className="text-white/40 text-sm mt-1">{t('documents.subtitle')}</p>
-        </div>
-        {(documents?.length ?? 0) > 0 && (
+    <PageGrid>
+      <PageHero
+        eyebrow="Document intelligence"
+        title={t('documents.title')}
+        subtitle={t('documents.subtitle')}
+        icon={FolderOpen}
+        accent="#60a5fa"
+        metrics={[
+          { label: 'Total files', value: documents?.length ?? 0 },
+          { label: 'CV source', value: cvCount },
+          { label: 'Letters', value: clCount },
+          { label: 'Max size', value: `${MAX_MB}MB` },
+        ]}
+        actions={(documents?.length ?? 0) > 0 && (
           <Link to="/analyse">
             <Button size="sm" variant="outline">
               <Zap className="h-3.5 w-3.5" /> {t('documents.analyzeNow')}
             </Button>
           </Link>
         )}
-      </div>
+      />
 
       {/* Counts */}
       {!isLoading && (documents?.length ?? 0) > 0 && (
         <div className="flex gap-3">
-          <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-surface-1 border border-edge text-xs text-white/50">
+          <div className="surface-panel flex items-center gap-2 rounded-xl px-4 py-2 text-xs text-white/50">
             <FileText className="h-3.5 w-3.5 text-brand-400" />
             {cvCount} {t('documents.cvResume')}
           </div>
-          <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-surface-1 border border-edge text-xs text-white/50">
+          <div className="surface-panel flex items-center gap-2 rounded-xl px-4 py-2 text-xs text-white/50">
             <FileText className="h-3.5 w-3.5 text-sky-400" />
             {clCount} {t('common.coverLetter')}
           </div>
@@ -132,7 +140,7 @@ export function DocumentsPage() {
       )}
 
       {/* Upload card */}
-      <div className="rounded-2xl bg-surface-1 border border-edge p-6 space-y-5">
+      <div className="surface-panel rounded-2xl p-6 space-y-5">
         {/* Type toggle */}
         <div className="flex gap-2">
           {(['cv', 'cover_letter'] as DocumentType[]).map((tp) => (
@@ -161,7 +169,7 @@ export function DocumentsPage() {
             transition-all duration-200
             ${dragOver
               ? 'border-brand-500 bg-brand-500/5 scale-[1.01]'
-              : 'border-edge hover:border-brand-500/40 hover:bg-surface-2'
+              : 'border-white/[0.1] hover:border-brand-500/40 hover:bg-white/[0.04]'
             }
           `}
         >
@@ -212,7 +220,7 @@ export function DocumentsPage() {
       <div>
         <h2 className="text-xs font-semibold text-white/50 uppercase tracking-widest mb-4">{t('documents.yourDocuments')}</h2>
 
-        <div className="rounded-2xl bg-surface-1 border border-edge overflow-hidden">
+        <div className="surface-panel rounded-2xl overflow-hidden">
           {isLoading ? (
             <div className="divide-y divide-edge">
               {Array.from({ length: 3 }).map((_, i) => <SkeletonRow key={i} />)}
@@ -291,6 +299,6 @@ export function DocumentsPage() {
           )}
         </div>
       </div>
-    </div>
+    </PageGrid>
   )
 }

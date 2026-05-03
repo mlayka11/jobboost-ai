@@ -6,7 +6,8 @@ import { Badge } from '../components/ui/Badge'
 import { EmptyState } from '../components/ui/EmptyState'
 import { SkeletonRow } from '../components/ui/Skeleton'
 import { ScoreRing } from '../components/ui/ScoreRing'
-import { Clock, ChevronDown, ChevronUp, Copy, Check, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Clock, ChevronDown, ChevronUp, Copy, Check, ChevronLeft, ChevronRight, History } from 'lucide-react'
+import { PageGrid, PageHero } from '../components/PageChrome'
 import { clsx } from 'clsx'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { AnalysisType, CVAnalysisResult, CoverLetterResult, InterviewPrepResult, CVMatchResult } from '../types'
@@ -276,11 +277,20 @@ export function HistoryPage() {
   }
 
   return (
-    <div className="animate-fade-in space-y-8 max-w-3xl">
-      <div>
-        <h1 className="text-2xl font-bold text-white">{t('history.title')}</h1>
-        <p className="text-white/40 text-sm mt-1">{t('history.subtitle')}</p>
-      </div>
+    <PageGrid>
+      <PageHero
+        eyebrow="Memory layer"
+        title={t('history.title')}
+        subtitle={t('history.subtitle')}
+        icon={History}
+        accent="#f87171"
+        metrics={[
+          { label: 'Total events', value: total },
+          { label: 'Page', value: totalPages ? `${page + 1}/${totalPages}` : '1/1' },
+          { label: 'Filter', value: filter === 'all' ? 'All activity' : filter.replace(/_/g, ' ') },
+          { label: 'Batch size', value: PAGE_SIZE },
+        ]}
+      />
 
       {/* Filter tabs */}
       <div className="flex flex-wrap gap-2">
@@ -303,7 +313,7 @@ export function HistoryPage() {
         })}
       </div>
 
-      <div className="rounded-2xl bg-surface-1 border border-edge overflow-hidden">
+      <div className="surface-panel rounded-2xl overflow-hidden">
         {isLoading ? (
           <div className="divide-y divide-edge">
             {Array.from({ length: PAGE_SIZE }).map((_, i) => <SkeletonRow key={i} />)}
@@ -358,6 +368,6 @@ export function HistoryPage() {
           </div>
         </div>
       )}
-    </div>
+    </PageGrid>
   )
 }

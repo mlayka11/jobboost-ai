@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import toast from 'react-hot-toast'
 import { clsx } from 'clsx'
 import { Plus, Trash2, Sparkles, Download, User, Briefcase, GraduationCap, FolderGit2, Check } from 'lucide-react'
@@ -38,7 +39,7 @@ export const EMPTY_DATA: CVBuilderData = {
 
 // ── Shared field components ────────────────────────────────────────────────────
 
-export function Field({ label, children }: { label: string; children: React.ReactNode }) {
+export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
       <label className="block text-xs font-medium text-white/50 mb-1.5">{label}</label>
@@ -56,7 +57,7 @@ export function TextInput({ value, onChange, placeholder, type = 'text' }: {
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className="w-full rounded-xl bg-surface-2 border border-edge px-4 py-2.5 text-sm text-white
+      className="w-full rounded-xl bg-black/20 border border-white/[0.08] px-4 py-2.5 text-sm text-white
                  placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
     />
   )
@@ -71,7 +72,7 @@ export function TextArea({ value, onChange, placeholder, rows = 3 }: {
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className="w-full rounded-xl bg-surface-2 border border-edge px-4 py-3 text-sm text-white
+      className="w-full rounded-xl bg-black/20 border border-white/[0.08] px-4 py-3 text-sm text-white
                  placeholder-white/20 resize-none focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
     />
   )
@@ -135,7 +136,7 @@ export function ExperienceStep({ data, onChange }: { data: CVBuilderData; onChan
         <p className="text-sm text-white/30 text-center py-6">{t('cvBuilder.noExperience')}</p>
       )}
       {data.experience.map((exp, i) => (
-        <div key={i} className="rounded-2xl bg-surface-2 border border-edge p-5 space-y-3">
+        <div key={i} className="rounded-2xl border border-white/[0.08] bg-white/[0.035] p-5 space-y-3">
           <div className="flex items-center justify-between mb-1">
             <span className="text-xs font-semibold text-brand-400 uppercase tracking-wider">
               {t('cvBuilder.experience')} #{i + 1}
@@ -166,7 +167,7 @@ export function ExperienceStep({ data, onChange }: { data: CVBuilderData; onChan
           </Field>
         </div>
       ))}
-      <button onClick={addExp} className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-dashed border-edge text-sm text-white/40 hover:text-brand-400 hover:border-brand-500/30 transition-all">
+      <button onClick={addExp} className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-dashed border-white/[0.12] text-sm text-white/40 hover:text-brand-400 hover:border-brand-500/30 transition-all">
         <Plus className="h-4 w-4" />
         {t('cvBuilder.addExperience')}
       </button>
@@ -211,7 +212,7 @@ export function EducationStep({ data, onChange }: { data: CVBuilderData; onChang
           <p className="text-sm text-white/30 text-center py-4">{t('cvBuilder.noEducation')}</p>
         )}
         {data.education.map((edu, i) => (
-          <div key={i} className="rounded-2xl bg-surface-2 border border-edge p-5 space-y-3">
+          <div key={i} className="rounded-2xl border border-white/[0.08] bg-white/[0.035] p-5 space-y-3">
             <div className="flex items-center justify-between mb-1">
               <span className="text-xs font-semibold text-sky-400 uppercase tracking-wider">{t('cvBuilder.education')} #{i + 1}</span>
               <button onClick={() => removeEdu(i)} className="p-1.5 rounded-lg text-white/20 hover:text-red-400 hover:bg-red-500/10 transition-colors">
@@ -243,7 +244,7 @@ export function EducationStep({ data, onChange }: { data: CVBuilderData; onChang
             </div>
           </div>
         ))}
-        <button onClick={addEdu} className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-dashed border-edge text-sm text-white/40 hover:text-sky-400 hover:border-sky-500/30 transition-all">
+        <button onClick={addEdu} className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-dashed border-white/[0.12] text-sm text-white/40 hover:text-sky-400 hover:border-sky-500/30 transition-all">
           <Plus className="h-4 w-4" />
           {t('cvBuilder.addEducation')}
         </button>
@@ -258,7 +259,7 @@ export function EducationStep({ data, onChange }: { data: CVBuilderData; onChang
             onChange={(e) => setSkillInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSkill() } }}
             placeholder={t('cvBuilder.skillsPlaceholder')}
-            className="flex-1 rounded-xl bg-surface-2 border border-edge px-4 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
+            className="flex-1 rounded-xl bg-black/20 border border-white/[0.08] px-4 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
           />
           <Button variant="outline" size="sm" onClick={addSkill}><Plus className="h-4 w-4" /></Button>
         </div>
@@ -286,7 +287,7 @@ export function EducationStep({ data, onChange }: { data: CVBuilderData; onChang
             </button>
           </div>
         ))}
-        <button onClick={addLang} className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-dashed border-edge text-sm text-white/40 hover:text-emerald-400 hover:border-emerald-500/30 transition-all">
+        <button onClick={addLang} className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-dashed border-white/[0.12] text-sm text-white/40 hover:text-emerald-400 hover:border-emerald-500/30 transition-all">
           <Plus className="h-4 w-4" />
           {t('cvBuilder.addLanguage')}
         </button>
@@ -328,7 +329,7 @@ export function ExtrasStep({ data, onChange }: { data: CVBuilderData; onChange: 
       <div className="space-y-3">
         <h3 className="text-sm font-semibold text-white/70">{t('cvBuilder.projects')}</h3>
         {data.projects.map((proj, i) => (
-          <div key={i} className="rounded-2xl bg-surface-2 border border-edge p-5 space-y-3">
+          <div key={i} className="rounded-2xl border border-white/[0.08] bg-white/[0.035] p-5 space-y-3">
             <div className="flex items-center justify-between mb-1">
               <span className="text-xs font-semibold text-amber-400 uppercase tracking-wider">{t('cvBuilder.project')} #{i + 1}</span>
               <button onClick={() => removeProj(i)} className="p-1.5 rounded-lg text-white/20 hover:text-red-400 hover:bg-red-500/10 transition-colors">
@@ -351,7 +352,7 @@ export function ExtrasStep({ data, onChange }: { data: CVBuilderData; onChange: 
             </Field>
           </div>
         ))}
-        <button onClick={addProj} className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-dashed border-edge text-sm text-white/40 hover:text-amber-400 hover:border-amber-500/30 transition-all">
+        <button onClick={addProj} className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-dashed border-white/[0.12] text-sm text-white/40 hover:text-amber-400 hover:border-amber-500/30 transition-all">
           <Plus className="h-4 w-4" />
           {t('cvBuilder.addProject')}
         </button>
@@ -372,7 +373,7 @@ export function ExtrasStep({ data, onChange }: { data: CVBuilderData; onChange: 
             </button>
           </div>
         ))}
-        <button onClick={addCert} className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-dashed border-edge text-sm text-white/40 hover:text-purple-400 hover:border-purple-500/30 transition-all">
+        <button onClick={addCert} className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-dashed border-white/[0.12] text-sm text-white/40 hover:text-purple-400 hover:border-purple-500/30 transition-all">
           <Plus className="h-4 w-4" />
           {t('cvBuilder.addCertification')}
         </button>
@@ -418,7 +419,7 @@ export function ExportStep({ data, onOptimized }: { data: CVBuilderData; onOptim
   return (
     <div className="space-y-6">
       {/* AI Optimize */}
-      <div className="rounded-2xl bg-surface-2 border border-edge p-5 space-y-4">
+      <div className="rounded-2xl border border-white/[0.08] bg-white/[0.035] p-5 space-y-4">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-xl bg-brand-500/15 flex items-center justify-center">
             <Sparkles className="h-4 w-4 text-brand-400" />
@@ -435,7 +436,7 @@ export function ExportStep({ data, onOptimized }: { data: CVBuilderData; onOptim
             value={targetJob}
             onChange={(e) => setTargetJob(e.target.value)}
             placeholder={t('cvBuilder.targetJobPlaceholder')}
-            className="w-full rounded-xl bg-surface-2 border border-edge px-4 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
+            className="w-full rounded-xl bg-black/20 border border-white/[0.08] px-4 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
           />
         </div>
         <OutputLanguageSelect value={outputLanguage} onChange={setOutputLanguage} label={t('cvBuilder.optimizeLanguage')} />
@@ -462,7 +463,7 @@ export function ExportStep({ data, onOptimized }: { data: CVBuilderData; onOptim
                 'p-4 rounded-2xl border text-left transition-all',
                 template === id
                   ? 'border-brand-500/40 bg-brand-500/5 ring-1 ring-brand-500/20'
-                  : 'border-edge bg-surface-2 hover:border-brand-500/20',
+                  : 'border-white/[0.08] bg-white/[0.035] hover:border-brand-500/20',
               )}
             >
               <div className="h-10 mb-3 rounded-lg flex items-end pb-1 px-1 gap-0.5" style={{ background: `${accent}18`, border: `1px solid ${accent}30` }}>
