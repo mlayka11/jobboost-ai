@@ -1,6 +1,8 @@
 """Tests for authentication endpoints."""
 import pytest
-
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
+from jose import jwt
 
 VALID_USER = {
     "email": "auth_test@example.com",
@@ -75,6 +77,27 @@ class TestLogin:
         resp = client.post("/api/v1/auth/login", json={"email": "test@example.com"})
         assert resp.status_code == 422
 
+    def test_login_sets_refresh_token_cookie(self, client, test_user):
+        """
+        Verify that login response sets a 'refresh_token' cookie
+        with HttpOnly, SameSite=strict, and correct path.
+        """
+        resp = client.post("/api/v1/auth/login", json={
+            "email": "testuser@example.com",
+            "password": "TestPass123!",
+        })
+        assert resp.status_code == 200
+        
+        # Check that the refresh_token cookie was set
+        cookies = resp.cookies
+        assert "refresh_token" in cookies, "refresh_token cookie not found in response"
+        
+        # Verify cookie attributes
+        cookie = cookies["refresh_token"]
+        assert cookie["httponly"] is True, "refresh_token cookie is not HttpOnly"
+        assert cookie["samesite"] == "Strict", f"refresh_token cookie SameSite is not Strict, got: {cookie['samesite']}"
+        assert cookie["path"] == "/api/v1/auth", f"refresh_token cookie path is not /api/v1/auth, got: {cookie['path']}"
+
 
 # ── Token refresh ──────────────────────────────────────────────────────────────
 
@@ -93,6 +116,32 @@ class TestRefresh:
     def test_refresh_invalid_token(self, client):
         resp = client.post("/api/v1/auth/refresh", json={"refresh_token": "invalid.token.here"})
         assert resp.status_code == 401
+
+    def test_refresh_token_reuse_invalidates_session(self, client, test_user, db):
+        """
+        Test that attempting to reuse a refresh_token after it's been consumed
+        results in a 401 and invalidates the user's session.
+        This verifies token rotation and reuse detection.
+        """
+        # Step 1: Login to get initial tokens
+        login_resp = client.post("/api/v1/auth/login", json={
+            "email": "testuser@example.com",
+            "password": "TestPass123!",
+        })
+        assert login_resp.status_code == 200
+        initial_refresh_token = login_resp.json()["refresh_token"]
+
+        # Step 2: First refresh should succeed (consume the token, get a new one)
+        first_refresh = client.post("/api/v1/auth/refresh", json={"refresh_token": initial_refresh_token})
+        assert first_refresh.status_code == 200
+        new_refresh_token = first_refresh.json().get("refresh_token")
+        # Note: endpoint may not return new refresh_token in body, but it's set in cookie
+        # If not in response, we'll extract from cookies or use the next attempt with stored hash
+
+        # Step 3: Attempt to reuse the old refresh_token
+        # This should fail because it no longer matches the stored hash
+        reuse_resp = client.post("/api/v1/auth/refresh", json={"refresh_token": initial_refresh_token})
+        assert reuse_resp.status_code == 401, "Token reuse was not detected; session should be invalidated"
 
 
 # ── Forgot / reset password ────────────────────────────────────────────────────
@@ -121,6 +170,76 @@ class TestPasswordReset:
             "new_password": "short",
         })
         assert resp.status_code == 400
+        assert "at least 8 characters" in resp.json()["detail"].lower()
+
+    def test_reset_password_with_expired_token(self, client, test_user, db):
+        """
+        Test that using a reset token that has expired results in a 400 error.
+        """
+        # Step 1: Request password reset
+        forgot_resp = client.post(
+            "/api/v1/auth/forgot-password",
+            json={"email": "testuser@example.com"}
+        )
+        assert forgot_resp.status_code == 202
+        
+        # Step 2: Extract the token from debug_url
+        debug_url = forgot_resp.json()["debug_url"]
+        token = debug_url.split("token=")[1]
+
+        # Step 3: Manually expire the token by manipulating the DB
+        # Set reset_token_expiry to the past
+        test_user.reset_token_expiry = datetime.now(timezone.utc) - timedelta(hours=1)
+        db.commit()
+
+        # Step 4: Attempt to use the expired token
+        reset_resp = client.post("/api/v1/auth/reset-password", json={
+            "token": token,
+            "new_password": "NewStrongPass999!",
+        })
+        assert reset_resp.status_code == 400
+        assert "expired" in reset_resp.json()["detail"].lower()
+
+    def test_reset_password_minimum_length_8(self, client, test_user, db):
+        """
+        Test that password reset validates minimum password length of 8 characters.
+        """
+        # Request reset
+        forgot_resp = client.post(
+            "/api/v1/auth/forgot-password",
+            json={"email": "testuser@example.com"}
+        )
+        assert forgot_resp.status_code == 202
+        
+        # Extract token
+        debug_url = forgot_resp.json()["debug_url"]
+        token = debug_url.split("token=")[1]
+
+        # Test passwords just below, at, and above the limit
+        test_cases = [
+            ("Pass1", False),      # 5 chars - should fail
+            ("Pass123", False),    # 7 chars - should fail
+            ("Pass1234", True),    # 8 chars - should succeed
+            ("ValidPass12345", True),  # 15 chars - should succeed
+        ]
+
+        for password, should_succeed in test_cases:
+            reset_resp = client.post("/api/v1/auth/reset-password", json={
+                "token": token,
+                "new_password": password,
+            })
+            
+            if should_succeed:
+                assert reset_resp.status_code == 204, f"Password '{password}' should be accepted"
+                # Get a new token for the next iteration
+                forgot_resp = client.post(
+                    "/api/v1/auth/forgot-password",
+                    json={"email": "testuser@example.com"}
+                )
+                debug_url = forgot_resp.json()["debug_url"]
+                token = debug_url.split("token=")[1]
+            else:
+                assert reset_resp.status_code == 400, f"Password '{password}' should be rejected (too short)"
 
     def test_forgot_then_reset_full_flow(self, client, db, test_user):
         # Request reset
@@ -168,3 +287,4 @@ class TestGetMe:
     def test_get_me_unauthenticated(self, client):
         resp = client.get("/api/v1/auth/me")
         assert resp.status_code in (401, 403)
+

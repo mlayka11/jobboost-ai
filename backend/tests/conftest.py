@@ -3,10 +3,12 @@ Shared fixtures for the test suite.
 
 Uses the real PostgreSQL (same DATABASE_URL) but wraps every test in a
 savepoint that is rolled back afterwards — so the DB stays clean between tests.
+
+Global mocks are set up to prevent actual external service calls (email, AI API, etc.).
 """
 import os
 import pytest
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
@@ -65,6 +67,22 @@ def disable_rate_limits():
     with patch("limits.strategies.FixedWindowRateLimiter.hit", return_value=True), \
          patch("limits.strategies.MovingWindowRateLimiter.hit", return_value=True):
         yield
+
+
+@pytest.fixture(autouse=True)
+def mock_external_services():
+    """
+    Mock external services (email, AI API) globally to prevent actual calls during tests.
+    This fixture is automatically used for all tests (autouse=True).
+    """
+    # Mock email service
+    with patch("app.services.email_service.send_password_reset_email", return_value=False):
+        # Mock Mistral AI service - mock the entire service or specific methods
+        with patch("app.services.ai_service.analyze_resume", return_value={"analysis": "mocked"}), \
+             patch("app.services.ai_service.analyze_job_description", return_value={"analysis": "mocked"}), \
+             patch("app.services.ai_service.generate_interview_analysis", return_value={"analysis": "mocked"}), \
+             patch("app.services.ai_service.generate_cold_email", return_value={"email": "mocked"}):
+            yield
 
 
 @pytest.fixture
