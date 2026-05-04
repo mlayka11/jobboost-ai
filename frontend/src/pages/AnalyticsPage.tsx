@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import type { ElementType } from 'react'
+import { useTranslation } from 'react-i18next'
 import { BarChart2, TrendingUp, Clock, Building2 } from 'lucide-react'
 import { applicationsApi } from '../api/applications'
 import { Button } from '../components/ui/Button'
@@ -25,6 +26,7 @@ function StatCard({ label, value, sub, icon: Icon, color }: {
 }
 
 export function AnalyticsPage() {
+  const { t } = useTranslation()
   const { data, isLoading } = useQuery({
     queryKey: ['application-analytics'],
     queryFn: applicationsApi.analytics,
@@ -34,7 +36,7 @@ export function AnalyticsPage() {
     return (
       <PageGrid>
         <div className="surface-panel flex h-64 items-center justify-center rounded-2xl">
-          <div className="text-white/30 text-sm">Loading analytics...</div>
+          <div className="text-white/30 text-sm">{t('analytics.loading')}</div>
         </div>
       </PageGrid>
     )
@@ -43,8 +45,13 @@ export function AnalyticsPage() {
   if (!data) return null
 
   const statusLabels: Record<string, string> = {
-    saved: 'Saved', applied: 'Applied', phone_screen: 'Phone Screen',
-    interview: 'Interview', offer: 'Offer', rejected: 'Rejected', withdrawn: 'Withdrawn',
+    saved: t('analytics.statusSaved'),
+    applied: t('analytics.statusApplied'),
+    phone_screen: t('analytics.statusPhoneScreen'),
+    interview: t('analytics.statusInterview'),
+    offer: t('analytics.statusOffer'),
+    rejected: t('analytics.statusRejected'),
+    withdrawn: t('analytics.statusWithdrawn'),
   }
 
   const statusColors: Record<string, string> = {
@@ -57,20 +64,20 @@ export function AnalyticsPage() {
   return (
     <PageGrid wide>
       <PageHero
-        eyebrow="Pipeline observatory"
-        title="Application Analytics"
-        subtitle="Insights from your job search pipeline."
+        eyebrow={t('analytics.eyebrow')}
+        title={t('analytics.title')}
+        subtitle={t('analytics.subtitle')}
         icon={BarChart2}
         accent="#f472b6"
         metrics={[
-          { label: 'Total', value: data.total },
-          { label: 'Response rate', value: `${data.response_rate}%` },
-          { label: 'Avg response', value: data.avg_days_to_response != null ? `${data.avg_days_to_response}d` : '-' },
-          { label: 'Companies', value: data.top_companies.length },
+          { label: t('analytics.total'), value: data.total },
+          { label: t('analytics.responseRate'), value: `${data.response_rate}%` },
+          { label: t('analytics.avgResponse'), value: data.avg_days_to_response != null ? `${data.avg_days_to_response}d` : '-' },
+          { label: t('analytics.companies'), value: data.top_companies.length },
         ]}
         actions={
           <Link to="/applications">
-            <Button variant="secondary" size="sm">Open pipeline</Button>
+            <Button variant="secondary" size="sm">{t('analytics.openPipeline')}</Button>
           </Link>
         }
       />
@@ -84,19 +91,19 @@ export function AnalyticsPage() {
 
       {/* Stats row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Total" value={data.total} icon={BarChart2} color="#8b5cf6" />
-        <StatCard label="Response Rate" value={`${data.response_rate}%`} sub="of applied jobs" icon={TrendingUp} color="#34d399" />
+        <StatCard label={t('analytics.totalLabel')} value={data.total} icon={BarChart2} color="#8b5cf6" />
+        <StatCard label={t('analytics.responseRateLabel')} value={`${data.response_rate}%`} sub={t('analytics.ofApplied')} icon={TrendingUp} color="#34d399" />
         <StatCard
-          label="Avg Days to Response"
+          label={t('analytics.avgDaysLabel')}
           value={data.avg_days_to_response != null ? `${data.avg_days_to_response}d` : '—'}
-          sub="from applied date"
+          sub={t('analytics.fromApplied')}
           icon={Clock}
           color="#38bdf8"
         />
         <StatCard
-          label="Top Company"
+          label={t('analytics.topCompanyLabel')}
           value={data.top_companies[0]?.company ?? '—'}
-          sub={data.top_companies[0] ? `${data.top_companies[0].count} application(s)` : undefined}
+          sub={data.top_companies[0] ? `${data.top_companies[0].count} ${t('analytics.applications')}` : undefined}
           icon={Building2}
           color="#f472b6"
         />
@@ -104,7 +111,7 @@ export function AnalyticsPage() {
 
       {/* Status breakdown */}
       <div className="surface-panel rounded-2xl p-6">
-        <h3 className="text-sm font-semibold text-white/80 mb-5">Pipeline Breakdown</h3>
+        <h3 className="text-sm font-semibold text-white/80 mb-5">{t('analytics.pipelineBreakdown')}</h3>
         <div className="space-y-3">
           {Object.entries(data.by_status)
             .filter(([, count]) => count > 0)
@@ -132,7 +139,7 @@ export function AnalyticsPage() {
       {/* Applications over time */}
       {data.applications_per_month.length > 0 && (
         <div className="surface-panel rounded-2xl p-6">
-          <h3 className="text-sm font-semibold text-white/80 mb-5">Applications Per Month</h3>
+          <h3 className="text-sm font-semibold text-white/80 mb-5">{t('analytics.applicationsPerMonth')}</h3>
           <div className="flex items-end gap-3 h-32">
             {data.applications_per_month.map(({ month, count }) => (
               <div key={month} className="flex-1 flex flex-col items-center gap-1.5 min-w-0">
@@ -155,7 +162,7 @@ export function AnalyticsPage() {
       {/* Top companies */}
       {data.top_companies.length > 0 && (
         <div className="surface-panel rounded-2xl p-6">
-          <h3 className="text-sm font-semibold text-white/80 mb-4">Most Applied Companies</h3>
+          <h3 className="text-sm font-semibold text-white/80 mb-4">{t('analytics.mostApplied')}</h3>
           <div className="space-y-2">
             {data.top_companies.map(({ company, count }, i) => (
               <div key={company} className="flex items-center gap-3">

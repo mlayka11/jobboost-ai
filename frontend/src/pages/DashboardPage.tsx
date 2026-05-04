@@ -30,14 +30,17 @@ function useGreeting() {
 const stagger: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.06 } } }
 const fadeUp: Variants = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }
 
-const STATUS_LABEL: Record<ApplicationStatus, string> = {
-  saved: 'Saved',
-  applied: 'Applied',
-  phone_screen: 'Phone screen',
-  interview: 'Interview',
-  offer: 'Offer',
-  rejected: 'Rejected',
-  withdrawn: 'Withdrawn',
+function useStatusLabels() {
+  const { t } = useTranslation()
+  return {
+    saved: t('applications.saved'),
+    applied: t('applications.applied'),
+    phone_screen: t('applications.phoneScreen'),
+    interview: t('applications.interview'),
+    offer: t('applications.offer'),
+    rejected: t('applications.rejected'),
+    withdrawn: t('applications.withdrawn'),
+  } as Record<ApplicationStatus, string>
 }
 
 const STATUS_DOT: Record<ApplicationStatus, string> = {
@@ -77,16 +80,16 @@ function formatShortDate(iso: string, locale: string) {
   })
 }
 
-function getAnalysisTitle(analysis: Analysis) {
+function getAnalysisTitle(analysis: Analysis, t: (key: string) => string) {
   const titles: Record<string, string> = {
-    cv_analysis: 'CV analysis',
-    cover_letter: 'Cover letter',
-    interview_prep: 'Interview prep',
-    cv_job_match: 'Job match',
+    cv_analysis: t('dashboard.cvAnalysis'),
+    cover_letter: t('dashboard.coverLetter'),
+    interview_prep: t('dashboard.interviewPrep'),
+    cv_job_match: t('dashboard.jobMatch'),
     ats_scan: 'ATS scan',
-    followup_email: 'Follow-up email',
-    offer_comparison: 'Offer comparison',
-    linkedin_optimize: 'LinkedIn optimization',
+    followup_email: t('dashboard.followUpBtn'),
+    offer_comparison: t('dashboard.studioOfferCompareLabel'),
+    linkedin_optimize: t('dashboard.studioLinkedinLabel'),
   }
   return titles[analysis.analysis_type] ?? analysis.analysis_type.replace(/_/g, ' ')
 }
@@ -96,6 +99,7 @@ export function DashboardPage() {
   const { t, i18n } = useTranslation()
   const greeting = useGreeting()
   const firstName = user?.full_name?.split(' ')[0] ?? 'there'
+  const statusLabels = useStatusLabels()
 
   const { data: stats, isLoading: statsLoading } = useQuery({ queryKey: ['userStats'], queryFn: usersApi.stats })
   const { data: recommendations = [], isLoading: recommendationsLoading } = useQuery({
@@ -142,36 +146,40 @@ export function DashboardPage() {
 
   const fallbackNextMoves = [
     primaryAction && {
-      title: `Follow up with ${primaryAction.company_name}`,
-      detail: `${primaryAction.job_title} needs attention ${followUps[0].days < 0 ? 'now' : followUps[0].days === 0 ? 'today' : `in ${followUps[0].days}d`}.`,
+      title: t('dashboard.followUpWith', { company: primaryAction.company_name }),
+      detail: followUps[0].days < 0
+        ? t('dashboard.followUpNeedsNow', { title: primaryAction.job_title })
+        : followUps[0].days === 0
+          ? t('dashboard.followUpNeedsToday', { title: primaryAction.job_title })
+          : t('dashboard.followUpNeedsInDays', { title: primaryAction.job_title, days: followUps[0].days }),
       to: '/applications',
       icon: Mail,
       accent: '#fbbf24',
     },
     !statsLoading && !stats?.total_documents && {
-      title: 'Upload your first CV',
-      detail: 'Everything gets smarter once the app has a source document.',
+      title: t('dashboard.uploadFirstCv'),
+      detail: t('dashboard.uploadFirstCvDesc'),
       to: '/documents',
       icon: Upload,
       accent: '#60a5fa',
     },
     latestScore != null && latestScore < 75 && {
-      title: 'Improve CV match quality',
-      detail: `Your current average score is ${latestScore}/100. Run a targeted analysis against a job post.`,
+      title: t('dashboard.improveCvMatch'),
+      detail: t('dashboard.improveCvMatchDesc', { score: latestScore }),
       to: '/analyse',
       icon: Target,
       accent: '#34d399',
     },
     interviews.length > 0 && {
-      title: 'Prep for active interviews',
-      detail: `${interviews.length} role${interviews.length === 1 ? '' : 's'} are in interview or phone screen.`,
+      title: t('dashboard.prepActiveInterviews'),
+      detail: t('dashboard.prepActiveInterviewsDesc', { count: interviews.length }),
       to: '/interview-sim',
       icon: MessageSquare,
       accent: '#a78bfa',
     },
     {
-      title: 'Review the pipeline',
-      detail: `${activeApps.length} active application${activeApps.length === 1 ? '' : 's'} are still moving.`,
+      title: t('dashboard.reviewPipeline'),
+      detail: t('dashboard.reviewPipelineDesc', { count: activeApps.length }),
       to: '/applications',
       icon: Briefcase,
       accent: '#38bdf8',
@@ -188,12 +196,12 @@ export function DashboardPage() {
     : fallbackNextMoves
 
   const studioActions = [
-    { to: '/documents', icon: FileText, label: t('dashboard.uploadDocument'), detail: 'Upload source CVs and cover letters.' },
-    { to: '/cv-builder', icon: Sparkles, label: t('dashboard.cvBuilder'), detail: 'Build and version your core profile.' },
-    { to: '/ats-scanner', icon: ScanText, label: 'ATS Scanner', detail: 'Check a CV against a job description.' },
-    { to: '/cv-diff', icon: GitCompare, label: 'CV Diff', detail: 'Compare versions before sending.' },
-    { to: '/linkedin', icon: Linkedin, label: 'LinkedIn Optimizer', detail: 'Tune the public profile layer.' },
-    { to: '/offer-compare', icon: BarChart2, label: 'Offer Compare', detail: 'Rank compensation, growth, and fit.' },
+    { to: '/documents', icon: FileText, label: t('dashboard.uploadDocument'), detail: t('dashboard.studioUploadDesc') },
+    { to: '/cv-builder', icon: Sparkles, label: t('dashboard.cvBuilder'), detail: t('dashboard.studioCvBuilderDesc') },
+    { to: '/ats-scanner', icon: ScanText, label: t('dashboard.studioAtsLabel'), detail: t('dashboard.studioAtsDesc') },
+    { to: '/cv-diff', icon: GitCompare, label: t('dashboard.studioCvDiffLabel'), detail: t('dashboard.studioCvDiffDesc') },
+    { to: '/linkedin', icon: Linkedin, label: t('dashboard.studioLinkedinLabel'), detail: t('dashboard.studioLinkedinDesc') },
+    { to: '/offer-compare', icon: BarChart2, label: t('dashboard.studioOfferCompareLabel'), detail: t('dashboard.studioOfferCompareDesc') },
   ]
 
   const timeline = [
@@ -201,14 +209,14 @@ export function DashboardPage() {
       id: `app-${app.id}`,
       date: app.applied_at ?? app.created_at,
       title: `${app.company_name} - ${app.job_title}`,
-      meta: STATUS_LABEL[app.status],
+      meta: statusLabels[app.status],
       color: STATUS_DOT[app.status],
     })),
     ...recentAnalyses.map((analysis) => ({
       id: `analysis-${analysis.id}`,
       date: analysis.created_at,
-      title: getAnalysisTitle(analysis),
-      meta: 'AI analysis',
+      title: getAnalysisTitle(analysis, t),
+      meta: t('dashboard.aiAnalysisLabel'),
       color: '#a78bfa',
     })),
   ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 7)
@@ -226,12 +234,12 @@ export function DashboardPage() {
             <p className="text-sm font-medium text-white/45">{greeting}</p>
             <h1 className="mt-1 text-2xl sm:text-3xl font-black tracking-normal text-white">{firstName}</h1>
             <p className="mt-2 max-w-2xl text-sm text-white/45">
-              Today is your job-search command center: next actions, pipeline risk, CV signal, and the tools that matter in context.
+              {t('dashboard.heroDesc')}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link to="/applications">
-              <Button size="sm" variant="primary"><Briefcase className="h-3.5 w-3.5" /> Open pipeline</Button>
+              <Button size="sm" variant="primary"><Briefcase className="h-3.5 w-3.5" /> {t('dashboard.openPipeline')}</Button>
             </Link>
             <Link to="/analyse">
               <Button size="sm" variant="secondary"><Zap className="h-3.5 w-3.5" /> {t('dashboard.analyze')}</Button>
@@ -245,11 +253,11 @@ export function DashboardPage() {
           <div className="border-b border-edge px-5 py-4">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-cyan-300/70">Today</p>
-                <h2 className="mt-1 text-lg font-bold text-white">Next best moves</h2>
+                <p className="text-xs font-bold uppercase tracking-widest text-cyan-300/70">{t('dashboard.today')}</p>
+                <h2 className="mt-1 text-lg font-bold text-white">{t('dashboard.nextBestMoves')}</h2>
               </div>
               <Badge variant={followUps.length ? 'yellow' : 'green'}>
-                {followUps.length ? `${followUps.length} due` : 'Clear'}
+                {followUps.length ? t('dashboard.due', { count: followUps.length }) : t('dashboard.clear')}
               </Badge>
             </div>
           </div>
@@ -281,16 +289,16 @@ export function DashboardPage() {
 
         <Card className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-white">Career signal</h2>
+            <h2 className="text-sm font-bold text-white">{t('dashboard.careerSignal')}</h2>
             <TrendingUp className="h-4 w-4 text-emerald-300" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-lg border border-edge bg-surface-0 p-3">
-              <p className="text-xs text-white/35">Response rate</p>
+              <p className="text-xs text-white/35">{t('dashboard.responseRate')}</p>
               <p className="mt-1 text-2xl font-black text-white">{responseRate}%</p>
             </div>
             <div className="rounded-lg border border-edge bg-surface-0 p-3">
-              <p className="text-xs text-white/35">CV score</p>
+              <p className="text-xs text-white/35">{t('dashboard.cvScore')}</p>
               <p className="mt-1 text-2xl font-black text-white">
                 {latestScore ?? '-'}{latestScore != null && <span className="text-sm font-medium text-white/25">/100</span>}
               </p>
@@ -298,10 +306,10 @@ export function DashboardPage() {
           </div>
           <p className="rounded-lg border border-edge bg-surface-0 p-3 text-xs leading-relaxed text-white/45">
             {scoreTrend == null
-              ? 'Run a few CV analyses to unlock trend-based recommendations.'
+              ? t('dashboard.cvScoreNoTrend')
               : scoreTrend >= 0
-                ? `Your CV trend is up ${scoreTrend} points from the previous scan. Keep using targeted job descriptions.`
-                : `Your CV trend is down ${Math.abs(scoreTrend)} points. Review missing keywords before the next application.`}
+                ? t('dashboard.cvScoreTrendUp', { points: scoreTrend })
+                : t('dashboard.cvScoreTrendDown', { points: Math.abs(scoreTrend) })}
           </p>
         </Card>
       </div>
@@ -340,16 +348,16 @@ export function DashboardPage() {
         <Card>
           <div className="flex items-center justify-between gap-3 mb-5">
             <h2 className="text-xs font-bold text-white/35 uppercase tracking-widest">{t('dashboard.applicationPipeline')}</h2>
-            <Link to="/applications" className="text-xs font-semibold text-brand-300 hover:text-brand-200">View pipeline</Link>
+            <Link to="/applications" className="text-xs font-semibold text-brand-300 hover:text-brand-200">{t('dashboard.viewPipeline')}</Link>
           </div>
           {appsLoading ? (
             <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <SkeletonRow key={i} />)}</div>
           ) : applications.length === 0 ? (
             <EmptyState
               icon={Briefcase}
-              title="No applications yet"
-              description="Add the first role and the dashboard will start surfacing next actions."
-              action={{ label: 'Add application', onClick: () => undefined }}
+              title={t('dashboard.noApplicationsTitle')}
+              description={t('dashboard.noApplicationsDesc')}
+              action={{ label: t('dashboard.addApplication'), onClick: () => undefined }}
             />
           ) : (
             <div className="space-y-3">
@@ -359,7 +367,7 @@ export function DashboardPage() {
                 return (
                   <div key={status}>
                     <div className="mb-1.5 flex items-center justify-between text-xs">
-                      <span className="font-medium text-white/55">{STATUS_LABEL[status]}</span>
+                      <span className="font-medium text-white/55">{statusLabels[status]}</span>
                       <span className="font-bold tabular-nums text-white/35">{count}</span>
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-white/[0.05]">
@@ -381,7 +389,7 @@ export function DashboardPage() {
         <Card>
           <div className="flex items-center justify-between gap-3 mb-5">
             <h2 className="text-xs font-bold text-white/35 uppercase tracking-widest">{t('dashboard.analysisBreakdown')}</h2>
-            <Link to="/history" className="text-xs font-semibold text-brand-300 hover:text-brand-200">View history</Link>
+            <Link to="/history" className="text-xs font-semibold text-brand-300 hover:text-brand-200">{t('dashboard.viewHistory')}</Link>
           </div>
           {statsLoading ? (
             <div className="space-y-4">{Array.from({ length: 4 }).map((_, i) => <SkeletonRow key={i} />)}</div>
@@ -414,9 +422,9 @@ export function DashboardPage() {
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-4">
         <Card>
-          <h2 className="mb-5 text-xs font-bold uppercase tracking-widest text-white/35">Career timeline</h2>
+          <h2 className="mb-5 text-xs font-bold uppercase tracking-widest text-white/35">{t('dashboard.careerTimeline')}</h2>
           {timeline.length === 0 ? (
-            <EmptyState icon={CalendarClock} title="No timeline yet" description="Applications and AI analyses will appear here as your search evolves." />
+            <EmptyState icon={CalendarClock} title={t('dashboard.noTimelineTitle')} description={t('dashboard.noTimelineDesc')} />
           ) : (
             <div className="space-y-4">
               {timeline.map((item) => (
@@ -436,7 +444,7 @@ export function DashboardPage() {
         <Card>
           <div className="mb-5 flex items-center justify-between gap-3">
             <h2 className="text-xs font-bold uppercase tracking-widest text-white/35">{t('dashboard.quickActions')}</h2>
-            <span className="text-xs text-white/25">Contextual tools</span>
+            <span className="text-xs text-white/25">{t('dashboard.contextualTools')}</span>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {studioActions.map(({ to, icon: Icon, label, detail }) => (
@@ -459,18 +467,18 @@ export function DashboardPage() {
       <Card>
         <div className="mb-5 flex items-center justify-between gap-3">
           <h2 className="text-xs font-bold uppercase tracking-widest text-white/35">{t('dashboard.recentAnalyses')}</h2>
-          <Link to="/history" className="text-xs font-semibold text-brand-300 hover:text-brand-200">View all</Link>
+          <Link to="/history" className="text-xs font-semibold text-brand-300 hover:text-brand-200">{t('dashboard.viewAll')}</Link>
         </div>
         {analysesLoading ? (
           <div className="space-y-2">{Array.from({ length: 5 }).map((_, i) => <SkeletonRow key={i} />)}</div>
         ) : recentAnalyses.length === 0 ? (
-          <EmptyState icon={CheckCircle2} title="No analyses yet" description="Run your first analysis to start building a useful history." />
+          <EmptyState icon={CheckCircle2} title={t('dashboard.noAnalysesTitle')} description={t('dashboard.noAnalysesDesc')} />
         ) : (
           <div className="divide-y divide-edge overflow-hidden rounded-lg border border-edge">
             {recentAnalyses.map((analysis) => (
               <Link key={analysis.id} to="/history" className="flex items-center justify-between gap-4 bg-surface-0 px-4 py-3 transition-colors hover:bg-surface-2">
                 <span>
-                  <span className="block text-sm font-semibold text-white">{getAnalysisTitle(analysis)}</span>
+                  <span className="block text-sm font-semibold text-white">{getAnalysisTitle(analysis, t)}</span>
                   <span className="mt-0.5 block text-xs text-white/30">{formatShortDate(analysis.created_at, i18n.language)}</span>
                 </span>
                 <ArrowRight className="h-4 w-4 text-white/20" />

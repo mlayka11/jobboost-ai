@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import toast from 'react-hot-toast'
 import { ShieldCheck, AlertTriangle, XCircle, ChevronDown, ChevronUp, Target } from 'lucide-react'
 import { analysesApi } from '../api/analyses'
@@ -10,6 +11,7 @@ import type { ATSScanResult, Analysis } from '../types'
 import { CVImpactScanner } from '../components/CVImpactScanner'
 
 export function ATSScannerPage() {
+  const { t } = useTranslation()
   const [documentId, setDocumentId] = useState('')
   const [jd, setJd] = useState('')
   const [result, setResult] = useState<ATSScanResult | null>(null)
@@ -21,9 +23,9 @@ export function ATSScannerPage() {
     mutationFn: () => analysesApi.atsScan(documentId, jd),
     onSuccess: (analysis: Analysis) => {
       setResult(analysis.result as unknown as ATSScanResult)
-      toast.success('ATS scan complete!')
+      toast.success(t('atsScanner.scanComplete'))
     },
-    onError: () => toast.error('Scan failed. Please try again.'),
+    onError: () => toast.error(t('atsScanner.scanFailed')),
   })
 
   const verdictConfig = {
@@ -40,16 +42,16 @@ export function ATSScannerPage() {
   return (
     <PageGrid wide>
       <PageHero
-        eyebrow="Recruiter machine room"
-        title="ATS Scanner"
-        subtitle="Simulate exactly how an Applicant Tracking System reads your CV against a job posting."
+        eyebrow={t('atsScanner.eyebrow')}
+        title={t('atsScanner.title')}
+        subtitle={t('atsScanner.subtitle')}
         icon={ShieldCheck}
         accent="#8b5cf6"
         metrics={[
-          { label: 'CVs ready', value: cvDocs.length },
-          { label: 'Job signal', value: jd.trim() ? `${jd.trim().length} chars` : 'Waiting' },
-          { label: 'Verdict', value: result?.verdict ?? 'Pending' },
-          { label: 'Score', value: result ? `${result.ats_score}/100` : '-' },
+          { label: t('atsScanner.cvsReady'), value: cvDocs.length },
+          { label: t('atsScanner.jobSignal'), value: jd.trim() ? `${jd.trim().length} chars` : t('atsScanner.waiting') },
+          { label: t('atsScanner.verdict'), value: result?.verdict ?? t('atsScanner.pending') },
+          { label: t('atsScanner.score'), value: result ? `${result.ats_score}/100` : '-' },
         ]}
       />
 
@@ -57,13 +59,13 @@ export function ATSScannerPage() {
       <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
         <div className="surface-panel rounded-2xl p-6 space-y-5">
           <div>
-            <label className="block text-sm font-medium text-white/70 mb-1.5">CV document</label>
+            <label className="block text-sm font-medium text-white/70 mb-1.5">{t('atsScanner.cvDocumentLabel')}</label>
             <select
               value={documentId}
               onChange={(e) => setDocumentId(e.target.value)}
               className="w-full bg-black/20 border border-white/[0.1] rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500/50"
             >
-              <option value="">- select a document -</option>
+              <option value="">{t('atsScanner.selectDocument')}</option>
               {cvDocs.map((d) => (
                 <option key={d.id} value={d.id}>{d.filename}</option>
               ))}
@@ -72,21 +74,21 @@ export function ATSScannerPage() {
 
           <div>
             <label className="block text-sm font-medium text-white/70 mb-1.5">
-              Job description <span className="text-white/30">(required)</span>
+              {t('atsScanner.jobDescriptionLabel')} <span className="text-white/30">{t('atsScanner.required')}</span>
             </label>
             <textarea
               value={jd}
               onChange={(e) => setJd(e.target.value)}
               rows={8}
-              placeholder="Paste the full job description here..."
+              placeholder={t('atsScanner.jobDescPlaceholder')}
               className="w-full bg-black/20 border border-white/[0.1] rounded-xl px-3 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:border-violet-500/50 resize-none"
             />
           </div>
 
           <Button
             onClick={() => {
-              if (!documentId) return toast.error('Select a CV document')
-              if (!jd.trim()) return toast.error('Paste a job description')
+              if (!documentId) return toast.error(t('atsScanner.selectCvError'))
+              if (!jd.trim()) return toast.error(t('atsScanner.pasteJdError'))
               mutation.mutate()
             }}
             loading={mutation.isPending}
@@ -94,7 +96,7 @@ export function ATSScannerPage() {
             className="w-full"
           >
             <ShieldCheck className="h-4 w-4" />
-            Run ATS Scan
+            {t('atsScanner.runScan')}
           </Button>
         </div>
 
@@ -105,16 +107,16 @@ export function ATSScannerPage() {
               <Target className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-sm font-black text-white">Signal gauntlet</p>
-              <p className="text-xs text-white/35">Parsing, keyword density, readability, and format risk.</p>
+              <p className="text-sm font-black text-white">{t('atsScanner.signalGauntlet')}</p>
+              <p className="text-xs text-white/35">{t('atsScanner.signalGauntletDesc')}</p>
             </div>
           </div>
           <div className="mt-6 space-y-3">
             {[
-              { label: 'Document structure', value: documentId ? 'Loaded' : 'Select CV', color: '#60a5fa' },
-              { label: 'Role language', value: jd.trim() ? 'Captured' : 'Waiting', color: '#a78bfa' },
-              { label: 'Keyword matrix', value: result ? `${result.matched_keywords.length} matched` : 'Pending', color: '#34d399' },
-              { label: 'Risk flags', value: result ? result.formatting_flags.length : 'Pending', color: '#f59e0b' },
+              { label: t('atsScanner.docStructure'), value: documentId ? t('atsScanner.loaded') : t('atsScanner.selectCv'), color: '#60a5fa' },
+              { label: t('atsScanner.roleLang'), value: jd.trim() ? t('atsScanner.captured') : t('atsScanner.waiting'), color: '#a78bfa' },
+              { label: t('atsScanner.keywordMatrix'), value: result ? `${result.matched_keywords.length} ${t('atsScanner.matched', { count: result.matched_keywords.length }).replace(/\d+ /, '')}` : t('atsScanner.pending'), color: '#34d399' },
+              { label: t('atsScanner.riskFlags'), value: result ? result.formatting_flags.length : t('atsScanner.pending'), color: '#f59e0b' },
             ].map((item) => (
               <div key={item.label} className="rounded-xl border border-white/[0.08] bg-black/20 p-4">
                 <div className="flex items-center justify-between gap-3">
@@ -160,7 +162,7 @@ export function ATSScannerPage() {
 
           {/* Section scores */}
           <div className="surface-panel rounded-2xl p-6">
-            <h3 className="text-sm font-semibold text-white/80 mb-4">Section Scores</h3>
+            <h3 className="text-sm font-semibold text-white/80 mb-4">{t('atsScanner.sectionScores')}</h3>
             <div className="space-y-3">
               {Object.entries(result.section_scores).map(([section, score]) => (
                 <div key={section}>
@@ -186,7 +188,7 @@ export function ATSScannerPage() {
           {result.missing_keywords.length > 0 && (
             <div className="rounded-2xl border border-red-500/20 bg-red-500/[0.04] p-6">
               <h3 className="text-sm font-semibold text-red-400 mb-3">
-                Missing Keywords ({result.missing_keywords.length})
+                {t('atsScanner.missingKeywords')} ({result.missing_keywords.length})
               </h3>
               <div className="flex flex-wrap gap-2">
                 {result.missing_keywords.map((k) => (
@@ -206,7 +208,7 @@ export function ATSScannerPage() {
                 onClick={() => setShowMatched((v) => !v)}
                 className="w-full flex items-center justify-between text-sm font-semibold text-emerald-400"
               >
-                <span>Matched Keywords ({result.matched_keywords.length})</span>
+                <span>{t('atsScanner.matchedKeywords')} ({result.matched_keywords.length})</span>
                 {showMatched ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
               </button>
               {showMatched && (
@@ -225,7 +227,7 @@ export function ATSScannerPage() {
           {/* Quick wins */}
           {result.quick_wins.length > 0 && (
             <div className="surface-panel rounded-2xl p-6">
-              <h3 className="text-sm font-semibold text-white/80 mb-3">Quick Wins</h3>
+              <h3 className="text-sm font-semibold text-white/80 mb-3">{t('atsScanner.quickWins')}</h3>
               <ul className="space-y-2">
                 {result.quick_wins.map((tip, i) => (
                   <li key={i} className="flex gap-2 text-sm text-white/60">
@@ -240,7 +242,7 @@ export function ATSScannerPage() {
           {/* Formatting flags */}
           {result.formatting_flags.length > 0 && (
             <div className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] p-6">
-              <h3 className="text-sm font-semibold text-amber-400 mb-3">Formatting Flags</h3>
+              <h3 className="text-sm font-semibold text-amber-400 mb-3">{t('atsScanner.formattingFlags')}</h3>
               <ul className="space-y-1.5">
                 {result.formatting_flags.map((f, i) => (
                   <li key={i} className="text-sm text-white/60 flex gap-2">

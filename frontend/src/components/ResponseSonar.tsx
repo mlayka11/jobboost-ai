@@ -1,4 +1,5 @@
 import { useRef, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { Analysis } from '../types'
 
 const TYPE_ANGLE: Record<string, number> = {
@@ -23,7 +24,18 @@ const TYPE_COLOR: Record<string, string> = {
   linkedin_optimize: '#22d3ee',
 }
 
-const TYPE_LABEL: Record<string, string> = {
+const TYPE_LABEL_KEY: Record<string, string> = {
+  cv_analysis: 'dashboard.cvAnalysis',
+  cover_letter: 'dashboard.coverLetter',
+  interview_prep: 'dashboard.interviewPrep',
+  cv_job_match: 'dashboard.jobMatch',
+  ats_scan: 'nav.atsScanner',
+  followup_email: 'applications.followUpBtn',
+  offer_comparison: 'dashboard.studioOfferCompareLabel',
+  linkedin_optimize: 'nav.linkedin',
+}
+
+const TYPE_LABEL_SHORT: Record<string, string> = {
   cv_analysis: 'CV',
   cover_letter: 'Cover',
   interview_prep: 'Interview',
@@ -51,6 +63,7 @@ interface Blip {
 interface Tooltip { x: number; y: number; label: string; sub: string }
 
 export function ResponseSonar({ analyses }: { analyses: Analysis[] }) {
+  const { t } = useTranslation()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const blipsRef = useRef<Blip[]>([])
   const sweepRef = useRef(0)
@@ -133,7 +146,7 @@ export function ResponseSonar({ analyses }: { analyses: Analysis[] }) {
       }
 
       // type labels at cardinal points
-      Object.entries(TYPE_LABEL).forEach(([type, label]) => {
+      Object.entries(TYPE_LABEL_SHORT).forEach(([type, label]) => {
         const a = TYPE_ANGLE[type]
         const lx = cx + Math.cos(a) * (maxR - 14)
         const ly = cy + Math.sin(a) * (maxR - 14)
@@ -230,13 +243,13 @@ export function ResponseSonar({ analyses }: { analyses: Analysis[] }) {
   return (
     <div className="relative overflow-hidden rounded-2xl border border-white/[0.06] bg-[#020612]/95" style={{ height: 280 }}>
       <div className="absolute top-3 left-4 z-10">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-cyan-400/60">Response Sonar</p>
-        <p className="text-xs text-white/25 mt-0.5">{analyses.length} pings — inner = recent</p>
+        <p className="text-[10px] font-bold uppercase tracking-widest text-cyan-400/60">{t('responseSonar.title')}</p>
+        <p className="text-xs text-white/25 mt-0.5">{t('responseSonar.pings', { count: analyses.length })}</p>
       </div>
 
       {analyses.length === 0 && (
         <div className="absolute inset-0 flex items-center justify-center">
-          <p className="text-xs text-white/20">Run analyses to see them appear on sonar</p>
+          <p className="text-xs text-white/20">{t('responseSonar.runAnalyses')}</p>
         </div>
       )}
 
@@ -254,10 +267,10 @@ export function ResponseSonar({ analyses }: { analyses: Analysis[] }) {
 
       {/* Color legend */}
       <div className="absolute bottom-3 right-4 flex flex-col gap-1 items-end">
-        {Object.entries(TYPE_LABEL).slice(0, 4).map(([type, label]) => (
+        {Object.entries(TYPE_LABEL_KEY).slice(0, 4).map(([type, labelKey]) => (
           <span key={type} className="flex items-center gap-1.5 text-[9px] text-white/25">
             <span className="w-1.5 h-1.5 rounded-full" style={{ background: TYPE_COLOR[type] }} />
-            {label}
+            {t(labelKey)}
           </span>
         ))}
       </div>

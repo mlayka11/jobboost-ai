@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useLocation } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
 import {
   BarChart3,
@@ -13,7 +14,7 @@ import type { LucideIcon } from 'lucide-react'
 
 interface Stage {
   id: string
-  label: string
+  labelKey: string
   paths: string[]
   icon: LucideIcon
   color: string
@@ -22,35 +23,35 @@ interface Stage {
 const stages: Stage[] = [
   {
     id: 'source',
-    label: 'Source',
+    labelKey: 'careerSequence.source',
     paths: ['/documents', '/cv-builder', '/profile'],
     icon: FileText,
     color: '#60a5fa',
   },
   {
     id: 'match',
-    label: 'Match',
+    labelKey: 'careerSequence.match',
     paths: ['/analyse', '/ats-scanner', '/cv-diff', '/linkedin', '/skill-gaps'],
     icon: Target,
     color: '#a78bfa',
   },
   {
     id: 'track',
-    label: 'Track',
+    labelKey: 'careerSequence.track',
     paths: ['/dashboard', '/applications', '/analytics', '/history'],
     icon: Briefcase,
     color: '#fbbf24',
   },
   {
     id: 'prepare',
-    label: 'Prepare',
+    labelKey: 'careerSequence.prepare',
     paths: ['/interview-sim', '/interview-reports'],
     icon: MessageSquare,
     color: '#34d399',
   },
   {
     id: 'decide',
-    label: 'Decide',
+    labelKey: 'careerSequence.decide',
     paths: ['/offer-compare'],
     icon: Scale,
     color: '#22d3ee',
@@ -64,6 +65,7 @@ function getActiveIndex(pathname: string) {
 
 export function CareerSequence() {
   const { pathname } = useLocation()
+  const { t } = useTranslation()
   const activeIndex = useMemo(() => getActiveIndex(pathname), [pathname])
   const active = stages[activeIndex]
   const progress = stages.length === 1 ? 0 : (activeIndex / (stages.length - 1)) * 100
@@ -76,8 +78,8 @@ export function CareerSequence() {
             <BarChart3 className="h-4 w-4" style={{ color: active.color }} />
           </span>
           <div>
-            <p className="text-xs font-black uppercase tracking-widest text-white/35">Career sequence</p>
-            <p className="text-sm font-bold text-white">{active.label}</p>
+            <p className="text-xs font-black uppercase tracking-widest text-white/35">{t('careerSequence.title')}</p>
+            <p className="text-sm font-bold text-white">{t(active.labelKey)}</p>
           </div>
         </div>
         <span className="rounded-md border border-white/[0.08] bg-black/20 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-white/35">
@@ -120,7 +122,7 @@ export function CareerSequence() {
                   <Icon className="relative h-4 w-4" style={{ color: activeStage || complete ? stage.color : 'rgba(255,255,255,0.32)' }} />
                 </motion.div>
                 <span className={`text-[10px] font-bold uppercase tracking-widest ${activeStage ? 'text-white/80' : 'text-white/28'}`}>
-                  {stage.label}
+                  {t(stage.labelKey)}
                 </span>
               </div>
             )

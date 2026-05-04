@@ -65,11 +65,11 @@ export function ApplicationsPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-amber-300/70">Pipeline workspace</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-amber-300/70">{t('applications.pipelineWorkspace')}</p>
           <h1 className="mt-1 text-2xl font-bold text-white">{t('applications.title')}</h1>
           <p className="text-white/40 text-sm mt-1 max-w-2xl">
             {t(applications.length !== 1 ? 'applications.tracked_plural' : 'applications.tracked', { count: applications.length })}
-            {' '}Track every role as a dossier: status, next action, notes, follow-up, and contextual AI tools.
+            {' '}{t('applications.pipelineDesc')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -98,7 +98,7 @@ export function ApplicationsPage() {
                 'px-3 py-2 transition-colors border-l border-edge',
                 viewMode === 'orbit' ? 'bg-surface-2 text-cyan-300' : 'text-white/30 hover:text-white/60',
               )}
-              title="Orbit view"
+              title={t('applications.orbitViewTooltip')}
             >
               <Orbit className="h-4 w-4" />
             </button>
@@ -111,10 +111,10 @@ export function ApplicationsPage() {
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {[
-          { label: 'Active', value: activeCount, tone: 'text-cyan-300' },
-          { label: 'Interviews', value: counts.phone_screen + counts.interview, tone: 'text-amber-300' },
-          { label: 'Offers', value: counts.offer, tone: 'text-emerald-300' },
-          { label: 'Follow-ups', value: dueFollowups.length, tone: dueFollowups.length ? 'text-amber-300' : 'text-white/60' },
+          { label: t('applications.statActive'), value: activeCount, tone: 'text-cyan-300' },
+          { label: t('applications.statInterviews'), value: counts.phone_screen + counts.interview, tone: 'text-amber-300' },
+          { label: t('applications.statOffers'), value: counts.offer, tone: 'text-emerald-300' },
+          { label: t('applications.statFollowups'), value: dueFollowups.length, tone: dueFollowups.length ? 'text-amber-300' : 'text-white/60' },
         ].map((item) => (
           <div key={item.label} className="rounded-lg border border-edge bg-surface-1 p-4">
             <p className="text-xs text-white/35">{item.label}</p>
@@ -141,7 +141,7 @@ export function ApplicationsPage() {
                 <EmptyState
                   icon={Briefcase}
                   title={t('applications.noApplicationsYet')}
-                  description="Add your first application to start tracking your job search pipeline."
+                  description={t('applications.addFirstApp')}
                   action={{ label: t('applications.addApplication'), onClick: () => setModal('new') }}
                 />
               </div>
@@ -270,14 +270,15 @@ function ApplicationWorkspace({
   onSelect: (app: Application) => void
 }) {
   const statusLabels = useStatusLabels()
+  const { t } = useTranslation()
 
   if (!app) {
     return (
       <aside className="rounded-2xl border border-edge bg-surface-1 p-5">
         <EmptyState
           icon={Briefcase}
-          title="No dossier selected"
-          description="Add or select an application to see next actions and contextual tools."
+          title={t('applications.noDossierTitle')}
+          description={t('applications.noDossierDesc')}
         />
       </aside>
     )
@@ -290,10 +291,10 @@ function ApplicationWorkspace({
   const isActive = ['applied', 'phone_screen', 'interview', 'offer'].includes(app.status)
 
   const tools = [
-    { to: '/analyse', icon: Sparkles, label: 'Optimize CV', detail: 'Match your CV to this role.' },
-    { to: '/ats-scanner', icon: ScanText, label: 'ATS scan', detail: 'Check keyword and formatting risk.' },
-    { to: '/interview-sim', icon: MessageSquare, label: 'Interview prep', detail: 'Practice for this company context.' },
-    { to: '/cv-diff', icon: GitCompare, label: 'Compare CVs', detail: 'Review version changes.' },
+    { to: '/analyse', icon: Sparkles, label: t('applications.toolOptimizeCv'), detail: t('applications.toolOptimizeCvDesc') },
+    { to: '/ats-scanner', icon: ScanText, label: t('applications.toolAtsScan'), detail: t('applications.toolAtsScanDesc') },
+    { to: '/interview-sim', icon: MessageSquare, label: t('applications.toolInterviewPrep'), detail: t('applications.toolInterviewPrepDesc') },
+    { to: '/cv-diff', icon: GitCompare, label: t('applications.toolCompareCvs'), detail: t('applications.toolCompareCvsDesc') },
   ]
 
   return (
@@ -301,7 +302,7 @@ function ApplicationWorkspace({
       <section className="rounded-2xl border border-edge bg-surface-1 p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-widest text-white/30">Role dossier</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-white/30">{t('applications.roleDossier')}</p>
             <h2 className="mt-2 text-lg font-bold leading-snug text-white">{app.job_title}</h2>
             <p className="mt-1 truncate text-sm text-white/45">{app.company_name}</p>
           </div>
@@ -330,10 +331,10 @@ function ApplicationWorkspace({
 
         <div className="mt-4 flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" onClick={() => onEdit(app)}>
-            <FileText className="h-3.5 w-3.5" /> Edit
+            <FileText className="h-3.5 w-3.5" /> {t('applications.editBtn')}
           </Button>
           <Button size="sm" variant="outline" onClick={() => onFollowup(app)}>
-            <Mail className="h-3.5 w-3.5" /> Follow-up
+            <Mail className="h-3.5 w-3.5" /> {t('applications.followUpBtn')}
           </Button>
           {app.job_url && (
             <a
@@ -342,7 +343,7 @@ function ApplicationWorkspace({
               rel="noopener noreferrer"
               className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-edge px-3.5 text-xs font-semibold text-white/60 transition-colors hover:border-brand-500/40 hover:bg-brand-500/[0.06] hover:text-white"
             >
-              <ExternalLink className="h-3.5 w-3.5" /> Job post
+              <ExternalLink className="h-3.5 w-3.5" /> {t('applications.jobPostBtn')}
             </a>
           )}
         </div>
@@ -350,19 +351,19 @@ function ApplicationWorkspace({
 
       <section className="rounded-2xl border border-edge bg-surface-1 p-5">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-white">Next action</h3>
+          <h3 className="text-sm font-bold text-white">{t('applications.nextAction')}</h3>
           <CalendarClock className="h-4 w-4 text-white/35" />
         </div>
         <p className="mt-3 rounded-lg border border-edge bg-surface-0 p-3 text-sm leading-relaxed text-white/55">
           {followupDays != null && followupDays <= 0
-            ? `Send a follow-up for this role${appliedDays != null ? ` after ${appliedDays} days` : ''}.`
+            ? t('applications.nextActionFollowUp', { days: appliedDays != null ? t('applications.nextActionFollowUpDays', { days: appliedDays }) : '' })
             : app.status === 'interview' || app.status === 'phone_screen'
-              ? 'Prepare targeted interview answers and record likely questions.'
+              ? t('applications.nextActionInterview')
               : app.status === 'offer'
-                ? 'Compare this offer against priorities before negotiating.'
+                ? t('applications.nextActionOffer')
                 : isActive
-                  ? 'Keep the role warm: review CV fit and schedule the next follow-up.'
-                  : 'Archive learnings from this role so the next application gets stronger.'}
+                  ? t('applications.nextActionActive')
+                  : t('applications.nextActionArchive')}
         </p>
       </section>
 
@@ -388,7 +389,7 @@ function ApplicationWorkspace({
         <section className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] p-5">
           <div className="mb-3 flex items-center gap-2">
             <Bell className="h-4 w-4 text-amber-300" />
-            <h3 className="text-sm font-bold text-white">Follow-up queue</h3>
+            <h3 className="text-sm font-bold text-white">{t('applications.followUpQueue')}</h3>
           </div>
           <div className="space-y-2">
             {dueFollowups.slice(0, 4).map((queued) => (

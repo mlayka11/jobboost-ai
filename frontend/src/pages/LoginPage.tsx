@@ -36,9 +36,9 @@ export function LoginPage() {
   }
 
   const highlights = [
-    { icon: FileSearch, text: 'CV signal in seconds', color: '#60a5fa' },
-    { icon: Briefcase, text: 'Application dossiers', color: '#fbbf24' },
-    { icon: MessageSquare, text: 'Interview prep in context', color: '#34d399' },
+    { icon: FileSearch, text: t('login.cvSignal'), color: '#60a5fa' },
+    { icon: Briefcase, text: t('login.appDossiers'), color: '#fbbf24' },
+    { icon: MessageSquare, text: t('login.interviewPrep'), color: '#34d399' },
   ]
 
   return (
@@ -61,7 +61,7 @@ export function LoginPage() {
           >
             <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-cyan-100">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
-              Return to command
+              {t('login.returnToCommand')}
             </p>
             <blockquote className="text-5xl font-black leading-[1.02] tracking-normal text-white">
               {t('login.quote')}
@@ -88,9 +88,9 @@ export function LoginPage() {
 
           <div className="grid grid-cols-3 gap-3">
             {[
-              { value: '12+', label: 'AI tools', icon: Zap },
-              { value: '86', label: 'avg CV lift', icon: Target },
-              { value: 'Live', label: 'pipeline', icon: BarChart3 },
+              { value: '12+', label: t('login.aiTools'), icon: Zap },
+              { value: '86', label: t('login.avgCvLift'), icon: Target },
+              { value: 'Live', label: t('login.livePipeline'), icon: BarChart3 },
             ].map(({ value, label, icon: Icon }) => (
               <div key={label} className="rounded-xl border border-white/[0.08] bg-white/[0.035] p-4">
                 <Icon className="mb-4 h-4 w-4 text-cyan-200" />
@@ -121,7 +121,7 @@ export function LoginPage() {
 
               {sessionExpired && (
                 <div className="mt-6 rounded-xl border border-amber-500/20 bg-amber-500/10 px-4 py-3">
-                  <p className="text-sm text-amber-100/80">Your session expired. Please sign in again.</p>
+                  <p className="text-sm text-amber-100/80">{t('login.sessionExpired')}</p>
                 </div>
               )}
 

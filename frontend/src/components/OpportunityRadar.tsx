@@ -1,4 +1,5 @@
 import { useRef, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { Application } from '../types'
 
 const STATUS_COLOR: Record<string, string> = {
@@ -43,6 +44,7 @@ interface Tooltip {
 }
 
 export function OpportunityRadar({ applications }: { applications: Application[] }) {
+  const { t } = useTranslation()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const blipsRef = useRef<Blip[]>([])
   const sweepRef = useRef(0)
@@ -107,7 +109,7 @@ export function OpportunityRadar({ applications }: { applications: Application[]
       ctx.fill()
 
       // ── Grid rings ────────────────────────────────────────────────────────
-      const ringLabels = ['OFFER', 'INTERVIEW', 'APPLIED', 'SAVED']
+      const ringLabels = [t('applications.offer').toUpperCase(), t('applications.interview').toUpperCase(), t('applications.applied').toUpperCase(), t('applications.saved').toUpperCase()]
       ;[0.25, 0.45, 0.65, 0.87].forEach((frac, i) => {
         const r = maxR * frac
         ctx.beginPath()
@@ -239,13 +241,13 @@ export function OpportunityRadar({ applications }: { applications: Application[]
   return (
     <div className="relative rounded-2xl border border-white/[0.06] bg-[#020c06]/90 overflow-hidden" style={{ height: 300 }}>
       <div className="absolute top-3 left-4 z-10">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-400/60">Opportunity Radar</p>
-        <p className="text-xs text-white/25 mt-0.5">{applications.length} tracked · scanning</p>
+        <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-400/60">{t('opportunityRadar.title')}</p>
+        <p className="text-xs text-white/25 mt-0.5">{t('opportunityRadar.tracked', { count: applications.length })}</p>
       </div>
 
       {applications.length === 0 && (
         <div className="absolute inset-0 flex items-center justify-center">
-          <p className="text-xs text-white/20">Add applications to see them on radar</p>
+          <p className="text-xs text-white/20">{t('opportunityRadar.addApplications')}</p>
         </div>
       )}
 
@@ -263,12 +265,16 @@ export function OpportunityRadar({ applications }: { applications: Application[]
 
       {/* Legend */}
       <div className="absolute bottom-3 left-4 flex flex-wrap gap-x-3 gap-y-1">
-        {Object.entries(STATUS_COLOR).slice(0, 5).map(([status, color]) => (
-          <span key={status} className="flex items-center gap-1 text-[9px] text-white/30">
-            <span className="w-1.5 h-1.5 rounded-full" style={{ background: color }} />
-            {status.replace('_', ' ')}
-          </span>
-        ))}
+        {Object.entries(STATUS_COLOR).slice(0, 5).map(([status, color]) => {
+          const labelKey = status === 'phone_screen' ? 'applications.phoneScreen' : `applications.${status}`
+          return (
+            <span key={status} className="flex items-center gap-1 text-[9px] text-white/30">
+              <span className="w-1.5 h-1.5 rounded-full" style={{ background: color }} />
+              {t(labelKey)}
+            </span>
+          )
+        })}
+
       </div>
     </div>
   )

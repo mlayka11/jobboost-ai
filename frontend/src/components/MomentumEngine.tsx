@@ -1,4 +1,5 @@
 import { useRef, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 
 interface Props {
   total: number
@@ -8,9 +9,11 @@ interface Props {
 }
 
 export function MomentumEngine({ total, responseRate, avgDays, byStatus }: Props) {
+  const { t } = useTranslation()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const dataRef = useRef({ total, responseRate, avgDays, byStatus })
   dataRef.current = { total, responseRate, avgDays, byStatus }
+  const responseText = t('analytics.response')
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -130,7 +133,7 @@ export function MomentumEngine({ total, responseRate, avgDays, byStatus }: Props
       ctx.fillText(rateText, cx, cy - 3)
       ctx.font = `${Math.round(coreR * 0.28)}px Inter, system-ui`
       ctx.fillStyle = 'rgba(255,255,255,0.45)'
-      ctx.fillText('response', cx, cy + coreR * 0.45)
+      ctx.fillText(responseText, cx, cy + coreR * 0.45)
 
       raf = requestAnimationFrame(draw)
     }
@@ -151,11 +154,11 @@ export function MomentumEngine({ total, responseRate, avgDays, byStatus }: Props
         <div className="space-y-4 text-right">
           <div>
             <p className="text-2xl font-black text-white">{total}</p>
-            <p className="text-xs text-white/35 mt-0.5">Total applications</p>
+            <p className="text-xs text-white/35 mt-0.5">{t('analytics.totalApplications')}</p>
           </div>
           <div>
             <p className="text-2xl font-black text-white">{responseRate}%</p>
-            <p className="text-xs text-white/35 mt-0.5">Response rate</p>
+            <p className="text-xs text-white/35 mt-0.5">{t('analytics.responseRate')}</p>
           </div>
         </div>
 
@@ -168,13 +171,13 @@ export function MomentumEngine({ total, responseRate, avgDays, byStatus }: Props
         <div className="space-y-4">
           <div>
             <p className="text-2xl font-black text-white">{avgDays != null ? `${avgDays}d` : '—'}</p>
-            <p className="text-xs text-white/35 mt-0.5">Avg response time</p>
+            <p className="text-xs text-white/35 mt-0.5">{t('analytics.responseTime')}</p>
           </div>
           <div>
             <p className="text-2xl font-black" style={{ color: activity >= 60 ? '#34d399' : activity >= 30 ? '#fbbf24' : '#f87171' }}>
               {Math.round(activity)}
             </p>
-            <p className="text-xs text-white/35 mt-0.5">Momentum index</p>
+            <p className="text-xs text-white/35 mt-0.5">{t('analytics.momentumIndex')}</p>
           </div>
         </div>
       </div>
@@ -182,7 +185,7 @@ export function MomentumEngine({ total, responseRate, avgDays, byStatus }: Props
       {/* Activity bar */}
       <div className="px-5 pb-4">
         <div className="flex items-center justify-between text-[10px] text-white/30 mb-1.5">
-          <span className="font-mono uppercase tracking-wider">Momentum index</span>
+          <span className="font-mono uppercase tracking-wider">{t('analytics.momentumIndex')}</span>
           <span className="font-bold">{Math.round(activity)}/100</span>
         </div>
         <div className="h-1.5 rounded-full overflow-hidden bg-white/[0.06]">

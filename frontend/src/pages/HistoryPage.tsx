@@ -289,16 +289,16 @@ export function HistoryPage() {
   return (
     <PageGrid>
       <PageHero
-        eyebrow="Memory layer"
+        eyebrow={t('history.eyebrow')}
         title={t('history.title')}
         subtitle={t('history.subtitle')}
         icon={History}
         accent="#f87171"
         metrics={[
-          { label: 'Total events', value: total },
-          { label: 'Page', value: totalPages ? `${page + 1}/${totalPages}` : '1/1' },
-          { label: 'Filter', value: filter === 'all' ? 'All activity' : filter.replace(/_/g, ' ') },
-          { label: 'Batch size', value: PAGE_SIZE },
+          { label: t('history.totalEvents'), value: total },
+          { label: t('history.pageLabel'), value: totalPages ? `${page + 1}/${totalPages}` : '1/1' },
+          { label: t('history.filterLabel'), value: filter === 'all' ? t('history.allActivity') : filter.replace(/_/g, ' ') },
+          { label: t('history.batchSize'), value: PAGE_SIZE },
         ]}
       />
 
@@ -335,7 +335,7 @@ export function HistoryPage() {
             icon={Clock}
             title={t('history.noAnalysesYet')}
             description={t('history.noAnalysesSub')}
-            action={{ label: 'Run your first analysis', to: '/analyse' }}
+            action={{ label: t('history.runFirstAnalysis'), to: '/analyse' }}
           />
         ) : (
           analyses!.map((a) => <ExpandableAnalysis key={a.id} analysis={a} />)

@@ -15,14 +15,14 @@ import { clsx } from 'clsx'
 
 const navSections = [
   {
-    label: 'Command',
+    labelKey: 'nav.sectionCommand',
     items: [
-      { to: '/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, accent: '#38bdf8', badge: 'Today' },
+      { to: '/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, accent: '#38bdf8', badgeKey: 'nav.badgeToday' },
       { to: '/applications', labelKey: 'nav.applications', icon: Briefcase, accent: '#fbbf24' },
     ],
   },
   {
-    label: 'Studio',
+    labelKey: 'nav.sectionStudio',
     items: [
       { to: '/documents', labelKey: 'nav.documents', icon: FileText, accent: '#60a5fa' },
       { to: '/cv-builder', labelKey: 'nav.cvBuilder', icon: Sparkles, accent: '#f472b6' },
@@ -32,14 +32,14 @@ const navSections = [
     ],
   },
   {
-    label: 'Interviews',
+    labelKey: 'nav.sectionInterviews',
     items: [
       { to: '/interview-sim', labelKey: 'nav.mockInterview', icon: MessageSquare, accent: '#34d399' },
       { to: '/interview-reports', labelKey: 'nav.interviewReports', icon: Users, accent: '#60a5fa' },
     ],
   },
   {
-    label: 'Insights',
+    labelKey: 'nav.sectionInsights',
     items: [
       { to: '/analytics', labelKey: 'nav.analytics', icon: BarChart2, accent: '#22d3ee' },
       { to: '/skill-gaps', labelKey: 'nav.skillGaps', icon: TrendingUp, accent: '#34d399' },
@@ -49,7 +49,7 @@ const navSections = [
     ],
   },
   {
-    label: 'Account',
+    labelKey: 'nav.sectionAccount',
     items: [
       { to: '/profile', labelKey: 'nav.profile', icon: User, accent: '#818cf8' },
     ],
@@ -112,12 +112,12 @@ export function Navbar({ mobileOpen, onMobileToggle, onMobileClose }: NavbarProp
       {/* Nav */}
       <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
         {navSections.map((section) => (
-          <div key={section.label}>
+          <div key={section.labelKey}>
             <div className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-white/22">
-              {section.label}
+              {t(section.labelKey)}
             </div>
             <div className="space-y-0.5">
-              {section.items.map(({ to, labelKey, icon: Icon, accent, badge }) => {
+              {section.items.map(({ to, labelKey, icon: Icon, accent, badgeKey }) => {
                 const active = pathname.startsWith(to)
                 return (
                   <Link
@@ -154,9 +154,9 @@ export function Navbar({ mobileOpen, onMobileToggle, onMobileClose }: NavbarProp
                       />
                     </span>
                     <span className="relative truncate">{t(labelKey)}</span>
-                    {badge && (
+                    {badgeKey && (
                       <span className="relative ml-auto rounded-md border border-cyan-400/20 bg-cyan-400/8 px-1.5 py-0.5 text-[10px] font-bold text-cyan-200">
-                        {badge}
+                        {t(badgeKey)}
                       </span>
                     )}
                     {to === '/applications' && activeCount > 0 && (
@@ -184,7 +184,7 @@ export function Navbar({ mobileOpen, onMobileToggle, onMobileClose }: NavbarProp
             window.dispatchEvent(e)
           }}
         >
-          <span className="text-xs font-medium flex items-center gap-2"><CalendarClock className="h-3.5 w-3.5" /> Quick navigate</span>
+          <span className="text-xs font-medium flex items-center gap-2"><CalendarClock className="h-3.5 w-3.5" /> {t('nav.quickNavigate')}</span>
           <span className="flex items-center gap-0.5">
             <kbd className="px-1.5 py-0.5 rounded text-[10px] font-semibold border border-white/[0.1] bg-white/[0.04]">⌘</kbd>
             <kbd className="px-1.5 py-0.5 rounded text-[10px] font-semibold border border-white/[0.1] bg-white/[0.04]">K</kbd>
