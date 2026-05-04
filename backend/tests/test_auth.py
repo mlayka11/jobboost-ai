@@ -89,10 +89,6 @@ class TestLogin:
         })
         assert resp.status_code == 200
         
-        # Check that refresh_token was returned in response body
-        data = resp.json()
-        assert "refresh_token" in data, "refresh_token not found in login response"
-        
         # Check that refresh_token cookie was set in response headers
         set_cookie_headers = resp.headers.get_list("set-cookie")
         cookie_line = ";".join(set_cookie_headers)
@@ -134,7 +130,6 @@ class TestRefresh:
             "password": "TestPass123!",
         })
         assert login_resp.status_code == 200
-        initial_refresh_token = login_resp.json()["refresh_token"]
 
         # Step 2: Invalidate the token manually in the DB to simulate token reuse
         # In reality, after a successful refresh, the DB hash changes
@@ -150,7 +145,7 @@ class TestRefresh:
 
         # Step 3: Attempt to use the old refresh_token
         # This should fail because the hash no longer matches
-        reuse_resp = client.post("/api/v1/auth/refresh", json={"refresh_token": initial_refresh_token})
+        reuse_resp = client.post("/api/v1/auth/refresh")
         assert reuse_resp.status_code == 401, "Token reuse was not detected when hash changed"
 
 
