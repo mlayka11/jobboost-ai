@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.core.database import get_db
 from app.core.rate_limit import limiter
-from app.models.analysis import Analysis, AnalysisType
+from app.models.analysis import AnalysisType
 from app.models.user import User
 from app.schemas.analysis import (
     AnswerEvalRequest,
@@ -24,7 +24,7 @@ from app.services import ai_service
 from app.services.code_service import run_code
 from app.services.file_service import extract_text_from_file
 
-from ._common import AI_RATE_LIMIT, _check_parse_error, _get_owned_document
+from ._common import AI_RATE_LIMIT, _check_parse_error, _get_owned_document, _save_analysis
 
 router = APIRouter()
 
@@ -118,18 +118,7 @@ def technical_interview_by_topic(
 ):
     result = ai_service.prepare_topic_interview(body.topic, body.context, body.num_questions, body.output_language)
     _check_parse_error(result)
-    analysis = Analysis(
-        user_id=current_user.id,
-        document_id=None,
-        analysis_type=AnalysisType.INTERVIEW_PREP,
-        job_description=body.context,
-        result={k: v for k, v in result.items() if k != "_model"},
-        model_used=result.get("_model", "unknown"),
-    )
-    db.add(analysis)
-    db.commit()
-    db.refresh(analysis)
-    return analysis
+    return _save_analysis(db, current_user.id, None, AnalysisType.INTERVIEW_PREP, result, body.context)
 
 
 @router.post("/coding-challenge", status_code=status.HTTP_201_CREATED)
@@ -142,18 +131,7 @@ def generate_coding_challenge(
 ):
     result = ai_service.generate_coding_challenge(body.topic, body.difficulty)
     _check_parse_error(result)
-    analysis = Analysis(
-        user_id=current_user.id,
-        document_id=None,
-        analysis_type=AnalysisType.INTERVIEW_PREP,
-        job_description=body.topic,
-        result={k: v for k, v in result.items() if k != "_model"},
-        model_used=result.get("_model", "unknown"),
-    )
-    db.add(analysis)
-    db.commit()
-    db.refresh(analysis)
-    return analysis
+    return _save_analysis(db, current_user.id, None, AnalysisType.INTERVIEW_PREP, result, body.topic)
 
 
 @router.post("/run-code")
@@ -183,6 +161,7 @@ def evaluate_code(
     _check_parse_error(result)
     result = dict(result)
     result.pop("_model", None)
+    result.pop("_prompt_version", None)
     return result
 
 
@@ -202,6 +181,7 @@ def evaluate_answer(
     _check_parse_error(result)
     result = dict(result)
     result.pop("_model", None)
+    result.pop("_prompt_version", None)
     return result
 
 
@@ -213,22 +193,21 @@ def extract_job_description(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    soup = BeautifulSoup(_fetch_public_html(body.url), "lxml")
-    for tag in soup(["script", "style", "nav", "header", "footer", "aside", "form", "iframe"]):
-        tag.decompose()
-    raw_text = soup.get_text(separator="\n", strip=True)
+    if body.raw_text:
+        raw_text = body.raw_text
+        source = "manual paste"
+    else:
+        assert body.url is not None
+        soup = BeautifulSoup(_fetch_public_html(body.url), "lxml")
+        for tag in soup(["script", "style", "nav", "header", "footer", "aside", "form", "iframe"]):
+            tag.decompose()
+        raw_text = soup.get_text(separator="\n", strip=True)
+        source = body.url
 
     result = ai_service.extract_job_from_text(raw_text)
     _check_parse_error(result)
-    model_used = result.pop("_model", "unknown")
-    analysis = Analysis(
-        user_id=current_user.id,
-        document_id=None,
-        analysis_type=AnalysisType.JOB_EXTRACTION,
-        job_description=body.url,
-        result=dict(result),
-        model_used=model_used,
-    )
-    db.add(analysis)
-    db.commit()
+    _save_analysis(db, current_user.id, None, AnalysisType.JOB_EXTRACTION, result, source)
+    result = dict(result)
+    result.pop("_model", None)
+    result.pop("_prompt_version", None)
     return result

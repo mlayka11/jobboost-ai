@@ -2,7 +2,7 @@ import axios from 'axios'
 import { api } from './client'
 import type { InterviewReportPublic } from '../types'
 
-const BASE_URL = (import.meta as any).env.VITE_API_URL ?? '/api/v1'
+const BASE_URL = (import.meta as any).env.VITE_API_URL || '/api/v1'
 
 export interface InterviewReportCreate {
   company_name: string

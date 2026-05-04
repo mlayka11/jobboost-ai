@@ -7,6 +7,7 @@ import { documentsApi } from '../api/documents'
 import { Button } from '../components/ui/Button'
 import { PageGrid, PageHero } from '../components/PageChrome'
 import type { ATSScanResult, Analysis } from '../types'
+import { CVImpactScanner } from '../components/CVImpactScanner'
 
 export function ATSScannerPage() {
   const [documentId, setDocumentId] = useState('')
@@ -128,6 +129,11 @@ export function ATSScannerPage() {
           </div>
         </div>
       </div>
+
+      {/* Scanner visualization — shows while scanning and stays visible with results */}
+      {(mutation.isPending || result) && (
+        <CVImpactScanner result={result} scanning={mutation.isPending} />
+      )}
 
       {/* Result */}
       {result && (

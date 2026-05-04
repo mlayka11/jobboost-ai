@@ -88,16 +88,18 @@ export function Navbar({ mobileOpen, onMobileToggle, onMobileClose }: NavbarProp
 
   const sidebar = (
     <aside
-      className="flex flex-col h-full border-r"
-      style={{ background: 'rgba(8, 11, 17, 0.98)', borderColor: 'rgba(180,195,215,0.12)' }}
+      className="command-panel flex h-full flex-col rounded-none border-y-0 border-l-0"
     >
       {/* Logo */}
-      <div className="flex items-center justify-between px-5 h-16 flex-shrink-0" style={{ borderBottom: '1px solid rgba(180,195,215,0.12)' }}>
+      <div className="flex h-16 flex-shrink-0 items-center justify-between border-b border-white/[0.08] px-5">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-gradient-brand flex items-center justify-center shadow-sm shadow-brand-950/40">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-cyan-200/20 bg-cyan-200/10 shadow-sm shadow-brand-950/40">
             <Sparkles className="h-4 w-4 text-white" />
           </div>
-          <span className="font-bold text-white">JobBoost AI</span>
+          <div>
+            <span className="block text-sm font-black leading-none text-white">JobBoost AI</span>
+            <span className="mt-1 block text-[10px] font-bold uppercase tracking-widest text-white/28">Workspace</span>
+          </div>
         </div>
         <button
           onClick={onMobileClose}
@@ -172,7 +174,7 @@ export function Navbar({ mobileOpen, onMobileToggle, onMobileClose }: NavbarProp
       </nav>
 
       {/* User */}
-      <div className="px-3 py-4 flex-shrink-0" style={{ borderTop: '1px solid rgba(180,195,215,0.12)' }}>
+      <div className="flex-shrink-0 border-t border-white/[0.08] px-3 py-4">
         {/* ⌘K hint */}
         <button
           className="w-full flex items-center justify-between px-3 py-2 mb-2 rounded-lg border border-edge hover:border-white/20 text-white/35 hover:text-white/60 transition-all duration-150 group"

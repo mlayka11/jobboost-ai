@@ -57,7 +57,8 @@ class TestLogin:
         assert resp.status_code == 200
         data = resp.json()
         assert "access_token" in data
-        assert "refresh_token" in data
+        assert "refresh_token" not in data
+        assert "refresh_token" in resp.cookies
 
     def test_login_wrong_password(self, client, test_user):
         resp = client.post("/api/v1/auth/login", json={
@@ -110,14 +111,15 @@ class TestRefresh:
             "email": "testuser@example.com",
             "password": "TestPass123!",
         })
-        refresh_token = login.json()["refresh_token"]
+        assert "refresh_token" in login.cookies
 
-        resp = client.post("/api/v1/auth/refresh", json={"refresh_token": refresh_token})
+        resp = client.post("/api/v1/auth/refresh")
         assert resp.status_code == 200
         assert "access_token" in resp.json()
 
     def test_refresh_invalid_token(self, client):
-        resp = client.post("/api/v1/auth/refresh", json={"refresh_token": "invalid.token.here"})
+        client.cookies.set("refresh_token", "invalid.token.here", path="/api/v1/auth")
+        resp = client.post("/api/v1/auth/refresh")
         assert resp.status_code == 401
 
     def test_refresh_token_reuse_invalidates_session(self, client, test_user, db):

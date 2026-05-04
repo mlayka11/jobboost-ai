@@ -7,6 +7,7 @@ import { Button } from '../components/ui/Button'
 import { PageGrid, PageHero } from '../components/PageChrome'
 import { SkeletonRow } from '../components/ui/Skeleton'
 import { TrendingUp, Target, Info, FileSearch } from 'lucide-react'
+import { SkillConstellation } from '../components/SkillConstellation'
 
 const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.04 } } }
 const fadeUp = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }
@@ -92,6 +93,8 @@ export function SkillGapsPage() {
               </div>
             ))}
           </div>
+
+          <SkillConstellation gaps={gaps} />
 
           {/* Skill gap bars */}
           <div className="surface-panel rounded-2xl p-6">

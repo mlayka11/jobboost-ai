@@ -169,25 +169,22 @@
     overflow: hidden;
     pointer-events: none;
     background:
-      linear-gradient(135deg, rgba(6, 13, 22, 0.95), rgba(5, 7, 11, 0.98) 48%, rgba(11, 15, 20, 0.95)),
-      radial-gradient(ellipse at 25% 0%, rgba(34, 211, 238, 0.09), transparent 34%),
-      radial-gradient(ellipse at 82% 18%, rgba(52, 211, 153, 0.07), transparent 32%),
-      radial-gradient(ellipse at 70% 88%, rgba(251, 191, 36, 0.06), transparent 34%);
+      linear-gradient(145deg, rgba(7, 13, 22, 0.98) 0%, rgba(5, 7, 11, 0.99) 48%, rgba(10, 13, 18, 0.98) 100%),
+      linear-gradient(90deg, rgba(34, 211, 238, 0.055), transparent 28%, rgba(52, 211, 153, 0.045) 58%, transparent 100%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 38%);
   }
 
   .experience-bg--public {
     background:
-      linear-gradient(140deg, rgba(5, 10, 18, 0.98), rgba(5, 7, 11, 0.96) 46%, rgba(13, 17, 23, 0.98)),
-      radial-gradient(ellipse at 14% 14%, rgba(34, 211, 238, 0.12), transparent 34%),
-      radial-gradient(ellipse at 90% 18%, rgba(244, 114, 182, 0.08), transparent 31%),
-      radial-gradient(ellipse at 62% 92%, rgba(163, 230, 53, 0.07), transparent 36%);
+      linear-gradient(140deg, rgba(5, 10, 18, 0.98), rgba(5, 7, 11, 0.97) 48%, rgba(13, 17, 23, 0.98)),
+      linear-gradient(100deg, rgba(34, 211, 238, 0.08), transparent 34%, rgba(244, 114, 182, 0.055) 68%, transparent),
+      linear-gradient(180deg, rgba(255,255,255,0.035), transparent 42%);
   }
 
   .experience-bg--auth {
     background:
       linear-gradient(140deg, rgba(4, 9, 17, 0.98), rgba(7, 11, 17, 0.98) 48%, rgba(12, 12, 17, 0.98)),
-      radial-gradient(ellipse at 12% 20%, rgba(96, 165, 250, 0.12), transparent 34%),
-      radial-gradient(ellipse at 86% 76%, rgba(52, 211, 153, 0.08), transparent 32%);
+      linear-gradient(115deg, rgba(96, 165, 250, 0.08), transparent 42%, rgba(52, 211, 153, 0.052), transparent);
   }
 
   .experience-bg__grid {
@@ -260,6 +257,34 @@
     transform: translateX(-120%);
     opacity: 0;
     transition: opacity 220ms ease;
+  }
+
+  .command-panel {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(180, 195, 215, 0.12);
+    background:
+      linear-gradient(180deg, rgba(15, 21, 30, 0.92), rgba(8, 11, 17, 0.94)),
+      rgba(8, 11, 17, 0.96);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.055),
+      0 18px 50px rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(18px) saturate(135%);
+  }
+
+  .command-panel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(90deg, rgba(34,211,238,0.07), transparent 28%),
+      linear-gradient(180deg, rgba(255,255,255,0.035), transparent 24%);
+    opacity: 0.75;
+  }
+
+  .command-panel > * {
+    position: relative;
   }
 
   .surface-panel:hover::before {

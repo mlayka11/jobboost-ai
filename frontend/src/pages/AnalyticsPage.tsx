@@ -5,6 +5,7 @@ import { BarChart2, TrendingUp, Clock, Building2 } from 'lucide-react'
 import { applicationsApi } from '../api/applications'
 import { Button } from '../components/ui/Button'
 import { PageGrid, PageHero } from '../components/PageChrome'
+import { MomentumEngine } from '../components/MomentumEngine'
 
 function StatCard({ label, value, sub, icon: Icon, color }: {
   label: string; value: string | number; sub?: string; icon: ElementType; color: string
@@ -72,6 +73,13 @@ export function AnalyticsPage() {
             <Button variant="secondary" size="sm">Open pipeline</Button>
           </Link>
         }
+      />
+
+      <MomentumEngine
+        total={data.total}
+        responseRate={data.response_rate}
+        avgDays={data.avg_days_to_response}
+        byStatus={data.by_status}
       />
 
       {/* Stats row */}

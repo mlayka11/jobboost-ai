@@ -227,8 +227,8 @@ export function CareerUniverse() {
             <Sparkles className="h-4 w-4 text-cyan-100" />
           </span>
           <div>
-            <p className="text-xs font-black uppercase tracking-widest text-white/70">Live Command Matrix</p>
-            <p className="text-[10px] text-white/32">Hover to bend the system</p>
+            <p className="text-xs font-black uppercase tracking-widest text-white/70">Command Matrix</p>
+            <p className="text-[10px] text-white/32">Signals aligned</p>
           </div>
         </div>
         <span className="hidden rounded-lg border border-emerald-300/20 bg-emerald-300/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-emerald-100 sm:inline-flex">
@@ -271,7 +271,7 @@ export function CareerUniverse() {
       </motion.div>
 
       <div className="absolute left-4 top-24 hidden w-52 rounded-2xl border border-white/[0.08] bg-black/30 p-4 backdrop-blur-xl md:block">
-        <p className="text-[10px] font-black uppercase tracking-widest text-white/32">Autopilot queue</p>
+        <p className="text-[10px] font-black uppercase tracking-widest text-white/32">Priority queue</p>
         <div className="mt-3 space-y-2">
           {[
             { label: 'Rewrite CV summary', icon: Target },
@@ -293,12 +293,12 @@ export function CareerUniverse() {
       </div>
 
       <div className="absolute right-5 top-24 hidden rounded-full border border-cyan-200/20 bg-cyan-200/10 px-4 py-2 text-xs font-black text-cyan-50 backdrop-blur-xl lg:flex">
-        42 live signals <ArrowRight className="ml-2 h-3.5 w-3.5" />
+        42 aligned signals <ArrowRight className="ml-2 h-3.5 w-3.5" />
       </div>
 
       <div className="absolute bottom-5 left-5 hidden items-center gap-2 text-xs font-semibold text-white/35 lg:flex">
         <CheckCircle2 className="h-4 w-4 text-emerald-300" />
-        No backend changes. Pure interface intelligence.
+        Secure workspace ready.
       </div>
     </div>
   )

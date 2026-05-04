@@ -11,7 +11,6 @@ export interface User {
 
 export interface TokenPair {
   access_token: string
-  refresh_token: string
   token_type: string
 }
 
@@ -284,4 +283,14 @@ export interface UserStats {
   analyses_by_type: Record<string, number>
   applications_by_status: Record<string, number>
   avg_cv_score: number | null
+}
+
+export interface CareerRecommendation {
+  id: string
+  title: string
+  detail: string
+  priority: number
+  route: string
+  category: string
+  accent: string
 }

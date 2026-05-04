@@ -1,5 +1,5 @@
 // ── State ──────────────────────────────────────────────────────────────────────
-let apiUrl = 'http://localhost:8000'
+let apiUrl = 'http://localhost:8001'
 let token = null
 let userEmail = null
 
@@ -146,7 +146,7 @@ async function analyzeText(text) {
     const data = await res.json()
     if (!res.ok) throw new Error(data.detail || 'Analysis failed')
 
-    renderResults(data.result)
+    renderResults(data.result || data)
   } catch (e) {
     showError(mainError, e.message)
   } finally {
@@ -159,12 +159,10 @@ function renderResults(result) {
   results.innerHTML = ''
 
   const fields = [
-    { key: 'title', label: 'Job Title' },
+    { key: 'job_title', label: 'Job Title' },
     { key: 'company', label: 'Company' },
     { key: 'location', label: 'Location' },
-    { key: 'salary_range', label: 'Salary Range' },
-    { key: 'experience_required', label: 'Experience Required' },
-    { key: 'employment_type', label: 'Employment Type' },
+    { key: 'job_description', label: 'Description' },
   ]
 
   for (const { key, label } of fields) {
@@ -175,23 +173,6 @@ function renderResults(result) {
           <div class="result-value">${escHtml(result[key])}</div>
         </div>`
     }
-  }
-
-  if (result.required_skills?.length) {
-    const chips = result.required_skills.map((s) => `<span class="chip">${escHtml(s)}</span>`).join('')
-    results.innerHTML += `
-      <div class="result-card">
-        <div class="result-title">Required Skills</div>
-        <div class="chip-list">${chips}</div>
-      </div>`
-  }
-
-  if (result.summary) {
-    results.innerHTML += `
-      <div class="result-card">
-        <div class="result-title">Summary</div>
-        <div class="result-value">${escHtml(result.summary)}</div>
-      </div>`
   }
 
   results.style.display = 'block'

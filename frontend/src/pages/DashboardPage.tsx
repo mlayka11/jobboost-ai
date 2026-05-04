@@ -19,6 +19,7 @@ import { SkeletonCard, SkeletonRow } from '../components/ui/Skeleton'
 import { CountUp } from '../components/ui/CountUp'
 import { Card } from '../components/ui/Card'
 import type { Analysis, ApplicationStatus } from '../types'
+import { OpportunityRadar } from '../components/OpportunityRadar'
 
 function useGreeting() {
   const { t } = useTranslation()
@@ -47,6 +48,17 @@ const STATUS_DOT: Record<ApplicationStatus, string> = {
   offer: '#34d399',
   rejected: '#f87171',
   withdrawn: '#94a3b8',
+}
+
+function getRecommendationIcon(category: string) {
+  const icons = {
+    foundation: FileText,
+    pipeline: Briefcase,
+    interview: MessageSquare,
+    signal: Zap,
+    insight: TrendingUp,
+  }
+  return icons[category as keyof typeof icons] ?? Target
 }
 
 function daysBetween(iso?: string) {
@@ -86,6 +98,10 @@ export function DashboardPage() {
   const firstName = user?.full_name?.split(' ')[0] ?? 'there'
 
   const { data: stats, isLoading: statsLoading } = useQuery({ queryKey: ['userStats'], queryFn: usersApi.stats })
+  const { data: recommendations = [], isLoading: recommendationsLoading } = useQuery({
+    queryKey: ['careerRecommendations'],
+    queryFn: usersApi.recommendations,
+  })
   const { data: analyses, isLoading: analysesLoading } = useQuery({ queryKey: ['analyses'], queryFn: () => analysesApi.list(0, 6) })
   const { data: applications = [], isLoading: appsLoading } = useQuery({ queryKey: ['applications'], queryFn: applicationsApi.list })
   const { data: scoreHistory } = useQuery({ queryKey: ['cvScoreHistory'], queryFn: () => analysesApi.cvScoreHistory(20) })
@@ -124,7 +140,7 @@ export function DashboardPage() {
     { icon: Star, value: latestScore, label: t('dashboard.avgCvScore'), suffix: latestScore != null ? '/100' : undefined, accent: '#34d399', to: '/analyse' },
   ]
 
-  const nextMoves = [
+  const fallbackNextMoves = [
     primaryAction && {
       title: `Follow up with ${primaryAction.company_name}`,
       detail: `${primaryAction.job_title} needs attention ${followUps[0].days < 0 ? 'now' : followUps[0].days === 0 ? 'today' : `in ${followUps[0].days}d`}.`,
@@ -161,6 +177,15 @@ export function DashboardPage() {
       accent: '#38bdf8',
     },
   ].filter(Boolean).slice(0, 4) as Array<{ title: string; detail: string; to: string; icon: typeof Briefcase; accent: string }>
+  const nextMoves = recommendations.length
+    ? recommendations.slice(0, 4).map((recommendation) => ({
+      title: recommendation.title,
+      detail: recommendation.detail,
+      to: recommendation.route,
+      icon: getRecommendationIcon(recommendation.category),
+      accent: recommendation.accent,
+    }))
+    : fallbackNextMoves
 
   const studioActions = [
     { to: '/documents', icon: FileText, label: t('dashboard.uploadDocument'), detail: 'Upload source CVs and cover letters.' },
@@ -229,7 +254,7 @@ export function DashboardPage() {
             </div>
           </div>
           <div className="grid gap-3 p-4 sm:grid-cols-2">
-            {appsLoading || statsLoading ? (
+            {appsLoading || statsLoading || recommendationsLoading ? (
               Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)
             ) : (
               nextMoves.map(({ title, detail, to, icon: Icon, accent }) => (
@@ -309,11 +334,13 @@ export function DashboardPage() {
           )}
       </div>
 
+      <OpportunityRadar applications={applications} />
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card>
           <div className="flex items-center justify-between gap-3 mb-5">
             <h2 className="text-xs font-bold text-white/35 uppercase tracking-widest">{t('dashboard.applicationPipeline')}</h2>
-            <Link to="/applications" className="text-xs font-semibold text-brand-300 hover:text-brand-200">Open workspace</Link>
+            <Link to="/applications" className="text-xs font-semibold text-brand-300 hover:text-brand-200">View pipeline</Link>
           </div>
           {appsLoading ? (
             <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <SkeletonRow key={i} />)}</div>

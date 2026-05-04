@@ -435,6 +435,57 @@ class TestEvaluateAnswer:
         assert resp.status_code == 502
 
 
+# ── Job Extraction ────────────────────────────────────────────────────────────
+
+MOCK_EXTRACT_JOB_RESULT = {
+    "job_title": "Backend Engineer",
+    "company": "Stripe",
+    "location": "Remote",
+    "job_description": "Build reliable APIs.",
+    "_model": "mistral-small",
+}
+
+
+class TestExtractJob:
+    def test_extract_from_raw_text_success(self, client, auth_headers):
+        with patch(
+            "app.api.v1.endpoints.analyses.interview_code.ai_service.extract_job_from_text",
+            return_value=MOCK_EXTRACT_JOB_RESULT,
+        ) as mock_extract:
+            resp = client.post(
+                "/api/v1/analyses/extract-job",
+                json={"raw_text": "Backend Engineer at Stripe. Build reliable APIs."},
+                headers=auth_headers,
+            )
+
+        assert resp.status_code == 201
+        assert resp.json()["job_title"] == "Backend Engineer"
+        mock_extract.assert_called_once_with("Backend Engineer at Stripe. Build reliable APIs.")
+
+    def test_extract_from_url_fetches_html(self, client, auth_headers):
+        with patch(
+            "app.api.v1.endpoints.analyses.interview_code._fetch_public_html",
+            return_value="<html><body><nav>ignore</nav><main>Backend Engineer at Stripe</main></body></html>",
+        ) as mock_fetch, patch(
+            "app.api.v1.endpoints.analyses.interview_code.ai_service.extract_job_from_text",
+            return_value=MOCK_EXTRACT_JOB_RESULT,
+        ) as mock_extract:
+            resp = client.post(
+                "/api/v1/analyses/extract-job",
+                json={"url": "https://jobs.example.com/backend-engineer"},
+                headers=auth_headers,
+            )
+
+        assert resp.status_code == 201
+        mock_fetch.assert_called_once_with("https://jobs.example.com/backend-engineer")
+        assert "Backend Engineer at Stripe" in mock_extract.call_args.args[0]
+        assert "ignore" not in mock_extract.call_args.args[0]
+
+    def test_extract_requires_url_or_raw_text(self, client, auth_headers):
+        resp = client.post("/api/v1/analyses/extract-job", json={}, headers=auth_headers)
+        assert resp.status_code == 422
+
+
 # ── LaTeX Export ──────────────────────────────────────────────────────────────
 
 class TestLatexExport:

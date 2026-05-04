@@ -6,6 +6,7 @@ import { analysesApi } from '../api/analyses'
 import { Button } from '../components/ui/Button'
 import { PageGrid, PageHero } from '../components/PageChrome'
 import type { OfferCompareResult } from '../types'
+import { OfferBattleground } from '../components/OfferBattleground'
 
 interface OfferFormItem {
   name: string
@@ -151,6 +152,8 @@ export function OfferComparePage() {
       {/* Results */}
       {result && (
         <div className="space-y-5">
+          <OfferBattleground result={result} />
+
           {/* Recommendation */}
           <div className="rounded-2xl border border-violet-500/30 bg-violet-500/[0.06] p-6 flex gap-4">
             <Star className="h-5 w-5 text-violet-400 flex-shrink-0 mt-0.5" />

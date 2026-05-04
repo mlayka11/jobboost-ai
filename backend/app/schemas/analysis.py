@@ -1,6 +1,6 @@
 from uuid import UUID
 from datetime import datetime
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, field_validator, model_validator
 from app.models.analysis import AnalysisType
 from typing import Any
 
@@ -196,18 +196,41 @@ class RunCodeRequest(BaseModel):
 
 
 class ExtractJobRequest(BaseModel):
-    url: str
+    url: str | None = None
+    raw_text: str | None = None
     output_language: str = "en"
 
     @field_validator("url")
     @classmethod
-    def valid_url(cls, v: str) -> str:
+    def valid_url(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
         v = v.strip()
+        if not v:
+            return None
         if not v.startswith(("http://", "https://")):
             raise ValueError("URL must start with http:// or https://")
         if len(v) > 2000:
             raise ValueError("URL is too long")
         return v
+
+    @field_validator("raw_text")
+    @classmethod
+    def valid_raw_text(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        v = v.strip()
+        if not v:
+            return None
+        if len(v) > 12000:
+            raise ValueError("raw_text must be under 12000 characters")
+        return v
+
+    @model_validator(mode="after")
+    def has_source(self) -> "ExtractJobRequest":
+        if not self.url and not self.raw_text:
+            raise ValueError("Provide either url or raw_text")
+        return self
 
     @field_validator("output_language")
     @classmethod

@@ -11,6 +11,7 @@ import { PageGrid, PageHero } from '../components/PageChrome'
 import { clsx } from 'clsx'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { AnalysisType, CVAnalysisResult, CoverLetterResult, InterviewPrepResult, CVMatchResult } from '../types'
+import { ResponseSonar } from '../components/ResponseSonar'
 
 const PAGE_SIZE = 10
 
@@ -169,9 +170,13 @@ function ResultDetail({ type, result }: { type: AnalysisType; result: Record<str
     )
   }
 
+  const displayResult = Object.fromEntries(
+    Object.entries(result).filter(([key]) => !key.startsWith('_')),
+  )
+
   return (
     <pre className="text-xs text-white/40 whitespace-pre-wrap overflow-auto max-h-64 bg-surface-1 border border-edge rounded-xl p-4">
-      {JSON.stringify(result, null, 2)}
+      {JSON.stringify(displayResult, null, 2)}
     </pre>
   )
 }
@@ -260,6 +265,11 @@ export function HistoryPage() {
     queryFn: () => analysesApi.count(activeType),
   })
 
+  const { data: sonarAnalyses = [] } = useQuery({
+    queryKey: ['analyses-sonar'],
+    queryFn: () => analysesApi.list(0, 60),
+  })
+
   const total = countData?.count ?? 0
   const totalPages = Math.ceil(total / PAGE_SIZE)
 
@@ -291,6 +301,8 @@ export function HistoryPage() {
           { label: 'Batch size', value: PAGE_SIZE },
         ]}
       />
+
+      <ResponseSonar analyses={sonarAnalyses} />
 
       {/* Filter tabs */}
       <div className="flex flex-wrap gap-2">

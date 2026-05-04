@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useScroll, useTransform } from 'framer-motion'
 import {
-  ArrowRight, BarChart3, Briefcase, CheckCircle2, ChevronRight, Clock,
+  ArrowRight, BarChart3, BrainCircuit, Briefcase, CheckCircle2, ChevronRight, Clock,
   FileText, GitCompare, Languages, Linkedin, Menu, MessageSquare, ScanText,
-  Sparkles, Target, TrendingUp, X, Zap,
+  ShieldCheck, Sparkles, Target, TrendingUp, X, Zap,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
@@ -26,6 +26,33 @@ const dossierRows = [
   ['Ramp', 'React Engineer', 'CV needs Docker', 64, '#f87171'],
 ]
 
+const signalCards = [
+  {
+    title: 'ATS heatmap',
+    value: '91',
+    label: 'pass score',
+    color: '#fb923c',
+    icon: ScanText,
+    lines: ['React', 'FastAPI', 'Docker', 'CI/CD'],
+  },
+  {
+    title: 'Interview pulse',
+    value: '14',
+    label: 'questions ready',
+    color: '#34d399',
+    icon: MessageSquare,
+    lines: ['System design', 'Behavioral', 'Algorithms', 'Role context'],
+  },
+  {
+    title: 'Offer cockpit',
+    value: '+22%',
+    label: 'negotiation edge',
+    color: '#fbbf24',
+    icon: BarChart3,
+    lines: ['Compensation', 'Growth', 'Culture', 'Remote fit'],
+  },
+] as const
+
 function PublicNav() {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
@@ -39,9 +66,10 @@ function PublicNav() {
   }, [])
 
   const nav = [
-    ['#system', 'System'],
-    ['#workflows', 'Workflows'],
-    ['#signal', 'Signal'],
+    ['#demo', 'Preview'],
+    ['#system', 'Platform'],
+    ['#workflows', 'Flow'],
+    ['#signal', 'Results'],
   ]
 
   return (
@@ -110,7 +138,7 @@ function CockpitScene() {
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-300/80" />
           </div>
           <span className="rounded-md border border-white/[0.08] bg-white/[0.04] px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-white/35">
-            Career OS
+            Workspace
           </span>
         </div>
 
@@ -158,7 +186,7 @@ function CockpitScene() {
               <div className="mb-4 flex items-center justify-between">
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-widest text-white/30">Pipeline intelligence</p>
-                  <p className="mt-1 text-sm font-bold text-white">Live role dossiers</p>
+                  <p className="mt-1 text-sm font-bold text-white">Role dossiers</p>
                 </div>
                 <span className="rounded-lg border border-emerald-300/20 bg-emerald-300/10 px-2 py-1 text-[10px] font-bold text-emerald-200">
                   +22%
@@ -220,6 +248,179 @@ function CockpitScene() {
   )
 }
 
+function SignalRunway() {
+  const items = [
+    ['CV uploaded', '#60a5fa'],
+    ['Keywords mapped', '#fb923c'],
+    ['Follow-up due', '#fbbf24'],
+    ['Interview ready', '#34d399'],
+    ['Offer ranked', '#c084fc'],
+    ['Next move locked', '#22d3ee'],
+  ]
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.7, duration: 0.55 }}
+      className="mt-8 max-w-2xl overflow-hidden rounded-xl border border-white/[0.08] bg-black/20"
+    >
+      <div className="relative flex gap-2 py-3">
+        {[...items, ...items].map(([label, color], i) => (
+          <motion.div
+            key={`${label}-${i}`}
+            animate={{ x: ['0%', '-112%'] }}
+            transition={{ duration: 22, repeat: Infinity, ease: 'linear' }}
+            className="flex flex-shrink-0 items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.035] px-3 py-2"
+          >
+            <span className="h-1.5 w-1.5 rounded-full" style={{ background: color }} />
+            <span className="text-xs font-bold text-white/58">{label}</span>
+          </motion.div>
+        ))}
+      </div>
+    </motion.div>
+  )
+}
+
+function SignalCard({ title, value, label, color, icon: Icon, lines, delay }: {
+  title: string
+  value: string
+  label: string
+  color: string
+  icon: typeof ScanText
+  lines: readonly string[]
+  delay: number
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 28, rotateX: 8 }}
+      whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
+      viewport={{ once: true, margin: '-80px' }}
+      transition={{ duration: 0.62, delay, ease: [0.16, 1, 0.3, 1] }}
+      className="group relative min-h-[360px] overflow-hidden rounded-2xl border border-white/[0.09] bg-white/[0.035] p-5 shadow-2xl shadow-black/25"
+    >
+      <div className="absolute inset-0 opacity-70" style={{ background: `linear-gradient(145deg, ${color}18, transparent 38%, rgba(255,255,255,0.035))` }} />
+      <div className="absolute -inset-x-10 top-20 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+      <motion.div
+        className="absolute left-0 right-0 top-0 h-24"
+        style={{ background: `linear-gradient(180deg, ${color}20, transparent)` }}
+        animate={{ opacity: [0.28, 0.7, 0.28] }}
+        transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut', delay }}
+      />
+
+      <div className="relative flex items-center justify-between">
+        <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.08]" style={{ background: `${color}18` }}>
+          <Icon className="h-5 w-5" style={{ color }} />
+        </span>
+        <span className="rounded-lg border border-white/[0.08] bg-black/25 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-white/35">
+          Ready
+        </span>
+      </div>
+
+      <div className="relative mt-8">
+        <p className="text-sm font-black text-white">{title}</p>
+        <div className="mt-4 flex items-end gap-2">
+          <span className="text-5xl font-black tracking-normal text-white">{value}</span>
+          <span className="mb-2 text-xs font-bold uppercase tracking-widest text-white/30">{label}</span>
+        </div>
+      </div>
+
+      <div className="relative mt-8 space-y-3">
+        {lines.map((line, i) => (
+          <div key={line}>
+            <div className="mb-1.5 flex items-center justify-between text-[10px]">
+              <span className="font-bold uppercase tracking-widest text-white/32">{line}</span>
+              <span className="font-black text-white/45">{94 - i * 11}</span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
+              <motion.div
+                initial={{ width: 0 }}
+                whileInView={{ width: `${94 - i * 11}%` }}
+                viewport={{ once: true }}
+                transition={{ duration: 1.1, delay: delay + i * 0.1, ease: 'easeOut' }}
+                className="h-full rounded-full"
+                style={{ background: `linear-gradient(90deg, ${color}, #22d3ee)` }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <motion.div
+        className="absolute bottom-4 left-5 right-5 h-px"
+        style={{ background: `linear-gradient(90deg, transparent, ${color}, transparent)` }}
+        animate={{ opacity: [0.2, 0.9, 0.2], x: [-18, 18, -18] }}
+        transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
+      />
+    </motion.div>
+  )
+}
+
+function ConversionTheater() {
+  return (
+    <section id="demo" className="px-4 py-24 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-10 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-cyan-200/70">Workspace preview</p>
+            <h2 className="mt-3 max-w-4xl text-4xl font-black tracking-normal text-white sm:text-5xl">
+              See the job search connect before you create an account.
+            </h2>
+          </div>
+          <p className="max-w-md text-sm leading-relaxed text-white/45">
+            Scores, urgency, role context, and next actions stay connected from the first CV to the final offer.
+          </p>
+        </div>
+
+        <div className="grid gap-4 lg:grid-cols-3">
+          {signalCards.map((card, i) => (
+            <SignalCard key={card.title} {...card} delay={i * 0.12} />
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function MomentumMap() {
+  const steps = [
+    { label: 'Parse role', icon: FileText, color: '#60a5fa' },
+    { label: 'Score fit', icon: Target, color: '#fb923c' },
+    { label: 'Fix gaps', icon: BrainCircuit, color: '#c084fc' },
+    { label: 'Prep answers', icon: MessageSquare, color: '#34d399' },
+    { label: 'Follow up', icon: ShieldCheck, color: '#fbbf24' },
+  ]
+
+  return (
+    <div className="mt-8 overflow-hidden rounded-2xl border border-white/[0.08] bg-black/20 p-4">
+      <div className="grid gap-3 md:grid-cols-5">
+        {steps.map(({ label, icon: Icon, color }, i) => (
+          <motion.div
+            key={label}
+            initial={{ opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: i * 0.08 }}
+            className="relative rounded-xl border border-white/[0.08] bg-white/[0.035] p-4"
+          >
+            {i < steps.length - 1 && (
+              <motion.div
+                className="absolute left-[calc(100%-8px)] top-1/2 z-10 hidden h-px w-8 md:block"
+                style={{ background: `linear-gradient(90deg, ${color}, transparent)` }}
+                animate={{ opacity: [0.25, 0.9, 0.25] }}
+                transition={{ duration: 1.8, repeat: Infinity, delay: i * 0.2 }}
+              />
+            )}
+            <Icon className="h-5 w-5" style={{ color }} />
+            <p className="mt-5 text-sm font-black text-white">{label}</p>
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-white/28">step {i + 1}</p>
+          </motion.div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function WorkflowCard({ icon: Icon, title, text, color, delay }: {
   icon: typeof Briefcase
   title: string
@@ -265,7 +466,7 @@ export function LandingPage() {
                 className="mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-4 py-2 text-xs font-bold uppercase tracking-widest text-cyan-100"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
-                AI career operating system
+                AI career workspace
               </motion.p>
 
               <motion.h1
@@ -297,7 +498,7 @@ export function LandingPage() {
                   {t('landing.startFree')} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </Link>
                 <Link to="/login" className="inline-flex items-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] px-7 py-4 text-sm font-bold text-white/70 transition-all hover:-translate-y-1 hover:border-white/25 hover:text-white">
-                  Open workspace
+                  Sign in
                 </Link>
               </motion.div>
 
@@ -318,6 +519,8 @@ export function LandingPage() {
                   </div>
                 ))}
               </motion.div>
+
+              <SignalRunway />
             </div>
 
             <motion.div
@@ -330,15 +533,17 @@ export function LandingPage() {
           </motion.div>
         </section>
 
+        <ConversionTheater />
+
         <section id="system" className="px-4 py-24 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-7xl">
             <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
               <div>
                 <p className="text-xs font-bold uppercase tracking-widest text-emerald-200/70">One connected surface</p>
-                <h2 className="mt-3 max-w-3xl text-4xl font-black tracking-normal text-white sm:text-5xl">The product stops feeling like tools and starts feeling like momentum.</h2>
+                <h2 className="mt-3 max-w-3xl text-4xl font-black tracking-normal text-white sm:text-5xl">One sequence carries every application forward.</h2>
               </div>
               <p className="max-w-md text-sm leading-relaxed text-white/45">
-                The interface organizes documents, roles, AI feedback, interviews, follow-ups, and offers around the job search itself.
+                Documents, roles, AI feedback, interviews, follow-ups, and offers stay in the same path.
               </p>
             </div>
 
@@ -351,6 +556,8 @@ export function LandingPage() {
             <div className="mt-8">
               <CockpitScene />
             </div>
+
+            <MomentumMap />
           </div>
         </section>
 
@@ -359,7 +566,7 @@ export function LandingPage() {
             <div className="surface-panel overflow-hidden rounded-3xl p-6 sm:p-8 lg:p-10">
               <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-widest text-amber-200/75">Animated workflows</p>
+                  <p className="text-xs font-bold uppercase tracking-widest text-amber-200/75">Connected workflow</p>
                   <h2 className="mt-3 text-4xl font-black tracking-normal text-white">From job post to interview prep without losing the thread.</h2>
                   <p className="mt-4 text-sm leading-relaxed text-white/45">Each stage unlocks the next contextual action, so the user never has to hunt for the right AI tool.</p>
                 </div>
@@ -427,7 +634,7 @@ export function LandingPage() {
               className="surface-panel rounded-3xl px-6 py-16 sm:px-12"
             >
               <Zap className="mx-auto h-10 w-10 text-cyan-200" />
-              <h2 className="mt-6 text-4xl font-black tracking-normal text-white sm:text-5xl">Make the job search feel alive.</h2>
+              <h2 className="mt-6 text-4xl font-black tracking-normal text-white sm:text-5xl">Start with one CV. Move with clarity.</h2>
               <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-white/48">Start with one CV and one role. The workspace builds the next action map from there.</p>
               <Link to="/register" className="mt-9 inline-flex items-center gap-2 rounded-xl border border-cyan-200/25 bg-cyan-200/12 px-8 py-4 text-sm font-black text-cyan-50 transition-all hover:-translate-y-1 hover:border-cyan-100/40">
                 Create free account <ArrowRight className="h-4 w-4" />

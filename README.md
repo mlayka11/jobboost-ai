@@ -46,7 +46,7 @@ An AI-powered job application assistant platform built as part of the SMART acad
 | **Public Interview Feed** | Browse community interview reports without an account at `/interviews` |
 | **Skill Gap Tracker** | Aggregates missing skills across all your job-match analyses — ranked by frequency |
 | **Analysis History** | Paginated, filterable history of every past AI result |
-| **Document Manager** | Upload and manage CVs and cover letters (PDF or DOCX, max 5 MB) |
+| **Document Manager** | Upload and manage CVs and cover letters (PDF, DOCX, or TEX, max 5 MB) |
 | **Browser Extension** | Chrome MV3 extension — one-click job description extraction from any job listing page |
 
 ### Platform
@@ -54,6 +54,9 @@ An AI-powered job application assistant platform built as part of the SMART acad
 | Feature | Description |
 |---|---|
 | **Command Palette** | ⌘K / Ctrl+K quick-navigate to any page from anywhere in the app |
+| **Career Sequence Rail** | Route-aware Source → Match → Track → Prepare → Decide progress system across authenticated pages |
+| **Career Copilot** | Contextual next-best-action panel powered by live profile, application, document, and analysis signals |
+| **Animated Intelligence Layer** | Landing signal runway plus Opportunity Radar, CV Impact Scanner, Momentum Engine, Skill Constellation, Response Sonar, Application Orbit, Interview War Room, and Offer Battleground widgets |
 | **Multi-language Output** | All AI results available in 7 languages (EN, FR, ES, DE, AR, PT, IT) |
 | **Export / Print** | Print any analysis result directly from the browser |
 | **Password Reset** | Email-based reset flow (SMTP-configurable, dev mode shows link in UI) |
@@ -71,17 +74,17 @@ An AI-powered job application assistant platform built as part of the SMART acad
 | Frontend | React 18 · Vite · TypeScript · TailwindCSS |
 | Database | PostgreSQL 16 · SQLAlchemy 2 · Alembic |
 | Cache | Redis 7 — AI response cache (TTL 1 h, LRU eviction, optional) |
-| Auth | JWT (30-min access + 7-day silent refresh) · bcrypt |
-| AI | Mistral AI (`mistral-small-latest`) with exponential-backoff retry |
+| Auth | JWT access tokens in memory + 7-day httpOnly refresh-cookie rotation · bcrypt |
+| AI | Mistral AI (`mistral-small-latest`) with exponential-backoff retry, strict Pydantic output contracts, prompt versioning |
 | Code execution | Piston API (external sandbox — Python, JS, Java, C++) |
 | Storage | S3-compatible object storage (boto3) with local disk fallback |
 | State | Zustand (auth) · TanStack Query (server cache) |
 | Animations | Framer Motion |
-| PDF / DOCX | reportlab · python-docx |
+| PDF / DOCX / TEX | PyPDF2 · python-docx · reportlab |
 | HTML scraping | httpx · BeautifulSoup4 · lxml |
 | Rate limiting | SlowAPI — user-ID-keyed for authenticated requests, IP-keyed for anonymous |
 | Email | SMTP (configurable) — falls back to dev-mode URL logging |
-| Observability | Prometheus metrics (`/metrics`) · JSON structured logging (production) |
+| Observability | Prometheus metrics (`/metrics`) · request IDs (`X-Request-ID`) · JSON structured logging (production) · Sentry |
 | Containerisation | Docker · Docker Compose |
 | Testing | pytest · Vitest · React Testing Library · Playwright (E2E) |
 | Code quality | pre-commit — ruff · ruff-format · mypy · prettier |
@@ -100,18 +103,18 @@ Browser / Chrome Extension
 │  Port 80  (prod)    │     │                                  │
 └─────────────────────┘     │  /api/v1/auth                    │
                             │  /api/v1/users                   │
-       Axios + JWT          │  /api/v1/documents               │
-       interceptor          │  /api/v1/analyses                │
-       (silent refresh)     │  /api/v1/applications            │
+       Axios API client     │  /api/v1/documents               │
+       access token memory  │  /api/v1/analyses                │
+       httpOnly refresh     │  /api/v1/applications            │
                             │  /api/v1/cv-builder              │
                             │  /api/v1/interview-reports       │
                             │  /metrics  (Prometheus)          │
-                            └─────────��┬───────────────────────┘
+                            └───────────┬──────────────────────┘
                                        │
           ┌────────────────────────────┼──────────────────────┐
           ▼                            ▼                       ▼
    PostgreSQL 16               Mistral AI API          S3 / local disk
-   (SQLAlchemy 2)              (REST over TLS)         (PDF / DOCX uploads)
+   (SQLAlchemy 2)              (REST over TLS)         (PDF / DOCX / TEX)
           │                            │
           ▼                            ▼
       Redis 7                   Piston API
@@ -131,8 +134,8 @@ PLD-SMART/
 │   │   ├── core/                 # config, database, security, rate_limit
 │   │   ├── models/               # SQLAlchemy ORM (User, Document, Analysis, Application, SavedCV, InterviewReport)
 │   │   ├── schemas/              # Pydantic request / response schemas
-│   │   └── services/             # ai_service, cv_service, file_service, email_service, cache_service, code_service
-│   ├── alembic/versions/         # DB migrations (0001 → 0010)
+│   │   └── services/             # ai_service, ai_contracts, cv_service, file_service, email_service, cache_service, code_service
+│   ├── alembic/versions/         # DB migrations (0001 → 0011)
 │   ├── tests/                    # pytest suite
 │   └── requirements.txt
 ├── extension/                    # Chrome MV3 browser extension
@@ -144,7 +147,7 @@ PLD-SMART/
 ├── frontend/
 │   └── src/
 │       ├── api/                  # Axios clients (analyses, cvBuilder, documents, applications, …)
-│       ├── components/           # Layout, Navbar, CommandPalette, ErrorBoundary, UI primitives
+│       ├── components/           # Layout, Navbar, CommandPalette, CareerSequence, CareerCopilotPanel, animated intelligence widgets, UI primitives
 │       ├── locales/              # en.json, fr.json
 │       ├── pages/
 │       │   ├── LandingPage.tsx           # Unauthenticated marketing page
@@ -224,7 +227,7 @@ Copy `.env.example` to `.env` and set the values below.
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
-| `DATABASE_URL` | ✅ | — | PostgreSQL connection string |
+| `DATABASE_URL` | Local backend | — | PostgreSQL connection string; Docker Compose builds this automatically from `POSTGRES_*` |
 | `SECRET_KEY` | ✅ | — | JWT signing key — min 32 characters, random |
 | `MISTRAL_API_KEY` | ✅ | — | Mistral AI API key |
 | `POSTGRES_DB` | ✅ | `jobboost_db` | PostgreSQL database name |
@@ -234,6 +237,7 @@ Copy `.env.example` to `.env` and set the values below.
 | `ALLOWED_ORIGINS` | | `http://localhost:5173` | Comma-separated CORS origins |
 | `APP_URL` | | `http://localhost:5173` | Base URL for reset-password links |
 | `MAX_FILE_SIZE_MB` | | `5` | Maximum upload size in MB |
+| `UPLOAD_DIR` | | `uploads` | Local upload directory when S3-compatible storage is not configured |
 | `ALGORITHM` | | `HS256` | JWT algorithm |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | | `30` | Access token lifetime |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | | `7` | Refresh token lifetime |
@@ -244,13 +248,16 @@ Copy `.env.example` to `.env` and set the values below.
 | `SMTP_FROM` | | `noreply@jobboost.ai` | Sender address |
 | `SMTP_TLS` | | `true` | Enable STARTTLS |
 | `REDIS_URL` | | `""` | Redis connection string — enables AI response caching when set |
+| `SENTRY_DSN` | | `""` | Backend Sentry DSN — leave blank to disable backend error monitoring |
+| `VITE_SENTRY_DSN` | | `""` | Frontend Sentry DSN — leave blank to disable frontend error monitoring |
+| `VITE_API_URL` | | `/api/v1` | Optional frontend API base URL override; normally not needed behind the Vite/nginx proxy |
 | `AWS_ACCESS_KEY_ID` | | `""` | S3 / R2 / MinIO access key |
 | `AWS_SECRET_ACCESS_KEY` | | `""` | S3 / R2 / MinIO secret key |
 | `AWS_BUCKET_NAME` | | `""` | Bucket name for file uploads |
 | `AWS_REGION` | | `us-east-1` | AWS region (or any value for R2/MinIO) |
 | `AWS_ENDPOINT_URL` | | `""` | Custom endpoint for Cloudflare R2 or MinIO; leave empty for AWS S3 |
 
-> **S3 storage:** When `AWS_ACCESS_KEY_ID` and `AWS_BUCKET_NAME` are set the app stores uploaded files in S3-compatible object storage. Without them, files are stored on the local filesystem under `uploads/` — fine for development but not for multi-replica production deployments.
+> **S3 storage:** When `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_BUCKET_NAME` are set the app stores uploaded files in S3-compatible object storage. Without them, files are stored on the local filesystem under `UPLOAD_DIR` — fine for development but not for multi-replica production deployments.
 
 > **Email:** If `SMTP_HOST` / `SMTP_USER` are empty, password-reset links are only logged to the backend console and shown in the UI (dev mode). Set the SMTP variables to enable real email delivery.
 
@@ -288,6 +295,14 @@ curl http://localhost:8001/metrics
 ### Structured logging
 
 In `ENVIRONMENT=production`, the backend emits JSON log lines (via `python-json-logger`). In development, logs are plain text.
+
+### Request tracing
+
+Every response includes an `X-Request-ID` header. Clients may send their own `X-Request-ID`; otherwise the backend creates one and includes the same `request_id` in HTTP, validation, and generic error responses.
+
+### Sentry
+
+Set `SENTRY_DSN` to enable backend error monitoring and `VITE_SENTRY_DSN` to enable frontend error monitoring. Both are optional and no-op when left blank.
 
 ---
 
@@ -328,8 +343,9 @@ docker compose exec backend pytest tests/ --cov=app --cov-report=term-missing
 
 ```bash
 cd frontend
-npm test            # CI mode
-npm run test:watch  # watch mode
+npm test
+npm run lint
+npm run build
 ```
 
 ### Frontend (E2E — Playwright)
@@ -346,13 +362,13 @@ Backend test files:
 | File | What it covers |
 |---|---|
 | `tests/test_main.py` | App import, routes registered, health endpoint |
-| `tests/test_auth.py` | Register, login, refresh, forgot/reset password |
-| `tests/test_users.py` | Profile CRUD, stats, change password, delete account |
+| `tests/test_auth.py` | Register, login, cookie refresh rotation, logout, forgot/reset password |
+| `tests/test_users.py` | Profile CRUD, stats, recommendations, change password, delete account |
 | `tests/test_analyses.py` | List, count, filter, get by ID, ownership isolation |
 | `tests/test_documents.py` | List, upload, delete, ownership isolation |
 | `tests/test_cv_builder.py` | Optimize, export, saved CV CRUD, share/unshare, diff |
 | `tests/test_interview_reports.py` | Create, search, paginate, delete |
-| `tests/test_analyses_advanced.py` | Cover letter, interview prep, job match, cold email, coding challenge, ATS scan, offer compare, LinkedIn optimize |
+| `tests/test_analyses_advanced.py` | Cover letter, interview prep, job match, job extraction, cold email, coding challenge, ATS scan, offer compare, LinkedIn optimize |
 | `tests/test_applications.py` | CRUD, status filter, analytics endpoint |
 | `tests/test_services.py` | AI service internals: retry logic, JSON parsing, cache |
 
@@ -362,13 +378,20 @@ Backend test files:
 
 Full interactive docs at `/docs` (Swagger UI) or `/redoc`.
 
+### Health
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/health` | Service health and API version |
+
 ### Auth — `/api/v1/auth`
 
 | Method | Path | Rate limit | Description |
 |---|---|---|---|
 | `POST` | `/register` | 5/min | Create account |
-| `POST` | `/login` | 10/min | Get access + refresh tokens |
-| `POST` | `/refresh` | 20/min | Silently rotate tokens |
+| `POST` | `/login` | 10/min | Return an access token and set the httpOnly refresh cookie |
+| `POST` | `/refresh` | 20/min | Rotate the refresh cookie and return a new access token |
+| `POST` | `/logout` | — | Invalidate the stored refresh token and clear the refresh cookie |
 | `GET` | `/me` | — | Get current user |
 | `POST` | `/forgot-password` | 3/min | Request password reset email |
 | `POST` | `/reset-password` | 5/min | Reset password with token |
@@ -381,14 +404,16 @@ Full interactive docs at `/docs` (Swagger UI) or `/redoc`.
 | `PATCH` | `/me` | Update name / job title / bio |
 | `POST` | `/me/change-password` | Change password (invalidates active sessions) |
 | `GET` | `/me/stats` | Dashboard stats |
+| `GET` | `/me/recommendations` | Ranked next-best career actions for the copilot panel |
 | `DELETE` | `/me` | Delete account and all data |
 
 ### Documents — `/api/v1/documents`
 
 | Method | Path | Rate limit | Description |
 |---|---|---|---|
-| `POST` | `/upload` | 10/min | Upload PDF or DOCX (max 5 MB, content-validated) |
+| `POST` | `/upload` | 10/min | Upload PDF, DOCX, or TEX (max 5 MB, content-validated) |
 | `GET` | `/` | — | List all documents |
+| `GET` | `/{id}` | — | Get a document record |
 | `DELETE` | `/{id}` | — | Delete a document |
 
 ### Analyses — `/api/v1/analyses`
@@ -405,7 +430,7 @@ Full interactive docs at `/docs` (Swagger UI) or `/redoc`.
 | `POST` | `/run-code` | 10/min | Execute code in a sandbox (Python, JS, Java, C++) |
 | `POST` | `/evaluate-code` | 5/min | AI evaluation of a submitted code solution |
 | `POST` | `/evaluate-answer` | 5/min | Evaluate a mock interview answer |
-| `POST` | `/extract-job` | 10/min | Extract structured job data from raw text or URL |
+| `POST` | `/extract-job` | 10/min | Extract structured job data from a public URL or pasted page text |
 | `POST` | `/ats-scan` | 5/min | ATS scan — score, missing keywords, formatting flags |
 | `POST` | `/followup-email` | 5/min | Generate a follow-up email for a tracked application |
 | `POST` | `/compare-offers` | 5/min | AI-powered comparison of up to 5 job offers |
@@ -417,7 +442,22 @@ Full interactive docs at `/docs` (Swagger UI) or `/redoc`.
 | `GET` | `/{id}` | — | Get single analysis |
 | `GET` | `/{id}/export/latex` | — | Export cover letter as LaTeX file |
 
-**New endpoint bodies:**
+**Selected endpoint bodies:**
+
+`POST /extract-job`
+```json
+{
+  "url": "https://jobs.example.com/backend-engineer"
+}
+```
+
+or, for browser-extension/manual capture:
+
+```json
+{
+  "raw_text": "Backend Engineer at Stripe. Build reliable APIs…"
+}
+```
 
 `POST /ats-scan`
 ```json
@@ -451,7 +491,7 @@ Full interactive docs at `/docs` (Swagger UI) or `/redoc`.
 `POST /linkedin-optimize`
 ```json
 {
-  "profile_text": "Senior engineer with 5 years…",
+  "linkedin_text": "Senior engineer with 5 years…",
   "target_role": "Staff Engineer at a Series B startup"
 }
 ```
@@ -463,6 +503,7 @@ Full interactive docs at `/docs` (Swagger UI) or `/redoc`.
 | `GET` | `/analytics` | Response rate, avg days-to-reply, pipeline counts, monthly histogram |
 | `POST` | `/` | Add application |
 | `GET` | `/` | List applications (optional `?status=` filter) |
+| `GET` | `/{id}` | Get one application |
 | `PATCH` | `/{id}` | Update status / notes / dates / follow-up reminder |
 | `DELETE` | `/{id}` | Remove application |
 
@@ -494,28 +535,31 @@ Full interactive docs at `/docs` (Swagger UI) or `/redoc`.
 
 ## Browser Extension
 
-A Chrome MV3 extension in `extension/` lets users extract job descriptions from any job listing page with one click.
+A Chrome MV3 extension in `extension/` lets users extract job descriptions from any job listing page with one click or by manually pasting page text.
 
 1. Go to `chrome://extensions/` → enable **Developer Mode**
 2. Click **Load unpacked** → select the `extension/` folder
-3. Enter your JobBoost AI API URL and credentials in the popup
+3. Enter your JobBoost AI API URL (`http://localhost:8001` in Docker dev) and credentials in the popup
 4. On any job posting page, click the extension icon → **Extract from this page**
 
-The extension calls `POST /api/v1/analyses/extract-job` and renders structured results (title, company, skills, salary, summary) directly in the popup.
+The extension calls `POST /api/v1/analyses/extract-job` with captured `raw_text` and renders structured results (job title, company, location, normalized job description) directly in the popup.
 
 ---
 
 ## Security
 
-- **Magic-byte file validation** — MIME type detected from file content, not the browser's `Content-Type`
+- **Magic-byte file validation** — PDF and DOCX MIME types are detected from file content, with UTF-8 validation for TEX uploads
 - **Content integrity check** — PDF and DOCX files are parsed before saving; password-protected or corrupt files are rejected with HTTP 422
 - **UUID stored filenames** — no user-controlled path ever reaches disk
 - **SSRF protection** — job URL extraction blocks localhost, 127.0.0.1, and all RFC-1918 ranges
-- **Silent JWT refresh** — Axios interceptor queues concurrent requests during refresh, redirects to `/login` on failure
+- **Silent JWT refresh** — short-lived access token stays in memory; refresh token is stored only as a hashed server-side value and rotated through an httpOnly cookie
+- **Concurrent refresh queueing** — Axios interceptor queues concurrent 401 retries and redirects to `/login` on refresh failure
 - **User-based rate limiting** — authenticated requests are keyed by user ID (not IP), preventing bypass via VPN/proxy rotation
 - **Exponential-backoff Mistral retry** — retries on 429 and transient errors with delays [1 s, 3 s]; non-retryable errors (auth, bad request) fail immediately
-- **Timing-safe password check** — bcrypt via `passlib`; constant-time even on missing users (avoids email enumeration)
-- **Security headers** — `X-Content-Type-Options`, `X-Frame-Options: DENY`, `X-XSS-Protection`, `Referrer-Policy`, `Strict-Transport-Security` (production only)
+- **Strict AI response contracts** — Mistral JSON is validated against Pydantic contracts before storage; outputs carry model and prompt-version metadata internally
+- **Request ID propagation** — every response and error body can be correlated with `X-Request-ID`
+- **Password hashing** — bcrypt via `passlib`; auth endpoints return generic failure messages where account enumeration would be risky
+- **Security headers** — `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `X-XSS-Protection`, `Referrer-Policy`, `Strict-Transport-Security` (production only)
 - **Strict CORS** — only origins listed in `ALLOWED_ORIGINS`
 - **No stack traces in responses** — global exception handler returns a generic 500 message in production
 - **Secrets via environment only** — no hardcoded keys in source
@@ -535,7 +579,9 @@ Checklist before going live:
 - [ ] `SECRET_KEY` is a cryptographically random 64+ character string
 - [ ] `ALLOWED_ORIGINS` set to your actual domain
 - [ ] `APP_URL` set to your actual domain (for reset-password links)
+- [ ] `VITE_API_URL` set only if the frontend is not served behind the included proxy
 - [ ] SMTP credentials configured for real email delivery
+- [ ] `SENTRY_DSN` / `VITE_SENTRY_DSN` configured if error monitoring is required
 - [ ] PostgreSQL password is strong
 - [ ] HTTPS / TLS termination in front (e.g. Caddy or Nginx Proxy Manager)
 - [ ] Redis is reachable (included automatically in docker-compose)

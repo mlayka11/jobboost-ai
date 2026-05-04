@@ -97,7 +97,7 @@ def login(
     db.commit()
 
     _set_refresh_cookie(response, refresh)
-    return TokenPair(access_token=create_access_token(str(user.id)), refresh_token=refresh)
+    return TokenPair(access_token=create_access_token(str(user.id)))
 
 
 @router.post("/refresh", response_model=AccessTokenOut)

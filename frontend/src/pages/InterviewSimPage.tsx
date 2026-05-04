@@ -12,6 +12,7 @@ import toast from 'react-hot-toast'
 import { RotateCcw, Trophy, Send, Bot, User, Lightbulb, Code2, MessageSquare, Mic, MicOff } from 'lucide-react'
 import { clsx } from 'clsx'
 import { OutputLanguageSelect } from '../components/ui/OutputLanguageSelect'
+import { InterviewWarRoom } from '../components/InterviewWarRoom'
 
 type Mode = 'interview' | 'coding'
 const CodingChallenge = lazy(() => import('../components/CodingChallenge').then((m) => ({ default: m.CodingChallenge })))
@@ -291,23 +292,13 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
             />
           </div>
 
-          {/* Quick chips */}
-          <div className="flex flex-wrap gap-1.5">
-            {TOPIC_CHIPS.map((chip) => (
-              <button
-                key={chip}
-                onClick={() => setTopic(chip)}
-                className={clsx(
-                  'px-3 py-1 rounded-lg text-xs border transition-all',
-                  topic === chip
-                    ? 'bg-brand-500/20 border-brand-500/40 text-brand-300'
-                    : 'border-edge text-white/40 hover:border-brand-500/30 hover:text-white/70',
-                )}
-              >
-                {chip}
-              </button>
-            ))}
-          </div>
+          {/* War Room topic selector */}
+          <InterviewWarRoom
+            topics={TOPIC_CHIPS}
+            selected={topic}
+            onSelect={setTopic}
+            label="interview topic"
+          />
 
           {/* Optional context */}
           <div>
@@ -351,22 +342,12 @@ function Setup({ onStartInterview, onStartCoding }: SetupProps) {
               className="w-full rounded-xl bg-black/20 border border-white/[0.08] px-4 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-all"
             />
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {CODING_TOPIC_CHIPS.map((chip) => (
-              <button
-                key={chip}
-                onClick={() => setCodingTopic(chip)}
-                className={clsx(
-                  'px-3 py-1 rounded-lg text-xs border transition-all',
-                  codingTopic === chip
-                    ? 'bg-brand-500/20 border-brand-500/40 text-brand-300'
-                    : 'border-edge text-white/40 hover:border-brand-500/30 hover:text-white/70',
-                )}
-              >
-                {chip}
-              </button>
-            ))}
-          </div>
+          <InterviewWarRoom
+            topics={CODING_TOPIC_CHIPS}
+            selected={codingTopic}
+            onSelect={setCodingTopic}
+            label="coding topic"
+          />
           <div>
             <label className="block text-sm font-medium text-white/60 mb-2">{t('interview.difficultyLabel')}</label>
             <div className="flex gap-2">

@@ -11,13 +11,31 @@ from typing import Any
 
 from fastapi import HTTPException, status
 from mistralai import Mistral, SDKError
+from pydantic import BaseModel, ValidationError
 
 from app.core.config import settings
 from app.services.cache_service import get_cached, make_cache_key, set_cached
+from app.services.ai_contracts import (
+    ATSScanContract,
+    AnswerEvalContract,
+    CVAnalysisContract,
+    CVMatchContract,
+    CVOptimizeContract,
+    CodeEvalContract,
+    CodingChallengeContract,
+    ColdEmailContract,
+    CoverLetterContract,
+    ExtractedJobContract,
+    FollowupEmailContract,
+    InterviewPrepContract,
+    LinkedInOptimizeContract,
+    OfferCompareContract,
+)
 
 logger = logging.getLogger(__name__)
 
 MODEL = "mistral-small-latest"  # free on Mistral AI
+PROMPT_VERSION = "2026-05-04.1"
 
 # Max chars for user-supplied free-text fields sent to the LLM
 _MAX_CV_CHARS = 15_000
@@ -115,6 +133,38 @@ def _parse_json_response(raw: str) -> dict:
         return {"raw_response": raw, "parse_error": "Could not parse structured response"}
 
 
+def _validate_response(parsed: dict, contract: type[BaseModel]) -> dict[str, Any]:
+    if "parse_error" in parsed:
+        return parsed
+    try:
+        validated = contract.model_validate(parsed)
+    except ValidationError as exc:
+        logger.error(
+            "AI contract validation failed for %s: %s",
+            contract.__name__,
+            exc.errors(),
+        )
+        return {
+            "raw_response": parsed,
+            "parse_error": "AI response did not match the expected schema",
+        }
+    return {
+        **validated.model_dump(mode="json"),
+        "_model": MODEL,
+        "_prompt_version": PROMPT_VERSION,
+    }
+
+
+def _chat_json(
+    system_prompt: str,
+    user_message: str,
+    contract: type[BaseModel],
+    max_tokens: int = 2048,
+) -> dict[str, Any]:
+    raw = _chat(system_prompt, user_message, max_tokens=max_tokens)
+    return _validate_response(_parse_json_response(raw), contract)
+
+
 # ─────────────────────────────────────────────
 # CV Analysis
 # ─────────────────────────────────────────────
@@ -152,8 +202,7 @@ def analyze_cv(cv_text: str, job_description: str | None = None, output_language
         return cached
     context = f"\n\nJob Description (for context):\n{jd}" if jd else ""
     message = f"CV Content:\n{cv_text}{context}{_lang_instruction(output_language)}"
-    raw = _chat(CV_ANALYSIS_SYSTEM, message, max_tokens=1500)
-    result = {**_parse_json_response(raw), "_model": MODEL}
+    result = _chat_json(CV_ANALYSIS_SYSTEM, message, CVAnalysisContract, max_tokens=1500)
     if "parse_error" not in result:
         set_cached(key, result)
     return result
@@ -187,8 +236,7 @@ def generate_cover_letter(cv_text: str, job_description: str, tone: str = "profe
         f"Job Description:\n{jd}"
         f"{_lang_instruction(output_language)}"
     )
-    raw = _chat(COVER_LETTER_SYSTEM, message, max_tokens=2000)
-    result = {**_parse_json_response(raw), "_model": MODEL}
+    result = _chat_json(COVER_LETTER_SYSTEM, message, CoverLetterContract, max_tokens=2000)
     if "parse_error" not in result:
         set_cached(key, result)
     return result
@@ -231,8 +279,7 @@ def prepare_interview(cv_text: str, job_description: str, num_questions: int = 1
         f"Job Description:\n{jd}"
         f"{_lang_instruction(output_language)}"
     )
-    raw = _chat(INTERVIEW_PREP_SYSTEM, message, max_tokens=3000)
-    result = {**_parse_json_response(raw), "_model": MODEL}
+    result = _chat_json(INTERVIEW_PREP_SYSTEM, message, InterviewPrepContract, max_tokens=3000)
     if "parse_error" not in result:
         set_cached(key, result)
     return result
@@ -268,8 +315,7 @@ def prepare_topic_interview(topic: str, context: str | None, num_questions: int 
         return cached
     ctx = f"\n\nAdditional context (job description / level):\n{safe_ctx}" if safe_ctx else ""
     message = f"Topic / Technology / Position: {safe_topic}\nGenerate exactly {num_questions} questions.{ctx}{_lang_instruction(output_language)}"
-    raw = _chat(TOPIC_INTERVIEW_SYSTEM, message, max_tokens=3000)
-    result = {**_parse_json_response(raw), "_model": MODEL}
+    result = _chat_json(TOPIC_INTERVIEW_SYSTEM, message, InterviewPrepContract, max_tokens=3000)
     if "parse_error" not in result:
         set_cached(key, result)
     return result
@@ -318,8 +364,7 @@ def generate_coding_challenge(topic: str, difficulty: str = "medium") -> dict[st
         f"Generate a focused problem testing the candidate's understanding of {safe_topic}. "
         f"The problem should be a realistic algorithmic challenge at the {difficulty} level."
     )
-    raw = _chat(CODING_CHALLENGE_SYSTEM, message, max_tokens=2500)
-    result = {**_parse_json_response(raw), "_model": MODEL}
+    result = _chat_json(CODING_CHALLENGE_SYSTEM, message, CodingChallengeContract, max_tokens=2500)
     if "parse_error" not in result:
         set_cached(key, result)
     return result
@@ -367,8 +412,7 @@ def evaluate_code_solution(
         f"Description:\n{problem_description}\n\n"
         f"Candidate's {language} solution:\n```{language}\n{code}\n```{exec_ctx}"
     )
-    raw = _chat(CODE_EVAL_SYSTEM, message, max_tokens=1000)
-    return {**_parse_json_response(raw), "_model": MODEL}
+    return _chat_json(CODE_EVAL_SYSTEM, message, CodeEvalContract, max_tokens=1000)
 
 
 # ─────────────────────────────────────────────
@@ -397,8 +441,7 @@ def match_cv_to_job(cv_text: str, job_description: str, output_language: str = "
     if cached := get_cached(key):
         return cached
     message = f"CV Content:\n{cv_text}\n\nJob Description:\n{jd}{_lang_instruction(output_language)}"
-    raw = _chat(CV_MATCH_SYSTEM, message, max_tokens=1500)
-    result = {**_parse_json_response(raw), "_model": MODEL}
+    result = _chat_json(CV_MATCH_SYSTEM, message, CVMatchContract, max_tokens=1500)
     if "parse_error" not in result:
         set_cached(key, result)
     return result
@@ -425,8 +468,7 @@ def evaluate_interview_answer(question: str, answer: str, context: str = "", out
     safe_ctx = _sanitize(context, _MAX_CV_CHARS) if context else ""
     ctx = f"\n\nContext (from CV / job description):\n{safe_ctx}" if safe_ctx else ""
     message = f"Interview Question: {_sanitize(question, _MAX_SHORT_CHARS)}\n\nCandidate's Answer: {_sanitize(answer, _MAX_TEXT_CHARS)}{ctx}{_lang_instruction(output_language)}"
-    raw = _chat(ANSWER_EVAL_SYSTEM, message, max_tokens=800)
-    return {**_parse_json_response(raw), "_model": MODEL}
+    return _chat_json(ANSWER_EVAL_SYSTEM, message, AnswerEvalContract, max_tokens=800)
 
 
 # ─────────────────────────────────────────────
@@ -503,8 +545,7 @@ def generate_cold_email(cv_text: str, job_description: str, output_language: str
         f"Target Job / Company Description:\n{jd}"
         f"{_lang_instruction(output_language)}"
     )
-    raw = _chat(COLD_EMAIL_SYSTEM, message, max_tokens=1000)
-    result = {**_parse_json_response(raw), "_model": MODEL}
+    result = _chat_json(COLD_EMAIL_SYSTEM, message, ColdEmailContract, max_tokens=1000)
     if "parse_error" not in result:
         set_cached(key, result)
     return result
@@ -529,8 +570,7 @@ and any unrelated content. Return ONLY a valid JSON object:
 
 def extract_job_from_text(raw_text: str) -> dict[str, Any]:
     safe = _sanitize(raw_text, 8000)
-    raw = _chat(JOB_EXTRACT_SYSTEM, f"Raw page text:\n{safe}", max_tokens=1200)
-    return {**_parse_json_response(raw), "_model": MODEL}
+    return _chat_json(JOB_EXTRACT_SYSTEM, f"Raw page text:\n{safe}", ExtractedJobContract, max_tokens=1200)
 
 
 def optimize_cv_data(data: dict, target_job: str | None = None, output_language: str = "en") -> dict[str, Any]:
@@ -540,8 +580,7 @@ def optimize_cv_data(data: dict, target_job: str | None = None, output_language:
         f"{job_ctx}"
         f"{_lang_instruction(output_language)}"
     )
-    raw = _chat(CV_OPTIMIZE_SYSTEM, message, max_tokens=3500)
-    return {**_parse_json_response(raw), "_model": MODEL}
+    return _chat_json(CV_OPTIMIZE_SYSTEM, message, CVOptimizeContract, max_tokens=3500)
 
 
 # ─────────────────────────────────────────────
@@ -577,8 +616,7 @@ def ats_scan(cv_text: str, job_description: str, output_language: str = "en") ->
     if cached := get_cached(key):
         return cached
     message = f"CV Content:\n{cv_text}\n\nJob Description:\n{jd}{_lang_instruction(output_language)}"
-    raw = _chat(ATS_SCAN_SYSTEM, message, max_tokens=1800)
-    result = {**_parse_json_response(raw), "_model": MODEL}
+    result = _chat_json(ATS_SCAN_SYSTEM, message, ATSScanContract, max_tokens=1800)
     if "parse_error" not in result:
         set_cached(key, result)
     return result
@@ -617,8 +655,7 @@ def generate_followup_email(
         f"Days since applying: {days_since_applied}{notes_ctx}"
         f"{_lang_instruction(output_language)}"
     )
-    raw = _chat(FOLLOWUP_EMAIL_SYSTEM, message, max_tokens=600)
-    return {**_parse_json_response(raw), "_model": MODEL}
+    return _chat_json(FOLLOWUP_EMAIL_SYSTEM, message, FollowupEmailContract, max_tokens=600)
 
 
 # ─────────────────────────────────────────────
@@ -660,8 +697,7 @@ def compare_offers(offers: list[dict], priorities: list[str], output_language: s
         f"Offers:\n{json.dumps(offers, ensure_ascii=False)}"
         f"{_lang_instruction(output_language)}"
     )
-    raw = _chat(OFFER_COMPARE_SYSTEM, message, max_tokens=2000)
-    return {**_parse_json_response(raw), "_model": MODEL}
+    return _chat_json(OFFER_COMPARE_SYSTEM, message, OfferCompareContract, max_tokens=2000)
 
 
 # ─────────────────────────────────────────────
@@ -698,8 +734,7 @@ def optimize_linkedin(linkedin_text: str, target_role: str | None = None, output
         return cached
     role_ctx = f"\n\nTarget role: {safe_role}" if safe_role else ""
     message = f"LinkedIn Profile:\n{safe_text}{role_ctx}{_lang_instruction(output_language)}"
-    raw = _chat(LINKEDIN_OPTIMIZE_SYSTEM, message, max_tokens=2000)
-    result = {**_parse_json_response(raw), "_model": MODEL}
+    result = _chat_json(LINKEDIN_OPTIMIZE_SYSTEM, message, LinkedInOptimizeContract, max_tokens=2000)
     if "parse_error" not in result:
         set_cached(key, result)
     return result

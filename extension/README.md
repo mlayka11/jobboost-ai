@@ -5,15 +5,14 @@ Chrome extension (Manifest V3) that lets you extract and analyze job description
 ## Features
 - One-click extraction of job data from the current tab
 - Manual paste fallback for copy-protected pages
-- Extracts: title, company, location, salary, experience, skills, summary
+- Extracts: job title, company, location, and normalized job description
 - Persists your API URL and auth token in Chrome storage
 
 ## Setup
 
-1. Add PNG icons to `icons/` named `icon16.png`, `icon48.png`, `icon128.png`
-2. Open Chrome → `chrome://extensions/` → Enable Developer Mode
-3. Click "Load unpacked" → select this `extension/` folder
-4. Click the extension icon, enter your JobBoost AI API URL and credentials
+1. Open Chrome → `chrome://extensions/` → Enable Developer Mode
+2. Click "Load unpacked" → select this `extension/` folder
+3. Click the extension icon, enter your JobBoost AI API URL (`http://localhost:8001` in Docker dev) and credentials
 
 ## Development (production API)
 

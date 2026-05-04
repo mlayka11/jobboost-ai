@@ -1,6 +1,6 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios'
 
-const BASE_URL = (import.meta as any).env.VITE_API_URL ?? '/api/v1'
+const BASE_URL = (import.meta as any).env.VITE_API_URL || '/api/v1'
 
 export const api = axios.create({
   baseURL: BASE_URL,
@@ -20,6 +20,10 @@ export const tokenStore = {
 
 // ── Request interceptor: attach access token ──────────────────────────────────
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  config.headers['X-Request-ID'] =
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(16).slice(2)}`
   if (_accessToken) {
     config.headers.Authorization = `Bearer ${_accessToken}`
   }

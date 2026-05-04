@@ -82,15 +82,23 @@ class UserStats(BaseModel):
     avg_cv_score: float | None
 
 
+class CareerRecommendation(BaseModel):
+    id: str
+    title: str
+    detail: str
+    priority: int
+    route: str
+    category: str
+    accent: str
+
+
 class AccessTokenOut(BaseModel):
     access_token: str
     token_type: str = "bearer"
 
 
-class TokenPair(BaseModel):
+class TokenPair(AccessTokenOut):
     access_token: str
-    refresh_token: str
-    token_type: str = "bearer"
 
 
 class LoginRequest(BaseModel):

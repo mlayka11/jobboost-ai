@@ -5,8 +5,9 @@ import { Button } from '../components/ui/Button'
 import type { Application, ApplicationStatus } from '../types'
 import {
   ArrowRight, Bell, Briefcase, CalendarClock, ExternalLink, FileText,
-  GitCompare, Kanban, LayoutList, Mail, MessageSquare, Plus, ScanText, Sparkles,
+  GitCompare, Kanban, LayoutList, Mail, MessageSquare, Plus, ScanText, Sparkles, Orbit,
 } from 'lucide-react'
+import { ApplicationOrbit } from '../components/ApplicationOrbit'
 import { EmptyState } from '../components/ui/EmptyState'
 import { SkeletonRow } from '../components/ui/Skeleton'
 import { Badge } from '../components/ui/Badge'
@@ -23,7 +24,7 @@ export function ApplicationsPage() {
   const [modal, setModal] = useState<'new' | Application | null>(null)
   const [followupApp, setFollowupApp] = useState<Application | null>(null)
   const [filter, setFilter] = useState<ApplicationStatus | 'all'>('all')
-  const [viewMode, setViewMode] = useState<'kanban' | 'list'>('kanban')
+  const [viewMode, setViewMode] = useState<'kanban' | 'list' | 'orbit'>('kanban')
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const { t } = useTranslation()
@@ -91,6 +92,16 @@ export function ApplicationsPage() {
             >
               <LayoutList className="h-4 w-4" />
             </button>
+            <button
+              onClick={() => setViewMode('orbit')}
+              className={clsx(
+                'px-3 py-2 transition-colors border-l border-edge',
+                viewMode === 'orbit' ? 'bg-surface-2 text-cyan-300' : 'text-white/30 hover:text-white/60',
+              )}
+              title="Orbit view"
+            >
+              <Orbit className="h-4 w-4" />
+            </button>
           </div>
           <Button onClick={() => setModal('new')}>
             <Plus className="h-4 w-4" /> {t('applications.addApplication')}
@@ -118,6 +129,12 @@ export function ApplicationsPage() {
             <div className="rounded-2xl bg-surface-1 border border-edge overflow-hidden divide-y divide-edge">
               {Array.from({ length: 4 }).map((_, i) => <SkeletonRow key={i} />)}
             </div>
+          ) : viewMode === 'orbit' ? (
+            <ApplicationOrbit
+              applications={applications}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+            />
           ) : viewMode === 'kanban' ? (
             applications.length === 0 ? (
               <div className="rounded-2xl bg-surface-1 border border-edge">

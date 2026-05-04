@@ -56,8 +56,18 @@ def test_chat_rate_limit(mock_get_client):
 
 @patch("app.services.ai_service._chat")
 def test_analyze_cv_calls_chat(mock_chat):
-    mock_chat.return_value = '{"overall_score": 100}'
+    mock_chat.return_value = json.dumps({
+        "overall_score": 100,
+        "summary": "Excellent CV.",
+        "strengths": ["Clear impact"],
+        "weaknesses": [],
+        "structure": {"score": 100, "feedback": "Well organized."},
+        "clarity": {"score": 100, "feedback": "Very clear."},
+        "keywords": {"found": ["Python"], "missing": []},
+        "action_items": [],
+    })
     result = analyze_cv("cv text")
     assert result["overall_score"] == 100
     assert "_model" in result
+    assert "_prompt_version" in result
     mock_chat.assert_called_once()
