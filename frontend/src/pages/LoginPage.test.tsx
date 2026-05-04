@@ -68,7 +68,7 @@ describe('LoginPage', () => {
   it('shows session-expired banner when flag is in sessionStorage', () => {
     sessionStorage.setItem('session_expired', '1')
     renderPage()
-    expect(screen.getByText(/session expired/i)).toBeTruthy()
+    expect(screen.getByText('login.sessionExpired')).toBeTruthy()
   })
 
   it('clears session_expired flag after rendering', () => {
