@@ -1,10 +1,14 @@
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
+
+# Coerce numeric outputs (e.g. 3, true) to string — Mistral often returns bare numbers
+_coerce_str = BeforeValidator(lambda v: str(v) if not isinstance(v, str) else v)
+CoercedStr = Annotated[str, _coerce_str]
 
 
 class StrictAIModel(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
 
 
 class ScoreFeedback(StrictAIModel):
@@ -48,8 +52,8 @@ class InterviewPrepContract(StrictAIModel):
 
 
 class ChallengeExample(StrictAIModel):
-    input: str
-    output: str
+    input: CoercedStr
+    output: CoercedStr
     explanation: str = ""
 
 
@@ -61,8 +65,8 @@ class StarterCode(StrictAIModel):
 
 
 class ChallengeTestCase(StrictAIModel):
-    input: str
-    expected_output: str
+    input: CoercedStr
+    expected_output: CoercedStr
 
 
 class CodingChallengeContract(StrictAIModel):

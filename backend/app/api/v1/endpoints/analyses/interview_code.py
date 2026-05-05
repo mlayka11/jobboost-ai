@@ -197,7 +197,8 @@ def extract_job_description(
         raw_text = body.raw_text
         source = "manual paste"
     else:
-        assert body.url is not None
+        if body.url is None:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Provide either url or raw_text")
         soup = BeautifulSoup(_fetch_public_html(body.url), "lxml")
         for tag in soup(["script", "style", "nav", "header", "footer", "aside", "form", "iframe"]):
             tag.decompose()
