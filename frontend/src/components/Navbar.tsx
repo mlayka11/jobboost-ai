@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuthStore } from '../store/authStore'
 import { applicationsApi } from '../api/applications'
 import { LanguageSwitcher } from './LanguageSwitcher'
+import { CalendarDays, Bell, Mail } from 'lucide-react'
 import {
   Briefcase, FileText, History, LayoutDashboard,
   LogOut, MessageSquare, User, Zap, Sparkles, X, Menu, Users, TrendingUp,
@@ -19,6 +20,8 @@ const navSections = [
     items: [
       { to: '/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, accent: '#38bdf8', badgeKey: 'nav.badgeToday' },
       { to: '/applications', labelKey: 'nav.applications', icon: Briefcase, accent: '#fbbf24' },
+      { to: '/calendar',     labelKey: 'nav.calendar',     icon: CalendarDays, accent: '#a78bfa' },
+      { to: '/reminders',    labelKey: 'nav.reminders',    icon: Bell,         accent: '#fbbf24' },
     ],
   },
   {
@@ -29,6 +32,7 @@ const navSections = [
       { to: '/analyse', labelKey: 'nav.aiTools', icon: Zap, accent: '#a78bfa' },
       { to: '/ats-scanner', labelKey: 'nav.atsScanner', icon: ScanText, accent: '#fb923c' },
       { to: '/cv-diff', labelKey: 'nav.cvDiff', icon: GitMerge, accent: '#c084fc' },
+      { to: '/cover-letter', labelKey: 'nav.coverLetter',  icon: Mail, accent: '#c084fc' },
     ],
   },
   {

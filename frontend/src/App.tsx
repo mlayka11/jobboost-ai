@@ -34,6 +34,9 @@ const LinkedInOptimizerPage = lazy(() => import('./pages/LinkedInOptimizerPage')
 const CVDiffPage = lazy(() => import('./pages/CVDiffPage').then((m) => ({ default: m.CVDiffPage })))
 const PublicCVPage = lazy(() => import('./pages/PublicCVPage').then((m) => ({ default: m.PublicCVPage })))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })))
+const CalendarPage    = lazy(() => import('./pages/CalendarPage').then(m => ({ default: m.CalendarPage })))
+const CoverLetterPage = lazy(() => import('./pages/CoverLetterPage').then(m => ({ default: m.CoverLetterPage })))
+const RemindersPage   = lazy(() => import('./pages/RemindersPage').then(m => ({ default: m.RemindersPage })))
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
@@ -74,6 +77,9 @@ function AppRoutes() {
             <Route path="/cv-diff"           element={<CVDiffPage />} />
             <Route path="/history"           element={<HistoryPage />} />
             <Route path="/profile"           element={<ProfilePage />} />
+            <Route path="/calendar"      element={<CalendarPage />} />
+            <Route path="/cover-letter"  element={<CoverLetterPage />} />
+            <Route path="/reminders"     element={<RemindersPage />} />
           </Route>
         </Route>
 

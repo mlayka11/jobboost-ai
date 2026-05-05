@@ -261,7 +261,7 @@ export function DashboardPage() {
               </Badge>
             </div>
           </div>
-          <div className="grid gap-3 p-4 sm:grid-cols-2">
+          <div className="grid gap-3 p-4 sm:grid-cols-2 overflow-hidden">
             {appsLoading || statsLoading || recommendationsLoading ? (
               Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)
             ) : (
@@ -269,17 +269,17 @@ export function DashboardPage() {
                 <Link
                   key={title}
                   to={to}
-                  className="group rounded-lg border border-edge bg-surface-0 p-4 transition-all hover:border-white/20 hover:bg-surface-2"
+                  className="group rounded-lg border border-edge bg-surface-0 p-4 transition-all hover:border-white/20 hover:bg-surface-2 overflow-hidden"
                 >
-                  <div className="flex items-start gap-3">
-                    <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg" style={{ background: `${accent}18`, color: accent }}>
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-sm font-bold text-white">{title}</span>
-                      <span className="mt-1 block text-xs leading-relaxed text-white/40">{detail}</span>
-                    </span>
-                    <ArrowRight className="ml-auto h-4 w-4 flex-shrink-0 text-white/20 transition-transform group-hover:translate-x-0.5 group-hover:text-white/60" />
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ background: `${accent}18`, color: accent }}>
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <ArrowRight className="h-4 w-4 text-white/20 transition-transform group-hover:translate-x-0.5 group-hover:text-white/60" />
+                    </div>
+                    <span className="block text-sm font-bold text-white">{title}</span>
+                    <span className="block text-xs leading-relaxed text-white/40">{detail}</span>
                   </div>
                 </Link>
               ))

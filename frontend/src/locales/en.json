@@ -45,7 +45,10 @@
     "sectionInsights": "Insights",
     "sectionAccount": "Account",
     "badgeToday": "Today",
-    "quickNavigate": "Quick navigate"
+    "quickNavigate": "Quick navigate",
+    "calendar": "Calendar",
+    "reminders": "Reminders",
+    "coverLetter": "Cover Letter"
   },
   "landing": {
     "features": "Features",
