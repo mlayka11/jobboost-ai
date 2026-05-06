@@ -38,13 +38,8 @@ class Settings(BaseSettings):
     # Sentry — optional. Leave empty to disable.
     SENTRY_DSN: str = ""
 
-    # Email (SMTP) — optional. If not set, reset links are logged only.
-    SMTP_HOST: str = ""
-    SMTP_PORT: int = 587
-    SMTP_USER: str = ""
-    SMTP_PASSWORD: str = ""
-    SMTP_FROM: str = "noreply@jobboost.ai"
-    SMTP_TLS: bool = True
+    # Resend — optional. If not set, emails are logged only.
+    RESEND_API_KEY: str = ""
 
     @field_validator("SECRET_KEY")
     @classmethod
