@@ -185,6 +185,8 @@ Azure génère automatiquement `.github/workflows/azure-static-web-apps-*.yml`. 
 output_location: "dist"
 ```
 
+Le fichier `frontend/public/staticwebapp.config.json` doit aussi être présent dans le build. Il force Azure Static Web Apps à renvoyer `index.html` pour les routes React comme `/login`, `/register` ou `/dashboard` lorsqu'elles sont ouvertes directement ou après un refresh.
+
 ---
 
 ## Étape 7 — Migrations de la base de données
