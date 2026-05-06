@@ -568,6 +568,30 @@ The extension calls `POST /api/v1/analyses/extract-job` with captured `raw_text`
 
 ## Production Deployment
 
+### Option A — Azure (déployé ✅)
+
+L'application est déployée sur Microsoft Azure. Voir [DEPLOYMENT.md](DEPLOYMENT.md) pour le guide complet.
+
+| Service | URL |
+|---|---|
+| Frontend | https://red-sky-09b821f03.7.azurestaticapps.net |
+| Backend API | https://jobboost-backend.livelyplant-d357cb5a.francecentral.azurecontainerapps.io |
+| API Docs | https://jobboost-backend.livelyplant-d357cb5a.francecentral.azurecontainerapps.io/docs |
+
+**Redéploiement frontend** — automatique à chaque `git push origin main` via GitHub Actions.
+
+**Redéploiement backend** — manuel, rebuilder l'image et mettre à jour le Container App :
+
+```bash
+cd backend
+docker buildx build --platform linux/amd64 --provenance=false \
+  -t jobboostregistry.azurecr.io/jobboost-backend:v3 --push .
+az containerapp update --name jobboost-backend --resource-group jobboost-rg \
+  --image jobboostregistry.azurecr.io/jobboost-backend:v3
+```
+
+### Option B — Auto-hébergé (Docker Compose)
+
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
 docker compose exec backend alembic upgrade head

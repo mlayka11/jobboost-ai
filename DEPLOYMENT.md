@@ -229,24 +229,30 @@ az containerapp job execution show \
 
 ---
 
-## Redéployer le backend après une modification
+## Redéploiement après une modification
+
+### Frontend — automatique ✅
+Le frontend se redéploie automatiquement à chaque `git push origin main` via GitHub Actions. Rien à faire.
+
+### Backend — manuel 🔧
+Il faut rebuilder l'image Docker et mettre à jour le Container App. Incrémenter le tag à chaque fois (`v2` → `v3` → `v4`...) :
 
 ```bash
 cd backend
 
-# Rebuilder l'image
+# 1. Rebuilder et pusher l'image
 docker buildx build --platform linux/amd64 --provenance=false \
   -t jobboostregistry.azurecr.io/jobboost-backend:v3 \
   --push .
 
-# Mettre à jour le Container App
+# 2. Mettre à jour Azure
 az containerapp update \
   --name jobboost-backend \
   --resource-group jobboost-rg \
   --image jobboostregistry.azurecr.io/jobboost-backend:v3
 ```
 
-Le frontend se redéploie automatiquement à chaque `git push origin main` via GitHub Actions.
+> Le déploiement prend 1-2 minutes. Suivre l'avancement dans le portail Azure → jobboost-backend → Révisions.
 
 ---
 
