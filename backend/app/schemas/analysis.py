@@ -446,8 +446,8 @@ class CVExportRequest(BaseModel):
     @field_validator("template")
     @classmethod
     def valid_template(cls, v: str) -> str:
-        if v not in {"modern", "classic", "minimal"}:
-            raise ValueError("template must be modern, classic, or minimal")
+        if v not in {"modern", "classic", "minimal", "executive", "tech"}:
+            raise ValueError("template must be one of: modern, classic, minimal, executive, tech")
         return v
 
     @field_validator("output_format")

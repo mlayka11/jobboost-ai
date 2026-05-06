@@ -118,6 +118,32 @@ def test_export_docx(mock_docx, client, auth_headers):
     assert "cv_classic.docx" in resp.headers["content-disposition"]
 
 
+@patch("app.api.v1.endpoints.cv_builder.generate_cv_docx")
+def test_export_docx_executive_template(mock_docx, client, auth_headers):
+    mock_docx.return_value = b"PK-fake-docx"
+    resp = client.post(
+        "/api/v1/cv-builder/export",
+        json={"data": MINIMAL_CV, "output_format": "docx", "template": "executive"},
+        headers=auth_headers,
+    )
+    assert resp.status_code == 200
+    assert "cv_executive.docx" in resp.headers["content-disposition"]
+    mock_docx.assert_called_once()
+
+
+@patch("app.api.v1.endpoints.cv_builder.generate_cv_pdf")
+def test_export_pdf_tech_template(mock_pdf, client, auth_headers):
+    mock_pdf.return_value = b"%PDF-fake"
+    resp = client.post(
+        "/api/v1/cv-builder/export",
+        json={"data": MINIMAL_CV, "output_format": "pdf", "template": "tech"},
+        headers=auth_headers,
+    )
+    assert resp.status_code == 200
+    assert "cv_tech.pdf" in resp.headers["content-disposition"]
+    mock_pdf.assert_called_once()
+
+
 def test_export_invalid_format(client, auth_headers):
     resp = client.post(
         "/api/v1/cv-builder/export",
