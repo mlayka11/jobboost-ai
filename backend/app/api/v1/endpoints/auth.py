@@ -88,7 +88,9 @@ def login(
     db: Session = Depends(get_db),
 ):
     user = db.query(User).filter(User.email == body.email.lower(), User.is_active == True).first()
-    password_ok = verify_password(body.password, user.hashed_password) if user else False
+    # Always run bcrypt to prevent timing-based account enumeration
+    _DUMMY_HASH = "$2b$12$GhvMmNVjRW29ulnudl.LbuAnUtN/LRfe1JsBm1Vb3zts2zB0fnkBu"
+    password_ok = verify_password(body.password, user.hashed_password if user else _DUMMY_HASH) and user is not None
     if not user or not password_ok:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
 
@@ -157,10 +159,7 @@ def forgot_password(request: Request, body: ForgotPasswordRequest, db: Session =
     reset_url = f"{settings.APP_URL}/reset-password?token={raw_token}"
     email_sent = send_password_reset_email(user.email, reset_url)
 
-    response: dict = {"message": "If that email exists, a reset link has been sent."}
-    if settings.ENVIRONMENT in ["development", "test"] and not email_sent:
-        response["debug_url"] = reset_url
-    return response
+    return {"message": "If that email exists, a reset link has been sent."}
 
 
 @router.post("/reset-password", status_code=status.HTTP_204_NO_CONTENT)

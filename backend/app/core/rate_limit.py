@@ -11,7 +11,8 @@ def _get_client_ip(request: Request) -> str:
     if settings.ENVIRONMENT == "production":
         forwarded = request.headers.get("X-Forwarded-For")
         if forwarded:
-            return forwarded.split(",")[0].strip()
+            # Use the last IP — it's appended by nginx and cannot be spoofed by the client
+            return forwarded.split(",")[-1].strip()
     return get_remote_address(request)
 
 

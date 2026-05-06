@@ -4,9 +4,15 @@ Produces PDF files from structured CV data using reportlab.
 Shares colour palette definitions with cv_docx_service.
 """
 
+import html
 from io import BytesIO
 
 from .cv_docx_service import TEMPLATES, _color_hex
+
+
+def _e(text) -> str:
+    """Escape user content before passing to ReportLab Paragraph (which parses XML)."""
+    return html.escape(str(text) if text is not None else "", quote=False)
 
 
 def generate_cv_pdf(data: dict, template: str = "modern") -> bytes:
@@ -131,9 +137,9 @@ def generate_cv_pdf(data: dict, template: str = "modern") -> bytes:
         ]))
         story.append(tbl)
 
-    story.append(Paragraph(data.get("full_name", ""), ST["name"]))
+    story.append(Paragraph(_e(data.get("full_name", "")), ST["name"]))
 
-    contact_parts = [x for x in [
+    contact_parts = [_e(x) for x in [
         data.get("email"), data.get("phone"), data.get("location"),
         data.get("linkedin"), data.get("github"), data.get("website"),
     ] if x]
@@ -151,15 +157,15 @@ def generate_cv_pdf(data: dict, template: str = "modern") -> bytes:
 
     if data.get("summary"):
         section_heading("Summary")
-        story.append(Paragraph(data["summary"], ST["body"]))
+        story.append(Paragraph(_e(data["summary"]), ST["body"]))
 
     if data.get("experience"):
         section_heading("Experience")
         for exp in data["experience"]:
-            end_str = exp.get("end_date") or "Present"
-            pos  = exp.get("position", "")
-            comp = exp.get("company", "")
-            date_str = f"{exp['start_date']} – {end_str}" if exp.get("start_date") else ""
+            end_str = _e(exp.get("end_date") or "Present")
+            pos  = _e(exp.get("position", ""))
+            comp = _e(exp.get("company", ""))
+            date_str = f"{_e(exp['start_date'])} – {end_str}" if exp.get("start_date") else ""
 
             block: list = []
             block_row = [
@@ -177,24 +183,24 @@ def generate_cv_pdf(data: dict, template: str = "modern") -> bytes:
             block.append(hdr_tbl)
 
             if exp.get("location"):
-                block.append(Paragraph(exp["location"], ST["meta"]))
+                block.append(Paragraph(_e(exp["location"]), ST["meta"]))
 
             bullets = exp.get("bullets") or []
             if not bullets and exp.get("description"):
                 bullets = [exp["description"]]
             for b in bullets:
-                block.append(Paragraph(f"<bullet>•</bullet> {b}", ST["bullet"]))
+                block.append(Paragraph(f"<bullet>•</bullet> {_e(b)}", ST["bullet"]))
             block.append(Spacer(1, 4))
             story.append(KeepTogether(block))
 
     if data.get("education"):
         section_heading("Education")
         for edu in data["education"]:
-            degree = edu.get("degree", "")
+            degree = _e(edu.get("degree", ""))
             if edu.get("field"):
-                degree += f", {edu['field']}"
-            institution = edu.get("institution", "")
-            start, end = edu.get("start_date", ""), edu.get("end_date", "")
+                degree += f", {_e(edu['field'])}"
+            institution = _e(edu.get("institution", ""))
+            start, end = _e(edu.get("start_date", "")), _e(edu.get("end_date", ""))
             date_str = f"{start} – {end}" if (start and end) else start
 
             block: list = []
@@ -213,9 +219,9 @@ def generate_cv_pdf(data: dict, template: str = "modern") -> bytes:
             block.append(hdr_tbl)
             meta = []
             if edu.get("location"):
-                meta.append(edu["location"])
+                meta.append(_e(edu["location"]))
             if edu.get("gpa"):
-                meta.append(f"GPA: {edu['gpa']}")
+                meta.append(f"GPA: {_e(edu['gpa'])}")
             if meta:
                 block.append(Paragraph("  ·  ".join(meta), ST["meta"]))
             block.append(Spacer(1, 4))
@@ -230,19 +236,19 @@ def generate_cv_pdf(data: dict, template: str = "modern") -> bytes:
         items = []
         for lang in data["languages"]:
             if isinstance(lang, dict):
-                l, lvl = lang.get("language", ""), lang.get("level", "")
+                l, lvl = _e(lang.get("language", "")), _e(lang.get("level", ""))
                 items.append(f"{l} ({lvl})" if lvl else l)
             else:
-                items.append(str(lang))
+                items.append(_e(lang))
         story.append(Paragraph("  ·  ".join(items), ST["body"]))
 
     if data.get("projects"):
         section_heading("Projects")
         for proj in data["projects"]:
             block: list = []
-            url = proj.get("url", "")
+            url = _e(proj.get("url", ""))
             row = [
-                Paragraph(f"<b>{proj.get('name', '')}</b>", ST["entry_left"]),
+                Paragraph(f"<b>{_e(proj.get('name', ''))}</b>", ST["entry_left"]),
                 Paragraph(url if url else "", ST["proj_url"]),
             ]
             hdr_tbl = Table([row], colWidths=[CONTENT_W * 0.65, CONTENT_W * 0.35])
@@ -256,21 +262,21 @@ def generate_cv_pdf(data: dict, template: str = "modern") -> bytes:
             block.append(hdr_tbl)
             if proj.get("technologies"):
                 block.append(Paragraph(
-                    "<i>Technologies:</i> " + ", ".join(proj["technologies"]), ST["meta"]
+                    "<i>Technologies:</i> " + ", ".join(_e(t) for t in proj["technologies"]), ST["meta"]
                 ))
             if proj.get("description"):
-                block.append(Paragraph(proj["description"], ST["body"]))
+                block.append(Paragraph(_e(proj["description"]), ST["body"]))
             block.append(Spacer(1, 4))
             story.append(KeepTogether(block))
 
     if data.get("certifications"):
         section_heading("Certifications")
         for cert in data["certifications"]:
-            issuer = cert.get("issuer", "")
-            date   = cert.get("date", "")
+            issuer = _e(cert.get("issuer", ""))
+            date   = _e(cert.get("date", ""))
             right  = f"{issuer}  ·  {date}" if date else issuer
             row = [
-                Paragraph(f"<b>{cert.get('name', '')}</b>", ST["entry_left"]),
+                Paragraph(f"<b>{_e(cert.get('name', ''))}</b>", ST["entry_left"]),
                 Paragraph(right, ST["entry_right"]),
             ]
             tbl = Table([row], colWidths=[CONTENT_W * 0.65, CONTENT_W * 0.35])

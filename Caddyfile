@@ -1,0 +1,5 @@
+{YOUR_DOMAIN} {
+    # Caddy automatically obtains and renews TLS certs from Let's Encrypt
+
+    reverse_proxy frontend:80
+}

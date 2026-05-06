@@ -1,7 +1,28 @@
-# Production overlay — maps port 80 to the nginx frontend
+# Production overlay — Caddy handles TLS, frontend stays internal
 # Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 
 services:
-  frontend:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
     ports:
       - "80:80"
+      - "443:443"
+      - "443:443/udp"   # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+    networks:
+      - external
+
+  frontend:
+    expose:
+      - "80"
+    # No public ports — only Caddy reaches it
+
+volumes:
+  caddy_data:
+  caddy_config:
