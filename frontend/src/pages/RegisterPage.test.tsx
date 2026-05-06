@@ -5,8 +5,10 @@ import { MemoryRouter } from "react-router-dom";
 import { RegisterPage } from "./RegisterPage";
 import { AxiosError } from "axios";
 
-const registerMock = vi.fn();
-const toastErrorMock = vi.fn();
+const { registerMock, toastErrorMock } = vi.hoisted(() => ({
+  registerMock: vi.fn(),
+  toastErrorMock: vi.fn(),
+}));
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({

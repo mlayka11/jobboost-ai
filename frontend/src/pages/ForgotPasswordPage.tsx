@@ -3,29 +3,33 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 import { Button } from '../components/ui/Button'
+import { FormAlert } from '../components/ui/FormAlert'
 import { Input } from '../components/ui/Input'
 import { ExperienceBackground } from '../components/ExperienceBackground'
+import { getAuthErrorMessage } from '../utils/authErrors'
 import { Sparkles, ArrowLeft, CheckCircle2 } from 'lucide-react'
 import toast from 'react-hot-toast'
-import type { AxiosError } from 'axios'
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
   const [debugUrl, setDebugUrl] = useState<string | null>(null)
+  const [formError, setFormError] = useState<string | null>(null)
   const { t } = useTranslation()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
+    setFormError(null)
     try {
-      const res = await api.post<{ message: string; debug_url?: string }>('/auth/forgot-password', { email })
+      const res = await api.post<{ message: string; debug_url?: string }>('/auth/forgot-password', { email: email.trim() })
       setSent(true)
       if (res.data.debug_url) setDebugUrl(res.data.debug_url)
     } catch (err) {
-      const detail = (err as AxiosError<{ detail: string }>).response?.data?.detail
-      toast.error(detail ?? t('common.error'))
+      const msg = getAuthErrorMessage(err, t, 'forgotPassword')
+      setFormError(msg)
+      toast.error(msg)
     } finally {
       setLoading(false)
     }
@@ -71,15 +75,25 @@ export function ForgotPasswordPage() {
             <h1 className="text-3xl font-black tracking-normal text-white mb-1.5">{t('login.forgotPassword')}</h1>
             <p className="text-white/40 text-sm mb-8">{t('login.forgotSub')}</p>
 
+            {formError && (
+              <div className="mb-4">
+                <FormAlert id="forgot-password-error">{formError}</FormAlert>
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} className="space-y-4">
               <Input
                 label={t('common.email')}
                 type="email"
                 placeholder={t('login.emailPlaceholder')}
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value)
+                  if (formError) setFormError(null)
+                }}
                 required
                 autoComplete="email"
+                aria-describedby={formError ? 'forgot-password-error' : undefined}
               />
               <Button type="submit" loading={loading} size="lg" className="w-full">
                 {t('login.sendResetLink')}

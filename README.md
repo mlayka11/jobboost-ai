@@ -83,7 +83,7 @@ An AI-powered job application assistant platform built as part of the SMART acad
 | PDF / DOCX / TEX | PyPDF2 · python-docx · reportlab |
 | HTML scraping | httpx · BeautifulSoup4 · lxml |
 | Rate limiting | SlowAPI — user-ID-keyed for authenticated requests, IP-keyed for anonymous |
-| Email | SMTP (configurable) — falls back to dev-mode URL logging |
+| Email | Resend API — falls back to console logging when `RESEND_API_KEY` is not set |
 | Observability | Prometheus metrics (`/metrics`) · request IDs (`X-Request-ID`) · JSON structured logging (production) · Sentry |
 | Containerisation | Docker · Docker Compose |
 | Testing | pytest · Vitest · React Testing Library · Playwright (E2E) |
@@ -135,7 +135,7 @@ PLD-SMART/
 │   │   ├── models/               # SQLAlchemy ORM (User, Document, Analysis, Application, SavedCV, InterviewReport)
 │   │   ├── schemas/              # Pydantic request / response schemas
 │   │   └── services/             # ai_service, ai_contracts, cv_service, file_service, email_service, cache_service, code_service
-│   ├── alembic/versions/         # DB migrations (0001 → 0011)
+│   ├── alembic/versions/         # DB migrations (0001 → 0012)
 │   ├── tests/                    # pytest suite
 │   └── requirements.txt
 ├── extension/                    # Chrome MV3 browser extension
@@ -241,12 +241,7 @@ Copy `.env.example` to `.env` and set the values below.
 | `ALGORITHM` | | `HS256` | JWT algorithm |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | | `30` | Access token lifetime |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | | `7` | Refresh token lifetime |
-| `SMTP_HOST` | | `""` | SMTP server hostname (e.g. `smtp.gmail.com`) |
-| `SMTP_PORT` | | `587` | SMTP port |
-| `SMTP_USER` | | `""` | SMTP login username |
-| `SMTP_PASSWORD` | | `""` | SMTP login password |
-| `SMTP_FROM` | | `noreply@jobboost.ai` | Sender address |
-| `SMTP_TLS` | | `true` | Enable STARTTLS |
+| `RESEND_API_KEY` | | `""` | Resend API key — enables email delivery for password reset |
 | `REDIS_URL` | | `""` | Redis connection string — enables AI response caching when set |
 | `SENTRY_DSN` | | `""` | Backend Sentry DSN — leave blank to disable backend error monitoring |
 | `VITE_SENTRY_DSN` | | `""` | Frontend Sentry DSN — leave blank to disable frontend error monitoring |
@@ -259,20 +254,9 @@ Copy `.env.example` to `.env` and set the values below.
 
 > **S3 storage:** When `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_BUCKET_NAME` are set the app stores uploaded files in S3-compatible object storage. Without them, files are stored on the local filesystem under `UPLOAD_DIR` — fine for development but not for multi-replica production deployments.
 
-> **Email:** If `SMTP_HOST` / `SMTP_USER` are empty, password-reset links are only logged to the backend console and shown in the UI (dev mode). Set the SMTP variables to enable real email delivery.
+> **Email:** If `RESEND_API_KEY` is not set, password-reset links are only logged to the backend console. Create a free account at [resend.com](https://resend.com) to enable real email delivery (3,000 emails/month free).
 
 > **Redis caching:** When `REDIS_URL` is not set, the app runs normally with every AI call going directly to Mistral. With Redis enabled, identical requests are served from cache (TTL 1 hour), dramatically reducing Mistral API usage.
-
-### Gmail example
-
-```env
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=you@gmail.com
-SMTP_PASSWORD=your_app_password   # use an App Password, not your account password
-SMTP_FROM=you@gmail.com
-SMTP_TLS=true
-```
 
 ---
 
@@ -568,9 +552,9 @@ The extension calls `POST /api/v1/analyses/extract-job` with captured `raw_text`
 
 ## Production Deployment
 
-### Option A — Azure (déployé ✅)
+### Option A — Azure (deployed ✅)
 
-L'application est déployée sur Microsoft Azure. Voir [DEPLOYMENT.md](DEPLOYMENT.md) pour le guide complet.
+The application is deployed on Microsoft Azure. See [DEPLOYMENT.md](DEPLOYMENT.md) for the full step-by-step guide.
 
 | Service | URL |
 |---|---|
@@ -578,16 +562,23 @@ L'application est déployée sur Microsoft Azure. Voir [DEPLOYMENT.md](DEPLOYMEN
 | Backend API | https://jobboost-backend.livelyplant-d357cb5a.francecentral.azurecontainerapps.io |
 | API Docs | https://jobboost-backend.livelyplant-d357cb5a.francecentral.azurecontainerapps.io/docs |
 
-**Redéploiement frontend** — automatique à chaque `git push origin main` via GitHub Actions.
+**Frontend redeployment** — automatic on every `git push origin main` via GitHub Actions.
 
-**Redéploiement backend** — manuel, rebuilder l'image et mettre à jour le Container App :
+**Backend redeployment** — manual: rebuild the Docker image and update the Container App (increment the tag each time):
 
 ```bash
 cd backend
+
+# Reconnect to the registry if needed
+az acr login --name jobboostregistry
+
+# Build and push (increment tag: v6 → v7 → ...)
 docker buildx build --platform linux/amd64 --provenance=false \
-  -t jobboostregistry.azurecr.io/jobboost-backend:v3 --push .
+  -t jobboostregistry.azurecr.io/jobboost-backend:v6 --push .
+
+# Deploy
 az containerapp update --name jobboost-backend --resource-group jobboost-rg \
-  --image jobboostregistry.azurecr.io/jobboost-backend:v3
+  --image jobboostregistry.azurecr.io/jobboost-backend:v6
 ```
 
 ### Option B — Auto-hébergé (Docker Compose)
@@ -604,7 +595,7 @@ Checklist before going live:
 - [ ] `ALLOWED_ORIGINS` set to your actual domain
 - [ ] `APP_URL` set to your actual domain (for reset-password links)
 - [ ] `VITE_API_URL` set only if the frontend is not served behind the included proxy
-- [ ] SMTP credentials configured for real email delivery
+- [ ] `RESEND_API_KEY` configured for real email delivery
 - [ ] `SENTRY_DSN` / `VITE_SENTRY_DSN` configured if error monitoring is required
 - [ ] PostgreSQL password is strong
 - [ ] HTTPS / TLS termination in front (e.g. Caddy or Nginx Proxy Manager)

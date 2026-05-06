@@ -4,10 +4,13 @@ import type { InputHTMLAttributes } from 'react'
 interface Props extends InputHTMLAttributes<HTMLInputElement> {
   label?: string
   error?: string
+  helperText?: string
 }
 
-export function Input({ label, error, className, id, ...props }: Props) {
+export function Input({ label, error, helperText, className, id, ...props }: Props) {
   const inputId = id ?? label?.toLowerCase().replace(/\s+/g, '-')
+  const messageId = inputId ? `${inputId}-message` : undefined
+
   return (
     <div className="group flex flex-col gap-1.5">
       {label && (
@@ -17,6 +20,8 @@ export function Input({ label, error, className, id, ...props }: Props) {
       )}
       <input
         id={inputId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error || helperText ? messageId : undefined}
         {...props}
         className={clsx(
           'w-full rounded-lg px-3.5 py-2.5 text-sm text-white bg-surface-1 outline-none transition-all duration-200',
@@ -27,7 +32,11 @@ export function Input({ label, error, className, id, ...props }: Props) {
           className,
         )}
       />
-      {error && <p className="text-xs text-red-400">{error}</p>}
+      {(error || helperText) && (
+        <p id={messageId} className={clsx('text-xs', error ? 'text-red-400' : 'text-white/35')}>
+          {error ?? helperText}
+        </p>
+      )}
     </div>
   )
 }

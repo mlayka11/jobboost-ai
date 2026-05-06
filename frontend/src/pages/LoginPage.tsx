@@ -4,8 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
 import { useAuthStore } from '../store/authStore'
 import { Button } from '../components/ui/Button'
+import { FormAlert } from '../components/ui/FormAlert'
 import { Input } from '../components/ui/Input'
 import { ExperienceBackground } from '../components/ExperienceBackground'
+import { getAuthErrorMessage } from '../utils/authErrors'
 import {
   ArrowRight, BarChart3, Briefcase, Eye, EyeOff, FileSearch,
   MessageSquare, Sparkles, Target, Zap,
@@ -17,6 +19,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [showPw, setShowPw]     = useState(false)
   const [loading, setLoading]   = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
   const { login }               = useAuthStore()
   const navigate                = useNavigate()
   const { t }                   = useTranslation()
@@ -30,8 +33,16 @@ export function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
-    try { await login(email, password); navigate('/dashboard') }
-    catch { toast.error(t('login.invalidCredentials')) }
+    setFormError(null)
+
+    try {
+      await login(email.trim(), password)
+      navigate('/dashboard')
+    } catch (err) {
+      const msg = getAuthErrorMessage(err, t, 'login')
+      setFormError(msg)
+      toast.error(msg)
+    }
     finally { setLoading(false) }
   }
 
@@ -120,8 +131,14 @@ export function LoginPage() {
               <p className="mt-2 text-sm text-white/40">{t('login.signInSub')}</p>
 
               {sessionExpired && (
-                <div className="mt-6 rounded-xl border border-amber-500/20 bg-amber-500/10 px-4 py-3">
-                  <p className="text-sm text-amber-100/80">{t('login.sessionExpired')}</p>
+                <div className="mt-6">
+                  <FormAlert tone="warning">{t('login.sessionExpired')}</FormAlert>
+                </div>
+              )}
+
+              {formError && (
+                <div className={sessionExpired ? 'mt-4' : 'mt-6'}>
+                  <FormAlert id="login-error">{formError}</FormAlert>
                 </div>
               )}
 
@@ -131,9 +148,13 @@ export function LoginPage() {
                   type="email"
                   placeholder={t('login.emailPlaceholder')}
                   value={email}
-                  onChange={e => setEmail(e.target.value)}
+                  onChange={e => {
+                    setEmail(e.target.value)
+                    if (formError) setFormError(null)
+                  }}
                   required
                   autoComplete="email"
+                  autoFocus
                 />
 
                 <div className="relative">
@@ -142,14 +163,19 @@ export function LoginPage() {
                     type={showPw ? 'text' : 'password'}
                     placeholder="********"
                     value={password}
-                    onChange={e => setPassword(e.target.value)}
+                    onChange={e => {
+                      setPassword(e.target.value)
+                      if (formError) setFormError(null)
+                    }}
                     required
                     autoComplete="current-password"
+                    aria-describedby={formError ? 'login-error' : undefined}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPw(v => !v)}
                     className="absolute right-3.5 top-[35px] rounded-md p-1 text-white/28 transition-colors hover:bg-white/[0.06] hover:text-white/70"
+                    aria-label={showPw ? t('register.hidePassword') : t('register.showPassword')}
                   >
                     {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -163,7 +189,7 @@ export function LoginPage() {
 
                 <Button type="submit" loading={loading} size="lg" className="w-full">
                   {!loading && <ArrowRight className="h-4 w-4" />}
-                  {t('common.signIn')}
+                  {loading ? t('login.signingIn') : t('common.signIn')}
                 </Button>
               </form>
 

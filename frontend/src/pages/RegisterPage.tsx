@@ -3,8 +3,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../store/authStore";
 import { Button } from "../components/ui/Button";
+import { FormAlert } from "../components/ui/FormAlert";
 import { Input } from "../components/ui/Input";
 import { ExperienceBackground } from "../components/ExperienceBackground";
+import { getAuthErrorMessage } from "../utils/authErrors";
 import {
   ArrowRight,
   CheckCircle2,
@@ -18,7 +20,6 @@ import {
   TrendingUp,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { AxiosError } from "axios";
 
 export function RegisterPage() {
   const [fullName, setFullName] = useState("");
@@ -28,6 +29,7 @@ export function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const { register } = useAuthStore();
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -50,33 +52,36 @@ export function RegisterPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+
+    if (!fullName.trim()) {
+      const msg = t("register.fullNameRequired");
+      setFormError(msg);
+      toast.error(msg);
+      return;
+    }
+
     if (!passwordValid) {
-      toast.error(t("register.pwInvalid"));
+      const msg = t("register.pwInvalid");
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
+
     if (password !== confirmPassword) {
-      toast.error(t("register.passwordMismatch"));
+      const msg = t("register.passwordMismatch");
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
+
     setLoading(true);
     try {
-      await register(email, password, fullName);
+      await register(email.trim(), password, fullName.trim());
       navigate("/dashboard");
     } catch (err) {
-      let msg = t("register.registrationFailed");
-      if (err instanceof AxiosError) {
-        const status = err.response?.status;
-        const detail = err.response?.data?.detail;
-        if (typeof detail === "string") {
-          if (status === 400 && /already exists/i.test(detail)) {
-            msg = t("register.emailAlreadyUsed");
-          } else {
-            msg = detail;
-          }
-        } else if (Array.isArray(detail) && detail.length > 0) {
-          msg = detail[0]?.msg?.replace(/^Value error, /, "") ?? msg;
-        }
-      }
+      const msg = getAuthErrorMessage(err, t, "register");
+      setFormError(msg);
       toast.error(msg);
     } finally {
       setLoading(false);
@@ -98,7 +103,7 @@ export function RegisterPage() {
           <div className="max-w-xl reveal-in">
             <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-emerald-100">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
-              Build your command center
+              {t("register.sideBadge")}
             </p>
             <h2 className="text-5xl font-black leading-[1.02] tracking-normal text-white">
               {t("register.perksTitle")}
@@ -118,14 +123,14 @@ export function RegisterPage() {
 
           <div className="grid grid-cols-2 gap-3">
             {[
-              { icon: FileText, label: "CV Studio", color: "#60a5fa" },
-              { icon: ScanText, label: "ATS Scanner", color: "#fb923c" },
+              { icon: FileText, label: t("register.featureCvStudio"), color: "#60a5fa" },
+              { icon: ScanText, label: t("register.featureAtsScanner"), color: "#fb923c" },
               {
                 icon: MessageSquare,
-                label: "Interview Prep",
+                label: t("register.featureInterviewPrep"),
                 color: "#34d399",
               },
-              { icon: TrendingUp, label: "Career Signal", color: "#fbbf24" },
+              { icon: TrendingUp, label: t("register.featureCareerSignal"), color: "#fbbf24" },
             ].map(({ icon: Icon, label, color }) => (
               <div
                 key={label}
@@ -158,22 +163,35 @@ export function RegisterPage() {
                 {t("register.createAccountSub")}
               </p>
 
+              {formError && (
+                <div className="mt-6">
+                  <FormAlert id="register-error">{formError}</FormAlert>
+                </div>
+              )}
+
               <form onSubmit={handleSubmit} className="mt-8 space-y-4">
                 <Input
                   label={t("common.fullName")}
                   type="text"
                   placeholder={t("register.fullNamePlaceholder")}
                   value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
+                  onChange={(e) => {
+                    setFullName(e.target.value);
+                    if (formError) setFormError(null);
+                  }}
                   required
                   autoComplete="name"
+                  autoFocus
                 />
                 <Input
                   label={t("common.email")}
                   type="email"
                   placeholder={t("register.emailPlaceholder")}
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (formError) setFormError(null);
+                  }}
                   required
                   autoComplete="email"
                 />
@@ -187,9 +205,13 @@ export function RegisterPage() {
                       type={showPassword ? "text" : "password"}
                       placeholder={t("register.passwordPlaceholder")}
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        if (formError) setFormError(null);
+                      }}
                       required
                       autoComplete="new-password"
+                      aria-describedby={formError ? "register-error" : undefined}
                       className="w-full rounded-lg border border-white/[0.08] bg-surface-1 px-3.5 py-2.5 pr-11 text-sm text-white outline-none transition-all duration-200 placeholder-white/25 hover:border-white/[0.16] focus:border-brand-500/50 focus:bg-white/[0.07] focus:ring-2 focus:ring-brand-500/20"
                     />
                     <button
@@ -240,9 +262,14 @@ export function RegisterPage() {
                       type={showConfirm ? "text" : "password"}
                       placeholder={t("register.confirmPasswordPlaceholder")}
                       value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      onChange={(e) => {
+                        setConfirmPassword(e.target.value);
+                        if (formError) setFormError(null);
+                      }}
                       required
                       autoComplete="new-password"
+                      aria-invalid={passwordMismatch ? true : undefined}
+                      aria-describedby={passwordMismatch ? "confirm-password-error" : formError ? "register-error" : undefined}
                       className={`w-full rounded-lg border bg-surface-1 px-3.5 py-2.5 pr-11 text-sm text-white outline-none transition-all duration-200 placeholder-white/25 hover:border-white/[0.16] focus:ring-2 focus:ring-brand-500/20 ${
                         passwordMismatch
                           ? "border-red-500/60 focus:border-red-500/50"
@@ -268,7 +295,7 @@ export function RegisterPage() {
                     </button>
                   </div>
                   {passwordMismatch && (
-                    <p className="text-xs text-red-400">
+                    <p id="confirm-password-error" className="text-xs text-red-400">
                       {t("register.passwordMismatch")}
                     </p>
                   )}
@@ -284,7 +311,7 @@ export function RegisterPage() {
                   className="w-full"
                 >
                   {!loading && <ArrowRight className="h-4 w-4" />}
-                  {t("register.createBtn")}
+                  {loading ? t("register.creatingAccount") : t("register.createBtn")}
                 </Button>
               </form>
 
