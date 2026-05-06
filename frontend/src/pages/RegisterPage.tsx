@@ -56,9 +56,14 @@ export function RegisterPage() {
     } catch (err) {
       let msg = t('register.registrationFailed')
       if (err instanceof AxiosError) {
+        const status = err.response?.status
         const detail = err.response?.data?.detail
         if (typeof detail === 'string') {
-          msg = detail
+          if (status === 400 && /already exists/i.test(detail)) {
+            msg = t('register.emailAlreadyUsed')
+          } else {
+            msg = detail
+          }
         } else if (Array.isArray(detail) && detail.length > 0) {
           msg = detail[0]?.msg?.replace(/^Value error, /, '') ?? msg
         }

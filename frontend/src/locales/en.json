@@ -168,6 +168,7 @@
     "createBtn": "Create account",
     "alreadyHaveAccount": "Already have an account?",
     "registrationFailed": "Registration failed",
+    "emailAlreadyUsed": "This email address is already in use",
     "confirmPassword": "Confirm password",
     "confirmPasswordPlaceholder": "Re-enter your password",
     "passwordMismatch": "Passwords do not match",

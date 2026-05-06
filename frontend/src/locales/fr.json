@@ -164,6 +164,7 @@
     "createBtn": "Créer un compte",
     "alreadyHaveAccount": "Vous avez déjà un compte ?",
     "registrationFailed": "Échec de l'inscription",
+    "emailAlreadyUsed": "Cette adresse e-mail est déjà utilisée",
     "confirmPassword": "Confirmer le mot de passe",
     "confirmPasswordPlaceholder": "Ressaisissez votre mot de passe",
     "passwordMismatch": "Les mots de passe ne correspondent pas",

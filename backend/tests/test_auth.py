@@ -28,6 +28,7 @@ class TestRegister:
         client.post("/api/v1/auth/register", json=VALID_USER)
         resp = client.post("/api/v1/auth/register", json=VALID_USER)
         assert resp.status_code == 400
+        assert resp.json()["detail"] == "An account with this email already exists."
 
     def test_register_weak_password_rejected(self, client):
         resp = client.post("/api/v1/auth/register", json={

@@ -3,6 +3,10 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { RegisterPage } from './RegisterPage'
+import { AxiosError } from 'axios'
+
+const registerMock = vi.fn()
+const toastErrorMock = vi.fn()
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -13,7 +17,7 @@ vi.mock('react-i18next', () => ({
 
 vi.mock('../store/authStore', () => ({
   useAuthStore: () => ({
-    register: vi.fn(),
+    register: registerMock,
   }),
 }))
 
@@ -22,7 +26,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
   return { ...actual, useNavigate: () => vi.fn() }
 })
 
-vi.mock('react-hot-toast', () => ({ default: { error: vi.fn(), success: vi.fn() } }))
+vi.mock('react-hot-toast', () => ({ default: { error: toastErrorMock, success: vi.fn() } }))
 
 function renderPage() {
   return render(
@@ -33,7 +37,9 @@ function renderPage() {
 }
 
 describe('RegisterPage', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
 
   it('renders form fields', () => {
     renderPage()
@@ -77,5 +83,34 @@ describe('RegisterPage', () => {
     fireEvent.change(passwordInputs[0], { target: { value: 'Secure1Pass' } })
     fireEvent.change(passwordInputs[1], { target: { value: 'Different1' } })
     expect(screen.getByText('register.passwordMismatch')).toBeTruthy()
+  })
+
+  it('shows a specific message when email is already used', async () => {
+    registerMock.mockRejectedValueOnce(
+      new AxiosError(
+        'Request failed with status code 400',
+        'ERR_BAD_REQUEST',
+        undefined,
+        undefined,
+        {
+          status: 400,
+          statusText: 'Bad Request',
+          data: { detail: 'An account with this email already exists.' },
+          headers: {},
+          config: {},
+        } as never
+      )
+    )
+
+    renderPage()
+    fireEvent.change(screen.getByLabelText('common.fullName'), { target: { value: 'Jane Doe' } })
+    fireEvent.change(screen.getByLabelText('common.email'), { target: { value: 'jane@example.com' } })
+    fireEvent.change(document.querySelectorAll('input[type="password"]')[0], { target: { value: 'Secure1Pass' } })
+    fireEvent.change(document.querySelectorAll('input[type="password"]')[1], { target: { value: 'Secure1Pass' } })
+
+    fireEvent.click(screen.getByRole('button', { name: /register\.createBtn/i }))
+
+    expect(await screen.findByText('register.emailAlreadyUsed')).toBeTruthy()
+    expect(toastErrorMock).toHaveBeenCalledWith('register.emailAlreadyUsed')
   })
 })

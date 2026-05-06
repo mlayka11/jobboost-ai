@@ -80,7 +80,7 @@ def register(request: Request, body: UserCreate, db: Session = Depends(get_db)):
     if existing:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Registration failed. Please check your details.",
+            detail="An account with this email already exists.",
         )
     user = User(
         email=body.email.lower(),
