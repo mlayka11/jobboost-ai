@@ -70,7 +70,7 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="experience-shell min-h-screen overflow-hidden text-white">
+    <div className="experience-shell min-h-screen overflow-x-hidden text-white">
       <ExperienceBackground variant="auth" />
       <div className="grid min-h-screen lg:grid-cols-[0.95fr_1.05fr]">
         <div className="hidden min-h-screen flex-col justify-between border-r border-white/[0.08] p-10 lg:flex">
@@ -114,7 +114,7 @@ export function RegisterPage() {
           </div>
         </div>
 
-        <div className="flex items-center justify-center px-5 py-10 sm:px-8 lg:px-12">
+        <div className="flex items-start justify-center px-5 py-6 sm:px-8 sm:py-10 lg:items-center lg:px-12">
           <div className="w-full max-w-md reveal-in">
             <Link to="/" className="mb-10 flex items-center justify-center gap-2 lg:hidden">
               <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.06]">

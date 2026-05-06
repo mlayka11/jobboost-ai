@@ -175,6 +175,8 @@ Dans la ressource → Conteneurs → Modifier et déployer → Variables d'envir
 3. Après déploiement → Variables d'environnement → Ajouter :
    - `VITE_API_URL` = `https://jobboost-backend.livelyplant-d357cb5a.francecentral.azurecontainerapps.io/api/v1`
 
+> Note : `VITE_API_URL` est injecté au moment du build Vite. Ajoutez aussi une variable GitHub Actions / Repository variable nommée `VITE_API_URL` avec la même valeur, puis relancez le workflow pour reconstruire le frontend.
+
 ### Corriger le workflow GitHub Actions
 
 Azure génère automatiquement `.github/workflows/azure-static-web-apps-*.yml`. Vérifier que `output_location` est bien `dist` et non `build` :

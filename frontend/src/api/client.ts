@@ -1,9 +1,8 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios'
-
-const BASE_URL = (import.meta as any).env.VITE_API_URL || '/api/v1'
+import { API_BASE_URL } from './config'
 
 export const api = axios.create({
-  baseURL: BASE_URL,
+  baseURL: API_BASE_URL,
   timeout: 30_000,
   headers: { 'Content-Type': 'application/json' },
   withCredentials: true,   // send httpOnly refresh cookie automatically

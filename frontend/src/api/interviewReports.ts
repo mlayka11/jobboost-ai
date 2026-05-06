@@ -1,8 +1,7 @@
 import axios from 'axios'
 import { api } from './client'
+import { API_BASE_URL } from './config'
 import type { InterviewReportPublic } from '../types'
-
-const BASE_URL = (import.meta as any).env.VITE_API_URL || '/api/v1'
 
 export interface InterviewReportCreate {
   company_name: string
@@ -28,7 +27,7 @@ export interface InterviewReport {
   is_own: boolean
 }
 
-const publicApi = axios.create({ baseURL: BASE_URL })
+const publicApi = axios.create({ baseURL: API_BASE_URL })
 
 export const interviewReportsApi = {
   search: (company = '', job = '') =>

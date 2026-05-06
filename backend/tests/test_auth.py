@@ -4,6 +4,8 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 from jose import jwt
 
+from app.core.config import settings
+
 VALID_USER = {
     "email": "auth_test@example.com",
     "password": "StrongPass123!",
@@ -97,6 +99,21 @@ class TestLogin:
         assert "httponly" in cookie_line_lower, "refresh_token cookie missing HttpOnly attribute"
         assert "samesite=strict" in cookie_line_lower, "refresh_token cookie missing SameSite=strict attribute"
         assert "path=/api/v1/auth" in cookie_line_lower, "refresh_token cookie path not set to /api/v1/auth"
+
+    def test_login_sets_cross_site_refresh_cookie_in_production(self, client, test_user, monkeypatch):
+        monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+
+        resp = client.post("/api/v1/auth/login", json={
+            "email": "testuser@example.com",
+            "password": "TestPass123!",
+        })
+
+        assert resp.status_code == 200
+        cookie_line = ";".join(resp.headers.get_list("set-cookie")).lower()
+        assert "refresh_token" in cookie_line
+        assert "httponly" in cookie_line
+        assert "secure" in cookie_line
+        assert "samesite=none" in cookie_line
 
 
 # ── Token refresh ──────────────────────────────────────────────────────────────
@@ -292,4 +309,3 @@ class TestGetMe:
     def test_get_me_unauthenticated(self, client):
         resp = client.get("/api/v1/auth/me")
         assert resp.status_code in (401, 403)
-

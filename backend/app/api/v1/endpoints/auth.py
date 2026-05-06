@@ -43,20 +43,34 @@ class ResetPasswordRequest(BaseModel):
 router = APIRouter()
 
 
+def _cookie_secure() -> bool:
+    return settings.ENVIRONMENT == "production"
+
+
+def _cookie_samesite() -> str:
+    return "none" if settings.ENVIRONMENT == "production" else "strict"
+
+
 def _set_refresh_cookie(response: Response, token: str) -> None:
     response.set_cookie(
         key=_REFRESH_COOKIE,
         value=token,
         httponly=True,
-        secure=settings.ENVIRONMENT == "production",
-        samesite="strict",
+        secure=_cookie_secure(),
+        samesite=_cookie_samesite(),
         max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 3600,
         path=_COOKIE_PATH,
     )
 
 
 def _clear_refresh_cookie(response: Response) -> None:
-    response.delete_cookie(key=_REFRESH_COOKIE, path=_COOKIE_PATH)
+    response.delete_cookie(
+        key=_REFRESH_COOKIE,
+        path=_COOKIE_PATH,
+        httponly=True,
+        secure=_cookie_secure(),
+        samesite=_cookie_samesite(),
+    )
 
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
@@ -159,7 +173,10 @@ def forgot_password(request: Request, body: ForgotPasswordRequest, db: Session =
     reset_url = f"{settings.APP_URL}/reset-password?token={raw_token}"
     email_sent = send_password_reset_email(user.email, reset_url)
 
-    return {"message": "If that email exists, a reset link has been sent."}
+    payload = {"message": "If that email exists, a reset link has been sent."}
+    if not email_sent and settings.ENVIRONMENT in {"development", "test"}:
+        payload["debug_url"] = reset_url
+    return payload
 
 
 @router.post("/reset-password", status_code=status.HTTP_204_NO_CONTENT)
