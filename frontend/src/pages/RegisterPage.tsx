@@ -52,7 +52,7 @@ export function RegisterPage() {
     setLoading(true)
     try {
       await register(email, password, fullName)
-      navigate('/check-email', { state: { email } })
+      navigate('/dashboard')
     } catch (err) {
       let msg = t('register.registrationFailed')
       if (err instanceof AxiosError) {
