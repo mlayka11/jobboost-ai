@@ -12,7 +12,7 @@ from app.api.deps import get_current_user
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.rate_limit import limiter
-from app.services.email_service import send_password_reset_email
+from app.services.email_service import send_password_reset_email, send_verification_email
 from app.core.security import (
     create_access_token,
     create_refresh_token,
@@ -82,15 +82,44 @@ def register(request: Request, body: UserCreate, db: Session = Depends(get_db)):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Registration failed. Please check your details.",
         )
+    raw_token = secrets.token_urlsafe(32)
     user = User(
         email=body.email.lower(),
         hashed_password=hash_password(body.password),
         full_name=body.full_name.strip(),
+        is_verified=False,
+        verification_token=hash_token(raw_token),
+        verification_token_expiry=datetime.now(timezone.utc) + timedelta(hours=24),
     )
     db.add(user)
     db.commit()
     db.refresh(user)
+
+    verify_url = f"{settings.APP_URL}/verify-email?token={raw_token}"
+    send_verification_email(user.email, verify_url)
+
     return user
+
+
+@router.get("/verify-email", status_code=status.HTTP_200_OK)
+@limiter.limit("10/minute")
+def verify_email(request: Request, token: str, db: Session = Depends(get_db)):
+    hashed = hash_token(token)
+    user = db.query(User).filter(User.verification_token == hashed).first()
+    if not user or user.verification_token_expiry is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired verification link")
+
+    expiry = user.verification_token_expiry
+    if expiry.tzinfo is None:
+        expiry = expiry.replace(tzinfo=timezone.utc)
+    if expiry < datetime.now(timezone.utc):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Verification link has expired")
+
+    user.is_verified = True
+    user.verification_token = None
+    user.verification_token_expiry = None
+    db.commit()
+    return {"message": "Email verified successfully. You can now log in."}
 
 
 @router.post("/login", response_model=TokenPair)
@@ -107,6 +136,12 @@ def login(
     password_ok = verify_password(body.password, user.hashed_password if user else _DUMMY_HASH) and user is not None
     if not user or not password_ok:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
+
+    if not user.is_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Please verify your email before logging in.",
+        )
 
     refresh = create_refresh_token(str(user.id))
     user.refresh_token_hash = hash_token(refresh)
@@ -171,12 +206,9 @@ def forgot_password(request: Request, body: ForgotPasswordRequest, db: Session =
     db.commit()
 
     reset_url = f"{settings.APP_URL}/reset-password?token={raw_token}"
-    email_sent = send_password_reset_email(user.email, reset_url)
+    send_password_reset_email(user.email, reset_url)
 
-    payload = {"message": "If that email exists, a reset link has been sent."}
-    if not email_sent and settings.ENVIRONMENT in {"development", "test"}:
-        payload["debug_url"] = reset_url
-    return payload
+    return {"message": "If that email exists, a reset link has been sent."}
 
 
 @router.post("/reset-password", status_code=status.HTTP_204_NO_CONTENT)

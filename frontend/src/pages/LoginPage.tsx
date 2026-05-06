@@ -11,6 +11,7 @@ import {
   MessageSquare, Sparkles, Target, Zap,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { AxiosError } from 'axios'
 
 export function LoginPage() {
   const [email, setEmail]       = useState('')
@@ -30,9 +31,18 @@ export function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
-    try { await login(email, password); navigate('/dashboard') }
-    catch { toast.error(t('login.invalidCredentials')) }
-    finally { setLoading(false) }
+    try {
+      await login(email, password)
+      navigate('/dashboard')
+    } catch (err) {
+      if (err instanceof AxiosError && err.response?.status === 403) {
+        toast.error('Please verify your email before logging in.')
+      } else {
+        toast.error(t('login.invalidCredentials'))
+      }
+    } finally {
+      setLoading(false)
+    }
   }
 
   const highlights = [

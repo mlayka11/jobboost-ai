@@ -27,10 +27,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   register: async (email, password, fullName) => {
     await authApi.register(email, password, fullName)
-    const tokens = await authApi.login(email, password)
-    tokenStore.setAccess(tokens.access_token)
-    const user = await authApi.me()
-    set({ user, isAuthenticated: true })
+    // User must verify email before logging in — don't auto-login here
   },
 
   logout: () => {
